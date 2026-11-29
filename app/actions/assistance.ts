@@ -230,6 +230,10 @@ export async function saveAssistanceAction(
     };
   }
 
+  if (user.role === "OFFICER" && !parsed.data.recordId) {
+    return { ok: false, message: "Open a new assistance case to record the form, documents, ID, and release.", resetKey: previousState.resetKey };
+  }
+
   const beneficiary = await db.beneficiary.findFirst({
     where: { beneficiaryNumber: { equals: parsed.data.clientId, mode: "insensitive" } },
     select: { id: true, categoryId: true, beneficiaryNumber: true },
@@ -254,7 +258,7 @@ export async function saveAssistanceAction(
   if (parsed.data.recordId) {
     const existing = await db.beneficiaryAssistance.findUnique({
       where: { id: parsed.data.recordId },
-      select: { beneficiaryId: true, beneficiary: { select: { categoryId: true } } },
+      select: { beneficiaryId: true, workflowStep: true, beneficiary: { select: { categoryId: true } } },
     });
     if (!existing || (user.role === "OFFICER" && !user.categoryIds.includes(existing.beneficiary.categoryId))) {
       return {
@@ -270,6 +274,9 @@ export async function saveAssistanceAction(
         resetKey: previousState.resetKey,
         fieldErrors: { clientId: "This record belongs to a different client." },
       };
+    }
+    if (existing.workflowStep !== null) {
+      return { ok: false, message: "Open the assistance case to view its workflow or receipt.", resetKey: previousState.resetKey };
     }
   }
 

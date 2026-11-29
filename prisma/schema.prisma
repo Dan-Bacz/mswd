@@ -258,15 +258,30 @@ model BeneficiaryAssistance {
   medicineQuantity     Int?
   itemQuantity         Int?
   doctorName           String?
+  workflowStep         Int?
   providedById         String
   createdAt            DateTime          @default(now())
   updatedAt            DateTime          @updatedAt
   beneficiary          Beneficiary       @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
   providedBy           User              @relation("AssistanceProvider", fields: [providedById], references: [id], onDelete: Restrict)
+  caseDocuments        AssistanceCaseDocument[]
 
   @@index([beneficiaryId, visitDate])
   @@index([providedById, visitDate])
   @@index([outcome, visitDate])
+}
+
+model AssistanceCaseDocument {
+  id           String                @id @default(uuid())
+  assistanceId String
+  documentKey  String
+  originalName String
+  mimeType     String
+  content      Bytes                 @db.ByteA
+  uploadedAt   DateTime              @default(now())
+  assistance   BeneficiaryAssistance @relation(fields: [assistanceId], references: [id], onDelete: Cascade)
+
+  @@unique([assistanceId, documentKey])
 }
 
 model Document {

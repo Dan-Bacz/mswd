@@ -49,7 +49,7 @@ export default async function OfficerAssistancePage({
       <AssistanceManagement
         key={categoryId}
         beneficiaries={beneficiaries}
-        records={records}
+        records={records.map((record) => ({ ...record, financialAmount: record.financialAmount?.toString() ?? null }))}
         officers={[]}
         isAdmin={false}
         categoryOptions={category ? undefined : categories}

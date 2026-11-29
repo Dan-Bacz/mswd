@@ -1,8 +1,10 @@
+import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth/permissions";
-import { AssistanceRecordForm } from "@/components/assistance/assistance-record-form";
+import { StartAssistanceCase } from "@/components/assistance/assistance-case-workflow";
+import { officerCategoryColor } from "@/lib/officer-category-colors";
 
 export const dynamic = "force-dynamic";
 
@@ -27,14 +29,14 @@ export default async function NewOfficerAssistancePage({
         <Link href="/officer/assistance" className="text-sm font-semibold text-[#0B4599] hover:underline">
           Back to assistance records
         </Link>
-        <h1 className="text-3xl font-bold text-[#0B1A3E]">Select an assistance category</h1>
+        <h1 className="rounded-[26px] bg-linear-to-br from-[#091F3B] to-[#16675D] px-6 py-7 text-3xl font-bold text-white shadow-lg">Select an assistance category</h1>
         {categories.length > 0 ? (
-          <ul className="divide-y divide-[#E8EDF4] rounded-xl border border-[#DCE3EE] bg-white shadow-sm">
-            {categories.map((category) => (
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {categories.map((category, index) => (
               <li key={category.id}>
                 <Link
                   href={`/officer/assistance/new?categoryId=${encodeURIComponent(category.id)}`}
-                  className="block rounded-lg px-4 py-3 text-sm font-semibold text-[#0B4599] hover:bg-sky-50 hover:underline focus-visible:outline-2 focus-visible:outline-[#0B4599]"
+                  className={`flex min-h-16 items-center rounded-xl bg-linear-to-br px-4 py-3 text-sm font-semibold text-white shadow-sm hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B4599] ${officerCategoryColor(index).header}`}
                 >
                   {category.name}
                 </Link>
@@ -52,7 +54,7 @@ export default async function NewOfficerAssistancePage({
 
   const beneficiaries = await db.beneficiary.findMany({
     where: { id: beneficiaryId, categoryId },
-    include: { category: { select: { name: true } } },
+    select: { id: true, firstName: true, middleName: true, lastName: true, suffix: true, beneficiaryNumber: true, category: { select: { name: true } } },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
   });
   if (beneficiaryId !== undefined && beneficiaries.length === 0) notFound();
@@ -64,7 +66,7 @@ export default async function NewOfficerAssistancePage({
   return (
     <>
       {!beneficiaryId && (
-        <div className="mx-auto mb-4 max-w-6xl text-sm">
+        <div className="mx-auto mb-4 max-w-5xl text-sm">
           <Link href="/officer/assistance/new" className="font-semibold text-[#0B4599] hover:underline">
             Change category
           </Link>
@@ -77,12 +79,19 @@ export default async function NewOfficerAssistancePage({
         </div>
       )}
       {beneficiaries.length > 0 && (
-        <AssistanceRecordForm
+        <StartAssistanceCase
           key={beneficiaryId ?? categoryId}
-          beneficiaries={beneficiaries}
+          categoryId={categoryId}
+          categoryName={beneficiaries[0].category.name}
+          caseId={randomUUID()}
+          beneficiaries={beneficiaries.map((entry) => ({
+            id: entry.id,
+            name: [entry.firstName, entry.middleName, entry.lastName, entry.suffix].filter(Boolean).join(" "),
+            number: entry.beneficiaryNumber,
+          }))}
           initialBeneficiaryId={beneficiaryId}
-          backHref={backHref}
-          backLabel={beneficiaryId ? "Back to category beneficiaries" : undefined}
+          backHref={`/officer/assistance?categoryId=${encodeURIComponent(categoryId)}`}
+          today={new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Manila" }).format(new Date())}
         />
       )}
     </>
