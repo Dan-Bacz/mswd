@@ -112,7 +112,7 @@ export default async function OfficerSelectCategoryPage() {
                   key={category.id}
                   className="flex min-w-0 flex-col overflow-hidden rounded-[24px] border border-[#DCE7F5] bg-white shadow-[0_12px_32px_-22px_rgba(7,28,58,0.45)]"
                 >
-                  <div className={`relative isolate flex min-h-24 items-start gap-3 overflow-hidden bg-linear-to-br p-5 text-white ${colors.header}`}>
+                  <div className={`relative isolate flex min-h-22 items-start gap-3 overflow-hidden bg-linear-to-br px-5 py-4 text-white ${colors.header}`}>
                     <span aria-hidden="true" className="absolute -right-10 -top-16 -z-10 size-44 rounded-full border-[24px] border-white/10" />
                     <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/15">
                       <FolderTree className="h-5 w-5" aria-hidden="true" />
@@ -124,7 +124,7 @@ export default async function OfficerSelectCategoryPage() {
                       )}
                     </div>
                   </div>
-                  <div className="flex flex-1 flex-col gap-5 p-5">
+                  <div className="flex flex-1 flex-col gap-4 px-5 py-4">
                     <dl className="grid grid-cols-2 gap-2 text-xs text-[#405B80]">
                       <div className="rounded-xl bg-[#F1F6FC] p-3">
                         <dt>Total beneficiaries</dt>
@@ -155,7 +155,7 @@ export default async function OfficerSelectCategoryPage() {
                       <ol className="mt-3 grid grid-cols-6 gap-2">
                         {category.activity.map((month) => (
                           <li key={month.key} className="min-w-0 text-center text-xs tabular-nums text-[#405B80]">
-                            <div className="flex h-14 items-end justify-center rounded-md bg-[#F1F6FC]" aria-hidden="true">
+                            <div className="flex h-12 items-end justify-center rounded-md bg-[#F1F6FC]" aria-hidden="true">
                               <div className={`w-2/3 rounded-t-sm ${colors.bar}`} style={{ height: `${(month.count / peakMonth) * 100}%` }} />
                             </div>
                             <span className="mt-1 block">{month.label}</span>
@@ -178,7 +178,7 @@ export default async function OfficerSelectCategoryPage() {
                         ))}
                       </dl>
                     </div>
-                    <div className="mt-auto flex flex-wrap gap-2 border-t border-[#DCE7F5] pt-4">
+                    <div className="mt-auto flex flex-wrap gap-2 border-t border-[#DCE7F5] pt-3">
                       <Link
                         href={`/officer/beneficiaries?categoryId=${encodeURIComponent(category.id)}`}
                         aria-label={`Beneficiaries for ${category.name}`}
