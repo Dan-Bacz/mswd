@@ -116,6 +116,7 @@ export function AssistanceManagement({
   subtitle,
   initialCategoryId,
   newRecordHref,
+  categoryOptions,
 }: {
   beneficiaries: BeneficiaryOption[];
   records: AssistanceRecord[];
@@ -124,6 +125,7 @@ export function AssistanceManagement({
   subtitle: string;
   initialCategoryId?: string;
   newRecordHref?: string;
+  categoryOptions?: { id: string; name: string }[];
 }) {
   const [state, formAction, pending] = useActionState(saveAssistanceAction, initialState);
   const [formOpen, setFormOpen] = useState(false);
@@ -283,7 +285,8 @@ export function AssistanceManagement({
     })
     .slice(0, 8);
 
-  const categories = Array.from(
+  const showCategory = isAdmin || categoryOptions !== undefined;
+  const categories = categoryOptions ?? Array.from(
     new Map(beneficiaries.map((beneficiary) => [beneficiary.categoryId, beneficiary.category])).values(),
   ).sort((left, right) => left.name.localeCompare(right.name));
 
@@ -373,7 +376,7 @@ export function AssistanceManagement({
               className={`${inputClass} pl-9`}
             />
           </label>
-          {isAdmin && (
+          {showCategory && (
             <select aria-label="Filter by beneficiary category" value={categoryFilter} onChange={(event) => setCategoryFilter(event.currentTarget.value)} className={inputClass}>
               <option value="">All categories</option>
               {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
@@ -423,7 +426,7 @@ export function AssistanceManagement({
                   {[
                     "Reference Number",
                     "Beneficiary",
-                    ...(isAdmin ? ["Category"] : []),
+                    ...(showCategory ? ["Category"] : []),
                     "Assistance Type",
                     "Date of Visit",
                     "Outcome",
@@ -442,7 +445,7 @@ export function AssistanceManagement({
                       <p className="text-sm font-semibold text-[#0B1A3E]">{fullName(record.beneficiary)}</p>
                       <p className="mt-0.5 text-xs text-[#7184A0]">{record.beneficiary.beneficiaryNumber}</p>
                     </td>
-                    {isAdmin && <td className="px-4 py-3 text-sm text-[#405B80]">{record.beneficiary.category.name}</td>}
+                    {showCategory && <td className="px-4 py-3 text-sm text-[#405B80]">{record.beneficiary.category.name}</td>}
                     <td className="min-w-40 px-4 py-3 text-sm text-[#405B80]">{assistanceTypeLabel(record)}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-sm text-[#405B80]">{formatDate(record.visitDate)}</td>
                     <td className="px-4 py-3">

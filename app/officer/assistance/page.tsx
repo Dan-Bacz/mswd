@@ -16,7 +16,7 @@ export default async function OfficerAssistancePage({
   if (categoryId !== undefined && (typeof categoryId !== "string" || !user.categoryIds.includes(categoryId))) notFound();
 
   const scope = { categoryId: categoryId ?? { in: user.categoryIds } };
-  const [beneficiaries, records, category] = await Promise.all([
+  const [beneficiaries, records, categories] = await Promise.all([
     db.beneficiary.findMany({
       where: scope,
       include: { category: true },
@@ -30,8 +30,13 @@ export default async function OfficerAssistancePage({
       },
       orderBy: [{ visitDate: "desc" }, { createdAt: "desc" }],
     }),
-    categoryId ? db.category.findUnique({ where: { id: categoryId }, select: { name: true } }) : null,
+    db.category.findMany({
+      where: { id: scope.categoryId },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true },
+    }),
   ]);
+  const category = categoryId ? categories[0] : undefined;
   if (categoryId && !category) notFound();
 
   return (
@@ -47,6 +52,7 @@ export default async function OfficerAssistancePage({
         records={records}
         officers={[]}
         isAdmin={false}
+        categoryOptions={category ? undefined : categories}
         subtitle={category ? `Assistance records for ${category.name}` : "Record and manage in-person assistance requested by beneficiaries in your assigned categories."}
         newRecordHref={categoryId ? `/officer/assistance/new?categoryId=${encodeURIComponent(categoryId)}` : undefined}
       />
