@@ -42,6 +42,10 @@ export function BeneficiaryProfile({
 }) {
   const [state, formAction, pending] = useActionState(updateBeneficiaryAction, initialState);
   const [editing, setEditing] = useState(false);
+  useEffect(() => {
+    if (intakeMode && state.ok && state.saved) window.location.replace(backHref);
+  }, [backHref, intakeMode, state.ok, state.saved]);
+
   const canEdit = canEditProfile && editing;
   const name = fullName(beneficiary);
   const dateOfBirth = beneficiary.dateOfBirth ? beneficiary.dateOfBirth.slice(0, 10) : "";
