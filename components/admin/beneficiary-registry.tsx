@@ -4,12 +4,17 @@ import Link from "next/link";
 import Image from "next/image";
 import { useActionState, useCallback, useEffect, useRef, useState } from "react";
 import {
+  Archive,
+  ArrowUpRight,
   ChevronDown,
+  HeartHandshake,
   LoaderCircle,
+  MapPin,
   Plus,
   Search,
   Save,
   UserPlus,
+  Users,
   X,
 } from "lucide-react";
 import {
@@ -18,7 +23,7 @@ import {
 } from "@/app/actions/mswd";
 import { MAHAYAG_BARANGAYS, MAHAYAG_MUNICIPALITY } from "@/lib/locations";
 import { calculateAge } from "@/lib/age";
-import { beneficiaryIntakeHref } from "@/lib/utils";
+import { beneficiaryIntakeHref, getInitials } from "@/lib/utils";
 
 export type RegistryCategory = { id: string; name: string };
 export type RegistryOfficer = { id: string; name: string; categoryIds: string[] };
@@ -207,6 +212,9 @@ export function BeneficiaryRegistry({
   const dedicatedPageHref = selectedCategoryId
     ? beneficiaryIntakeHref(selectedCategory?.name ?? "", selectedCategoryId, area)
     : null;
+  const addClass = officerMode
+    ? "inline-flex h-11 items-center justify-center gap-2 self-start rounded-xl bg-[#D7F8EA] px-4 text-sm font-bold text-[#103B3A] shadow-sm hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:self-auto"
+    : "inline-flex h-11 items-center justify-center gap-2 self-start rounded-lg bg-[#0B1A3E] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#172B4D] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#C9A93F]/30 sm:self-auto";
   const normalizedSearch = search.trim().toLowerCase();
   const filteredBeneficiaries = beneficiaries.filter((beneficiary) => {
     const searchable = `${beneficiary.fullName} ${beneficiary.beneficiaryNumber}`.toLowerCase();
@@ -243,30 +251,57 @@ export function BeneficiaryRegistry({
 
   return (
     <div className="space-y-5">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <header className={`flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between ${officerMode ? "rounded-[28px] bg-linear-to-br from-[#071A35] via-[#123E67] to-[#19716D] px-6 py-7 text-white shadow-lg sm:px-8" : ""}`}>
         <div>
-          <h1 className="text-3xl font-bold text-[#0B1A3E]">
+          {officerMode && <div className="mb-3 h-1 w-8 rounded-full bg-[#F5CF75]" aria-hidden="true" />}
+          <h1 className={`text-3xl font-bold tracking-tight ${officerMode ? "text-white sm:text-4xl" : "text-[#0B1A3E]"}`}>
             Beneficiaries
           </h1>
-          <p className="mt-1.5 text-sm text-[#6480A9]">
+          <p className={`mt-1.5 text-sm ${officerMode ? "text-[#CFEBF5]" : "text-[#6480A9]"}`}>
             {officerMode
-              ? "Register beneficiaries in your assigned category."
+              ? selectedCategory?.name ?? "All assigned categories"
               : "Manage and register MSWD beneficiaries."}
           </p>
         </div>
         {dedicatedPageHref ? (
-          <Link href={dedicatedPageHref} className="inline-flex h-11 items-center justify-center gap-2 self-start rounded-lg bg-[#0B1A3E] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#172B4D] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#C9A93F]/30 sm:self-auto">
+          <Link href={dedicatedPageHref} className={addClass}>
             <Plus className="h-4 w-4" aria-hidden="true" />
             Add beneficiaries
           </Link>
         ) : (
-          <button type="button" onClick={() => setCategoryPickerOpen(true)} className="inline-flex h-11 items-center justify-center gap-2 self-start rounded-lg bg-[#0B1A3E] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#172B4D] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#C9A93F]/30 sm:self-auto">
+          <button type="button" onClick={() => setCategoryPickerOpen(true)} className={addClass}>
             <Plus className="h-4 w-4" aria-hidden="true" />
             Choose category to add
           </button>
         )}
       </header>
 
+      {officerMode ? (
+        <nav aria-label="Beneficiary case status" className="grid grid-cols-2 gap-3">
+          {([
+            { id: "active", label: "Active beneficiaries", count: activeCount, icon: Users, color: "bg-[#DDF4EB] text-[#116454]", selected: "border-[#66AFA3] bg-[#F1FAF7]" },
+            { id: "closed", label: "Closed cases", count: closedCount, icon: Archive, color: "bg-[#F1E9FA] text-[#674292]", selected: "border-[#A68CC7] bg-[#FAF5FE]" },
+          ] as const).map(({ id, label, count, icon: Icon, color, selected }) => {
+            const query = new URLSearchParams();
+            if (id === "closed") query.set("status", id);
+            if (selectedCategoryId) query.set("categoryId", selectedCategoryId);
+            return (
+              <Link
+                key={id}
+                href={query.size ? `${registryBase}?${query}` : registryBase}
+                aria-current={statusFilter === id ? "page" : undefined}
+                className={`flex flex-wrap items-center gap-3 rounded-2xl border p-3 shadow-sm hover:border-[#7DA8BA] focus-visible:outline-2 focus-visible:outline-[#19716D] sm:p-4 ${statusFilter === id ? selected : "border-[#DCE7F0] bg-white"}`}
+              >
+                <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${color}`}><Icon className="size-5" aria-hidden="true" /></span>
+                <span>
+                  <span className="block text-xs font-semibold text-[#405B80]">{label}</span>
+                  <span className="block text-2xl font-bold tabular-nums text-[#0B1A3E]">{count.toLocaleString()}</span>
+                </span>
+              </Link>
+            );
+          })}
+        </nav>
+      ) : (
       <section aria-label="Beneficiary case status" className="grid gap-3 sm:grid-cols-2">
         <Link href={`${registryBase}${selectedCategoryId ? `?categoryId=${encodeURIComponent(selectedCategoryId)}` : ""}`} className={`rounded-xl border border-[#DCE3EE] border-t-2 border-t-[#0645AD] bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-[#0B68C5] ${statusFilter === "active" ? "ring-2 ring-[#0B68C5]/15" : ""}`}>
           <p className="text-xs font-medium text-[#6480A9]">Active beneficiaries</p>
@@ -279,17 +314,18 @@ export function BeneficiaryRegistry({
           <p className="mt-1 text-xs text-[#6480A9]">Resolved or archived records</p>
         </Link>
       </section>
+      )}
 
-      <section className="rounded-xl border border-[#DCE3EE] bg-white shadow-sm">
-        <div className="border-b border-[#DCE3EE] p-4">
+      <section className={`border border-[#DCE3EE] bg-white shadow-sm ${officerMode ? "rounded-[24px]" : "rounded-xl"}`}>
+        <div className={`border-b border-[#DCE3EE] p-4 ${officerMode ? "rounded-t-[24px] bg-linear-to-r from-[#F5FAFF] to-[#F1FAF7] sm:px-5" : ""}`}>
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-base font-semibold text-[#0B1A3E]">
               {selectedCategoryId
                 ? `${categories.find((category) => category.id === selectedCategoryId)?.name ?? "Program"} Beneficiaries`
                 : "Beneficiary Registry"}
             </h2>
-            <p className="shrink-0 text-xs text-[#6480A9]">
-              {filteredBeneficiaries.length} {filteredBeneficiaries.length === 1 ? "record" : "records"}
+            <p className={`shrink-0 text-xs ${officerMode ? "rounded-full bg-[#E1F2EC] px-2.5 py-1 font-semibold text-[#20584C]" : "text-[#6480A9]"}`}>
+              {filteredBeneficiaries.length} {filteredBeneficiaries.length === 1 ? "record" : "records"}{officerMode && " shown"}
             </p>
           </div>
           <div className="mt-3 flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
@@ -361,7 +397,43 @@ export function BeneficiaryRegistry({
           </div>
         </div>
 
-        {filteredBeneficiaries.length > 0 ? (
+        {filteredBeneficiaries.length > 0 ? officerMode ? (
+          <ul className="divide-y divide-[#E6EDF4]" aria-label="Beneficiary results">
+            {filteredBeneficiaries.map((beneficiary) => (
+              <li key={beneficiary.id} className="grid min-w-0 gap-x-4 gap-y-3 px-4 py-4 hover:bg-[#F8FBFD] sm:px-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] lg:items-center">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#E2EFFC] text-xs font-bold text-[#184C7F]" aria-hidden="true">
+                    {getInitials(beneficiary.fullName)}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="wrap-break-word font-bold text-[#102748]">{beneficiary.fullName}</p>
+                    <p className="mt-0.5 wrap-break-word text-xs font-medium text-[#4D6482]">{beneficiary.beneficiaryNumber}</p>
+                  </div>
+                  <span className={`ml-auto shrink-0 rounded-full px-2 py-1 text-xs font-semibold capitalize ${beneficiary.status === "ACTIVE" ? "bg-[#DDF4EB] text-[#116454]" : "bg-[#F1E9FA] text-[#674292]"}`}>
+                    {beneficiary.status.toLowerCase()}
+                  </span>
+                </div>
+                <div className="min-w-0 text-xs text-[#405B80]">
+                  <p className="wrap-break-word font-semibold text-[#284B6D]">{beneficiary.categoryName}</p>
+                  {beneficiary.barangay && <p className="mt-1 flex items-center gap-1"><MapPin className="size-3.5 shrink-0" aria-hidden="true" />{beneficiary.barangay}</p>}
+                </div>
+                <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+                  <Link href={`/officer/beneficiaries/${encodeURIComponent(beneficiary.id)}`} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#D4E3F0] bg-white px-2.5 text-xs font-semibold text-[#164E80] hover:bg-[#ECF5FF]">
+                    View profile <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                  </Link>
+                  {selectedCategoryId && (
+                    <Link
+                      href={`/officer/assistance/new?categoryId=${encodeURIComponent(selectedCategoryId)}&beneficiaryId=${encodeURIComponent(beneficiary.id)}${statusFilter === "closed" ? "&status=closed" : ""}`}
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#DDF4EB] px-2.5 text-xs font-semibold text-[#116454] hover:bg-[#C8EBDD]"
+                    >
+                      <HeartHandshake className="size-3.5" aria-hidden="true" /> Record assistance
+                    </Link>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
           <div className="overflow-x-auto">
               <table className="w-full min-w-[860px] text-left text-sm">
               <thead className="bg-[#F4F7FB]">
@@ -389,15 +461,7 @@ export function BeneficiaryRegistry({
                       </span>
                     </td>
                     <td className="space-y-2 px-4 py-3">
-                      <Link href={`${officerMode ? "/officer" : "/admin"}/beneficiaries/${beneficiary.id}`} className="inline-flex rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-700 hover:bg-sky-100">View profile</Link>
-                      {officerMode && selectedCategoryId && (
-                        <Link
-                          href={`/officer/assistance/new?categoryId=${encodeURIComponent(selectedCategoryId)}&beneficiaryId=${encodeURIComponent(beneficiary.id)}${statusFilter === "closed" ? "&status=closed" : ""}`}
-                          className="block w-fit rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-700 hover:bg-sky-100"
-                        >
-                          Record assistance
-                        </Link>
-                      )}
+                      <Link href={`/admin/beneficiaries/${beneficiary.id}`} className="inline-flex rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-700 hover:bg-sky-100">View profile</Link>
                     </td>
                   </tr>
                 ))}

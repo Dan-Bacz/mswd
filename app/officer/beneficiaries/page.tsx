@@ -1,5 +1,6 @@
 import { BeneficiaryRegistry } from "@/components/admin/beneficiary-registry";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth/permissions";
@@ -45,7 +46,8 @@ export default async function OfficerBeneficiariesPage({
   return (
     <div className="space-y-4">
       {selectedCategory && (
-        <Link href="/officer/select-category" className="inline-flex text-sm font-semibold text-[#0B4599] hover:underline">
+        <Link href="/officer/select-category" className="inline-flex items-center gap-2 rounded-lg border border-[#D4E3F0] bg-white px-3 py-2 text-sm font-semibold text-[#0B4599] hover:bg-[#ECF5FF]">
+          <ArrowLeft className="size-4" aria-hidden="true" />
           Back to my assigned categories
         </Link>
       )}
