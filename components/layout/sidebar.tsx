@@ -56,7 +56,7 @@ export async function Sidebar({ role }: { role: "ADMIN" | "OFFICER" }) {
         ],
       },
       {
-        title: "My Categories",
+        title: "My category",
         items: assignedCategories.map((category) => ({
           href: `/officer/beneficiaries?categoryId=${encodeURIComponent(category.id)}`,
           label: category.name,
