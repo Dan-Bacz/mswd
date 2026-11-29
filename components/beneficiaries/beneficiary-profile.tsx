@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { ArrowLeft, CalendarDays, ClipboardList, MapPin, Save, ShieldCheck, UserCircle2 } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, CalendarDays, ClipboardList, FileText, IdCard, MapPin, Pencil, Save, ShieldCheck, UserCircle2 } from "lucide-react";
 import { updateBeneficiaryAction, type BeneficiaryActionState } from "@/app/actions/mswd";
 import { MAHAYAG_BARANGAYS } from "@/lib/locations";
 import { VawcIntakeProfile } from "@/components/beneficiaries/vawc-intake-profile";
@@ -21,7 +21,25 @@ type BeneficiaryProfileData = {
   id: string; beneficiaryNumber: string; firstName: string; middleName: string | null; lastName: string; suffix: string | null; sex: string; dateOfBirth: string | null; age: number | null; civilStatus: string | null; contactNumber: string | null; email: string | null; address: string; barangay: string | null; municipality: string | null; province: string | null; categoryId: string; categoryName: string; assignedOfficerName: string | null; status: string; remarks: string | null; assistanceCount: number; hasPhoto: boolean; generalIntakeData: Record<string, unknown> | null; soloParentData: Record<string, unknown> | null;
 };
 
-export function BeneficiaryProfile({ beneficiary, canEdit: canEditProfile, backHref }: { beneficiary: BeneficiaryProfileData; canEdit: boolean; backHref: string }) {
+type ProfileDocument = { id: string; fileType: string | null; originalName: string; uploadedAt: string };
+
+const documentDate = new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeZone: "Asia/Manila" });
+
+export function BeneficiaryProfile({
+  beneficiary,
+  canEdit: canEditProfile,
+  backHref,
+  officerDocuments,
+  intakeHref,
+  intakeMode = false,
+}: {
+  beneficiary: BeneficiaryProfileData;
+  canEdit: boolean;
+  backHref: string;
+  officerDocuments?: ProfileDocument[];
+  intakeHref?: string;
+  intakeMode?: boolean;
+}) {
   const [state, formAction, pending] = useActionState(updateBeneficiaryAction, initialState);
   const [editing, setEditing] = useState(false);
   const canEdit = canEditProfile && editing;
@@ -30,14 +48,87 @@ export function BeneficiaryProfile({ beneficiary, canEdit: canEditProfile, backH
   const categoryFormData = beneficiary.soloParentData ?? beneficiary.generalIntakeData;
   const categoryName = beneficiary.categoryName.toLowerCase();
   const isVawc = categoryName.includes("vawc") || (categoryName.includes("special protection") && !categoryName.includes("children in need of special protection"));
+  const officerProfile = officerDocuments !== undefined && !intakeMode;
   return <div className="mx-auto max-w-6xl space-y-6 pb-8">
-    <Link href={backHref} className="inline-flex items-center gap-2 text-sm font-semibold text-[#0B4599] transition hover:text-[#073783]"><ArrowLeft className="h-4 w-4" />Back to beneficiaries</Link>
-    {canEditProfile && <button type="button" onClick={() => setEditing((current) => !current)} className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#0B4599] bg-white px-4 text-sm font-semibold text-[#0B4599] hover:bg-blue-50">{editing ? "Cancel edit" : "Edit beneficiary"}</button>}
-    <header className="relative overflow-hidden rounded-2xl bg-[#071C3A] text-white shadow-lg"><div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(30,111,190,0.38),transparent_45%)]" /><div className="relative flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-7"><div className="relative flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-4 border-white/20 bg-white/10 shadow-inner">{beneficiary.hasPhoto ? <Image src={`/api/beneficiaries/${beneficiary.id}/photo`} alt={`${name} profile photo`} fill unoptimized className="object-cover" /> : <UserCircle2 className="h-16 w-16 text-blue-100/60" />}</div><div className="min-w-0 flex-1"><p className="text-[10px] font-bold uppercase tracking-[0.22em] text-blue-200">MSWD beneficiary profile</p><h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">{name}</h1><div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-blue-100"><span className="rounded-md bg-white/10 px-2.5 py-1 font-semibold">Client ID: {beneficiary.beneficiaryNumber}</span><span className="text-blue-200">{beneficiary.categoryName}</span></div></div><div className="self-start rounded-full border border-emerald-300/30 bg-emerald-400/15 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-emerald-100"><ShieldCheck className="mr-1 inline h-4 w-4" />{beneficiary.status}</div></div><div className="relative grid border-t border-white/10 bg-black/10 sm:grid-cols-3"><HeaderMeta icon={<MapPin />} label="Registered location" value={[beneficiary.barangay, beneficiary.municipality].filter(Boolean).join(", ") || "Not recorded"} /><HeaderMeta icon={<CalendarDays />} label="Date of birth" value={dateOfBirth || "Not recorded"} /><HeaderMeta icon={<ClipboardList />} label="Assigned officer" value={beneficiary.assignedOfficerName ?? "Unassigned"} /></div></header>
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><Info label="Age" value={beneficiary.age === null ? "Not recorded" : String(beneficiary.age)} /><Info label="Civil status" value={beneficiary.civilStatus ?? "Not recorded"} /><Info label="Assistance records" value={String(beneficiary.assistanceCount)} /><Info label="Province" value={beneficiary.province ?? "Not recorded"} /></div>
-    {isVawc && beneficiary.generalIntakeData && <VawcIntakeProfile data={beneficiary.generalIntakeData} />}
-    {canEdit ? <form action={formAction} encType="multipart/form-data" className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div className="border-b border-slate-200 bg-slate-50 px-5 py-4 sm:px-7"><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#A88724]">Authorized editing</p><h2 className="mt-1 text-xl font-bold text-[#102A4C]">Beneficiary information</h2><p className="mt-1 text-sm text-slate-500">Update the official profile and saved category responses.</p></div><div className="space-y-6 p-5 sm:p-7"><input type="hidden" name="beneficiaryId" value={beneficiary.id} /><input type="hidden" name="categoryId" value={beneficiary.categoryId} />{categoryFormData && <SavedFormDataEditor data={categoryFormData} />}<section><SectionTitle title="Personal identity" /><div className="grid gap-4 sm:grid-cols-2"><Field name="firstName" label="First name" required defaultValue={beneficiary.firstName} /><Field name="middleName" label="Middle name" defaultValue={beneficiary.middleName ?? ""} /><Field name="lastName" label="Last name" required defaultValue={beneficiary.lastName} /><Field name="suffix" label="Suffix" defaultValue={beneficiary.suffix ?? ""} /><SelectField name="sex" label="Sex" defaultValue={beneficiary.sex} options={[["MALE", "Male"], ["FEMALE", "Female"], ["OTHER", "Other"]]} /><Field name="dateOfBirth" label="Date of birth" type="date" defaultValue={dateOfBirth} /><SelectField name="civilStatus" label="Civil status" defaultValue={beneficiary.civilStatus ?? ""} options={[["", "Select"], ["SINGLE", "Single"], ["MARRIED", "Married"], ["WIDOWED", "Widowed"], ["SEPARATED", "Separated"], ["DIVORCED", "Divorced"], ["OTHERS", "Others"]]} /></div></section><section><SectionTitle title="Contact and residence" /><div className="grid gap-4 sm:grid-cols-2"><Field name="contactNumber" label="Contact number" defaultValue={beneficiary.contactNumber ?? ""} /><Field name="email" label="Email" type="email" defaultValue={beneficiary.email ?? ""} /><Field name="address" label="Complete address" required className="sm:col-span-2" defaultValue={beneficiary.address} /><SelectField name="barangay" label="Barangay" required defaultValue={beneficiary.barangay ?? ""} options={[["", "Select barangay"], ...MAHAYAG_BARANGAYS.map((barangay) => [barangay, barangay] as [string, string])]} /><Field name="province" label="Province" defaultValue={beneficiary.province ?? ""} /></div></section><section><SectionTitle title="Records and profile photo" /><div className="grid gap-4 sm:grid-cols-2"><FileField name="profileImage" label="Replace profile photo" /><label className="text-sm font-medium text-slate-700 sm:col-span-2">Remarks<textarea name="remarks" defaultValue={beneficiary.remarks ?? ""} className="mt-1.5 min-h-24 w-full rounded-lg border border-slate-200 p-3 text-sm outline-none focus:border-[#0B4599] focus:ring-4 focus:ring-blue-100" /></label></div></section><div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-5"><p className="flex items-center gap-2 text-xs text-slate-500"><ShieldCheck className="h-4 w-4 text-emerald-600" />Authorized staff only</p><div className="flex items-center gap-4"><span role={state.ok ? "status" : "alert"} className={state.message ? (state.ok ? "text-sm text-emerald-700" : "text-sm text-rose-700") : "hidden"}>{state.message}</span><button type="submit" disabled={pending} className="inline-flex items-center gap-2 rounded-lg bg-[#0B4599] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#073783] disabled:opacity-60"><Save className="h-4 w-4" />{pending ? "Saving..." : "Save changes"}</button></div></div></div></form> : <><section className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">Only the administrator or the officer assigned to this beneficiary can edit this profile.</section>{categoryFormData && <SavedFormDataReadOnly data={categoryFormData} />}</>}
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <Link href={backHref} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#D4E3F0] bg-white px-3 text-sm font-semibold text-[#0B4599] hover:bg-[#ECF5FF]">
+        <ArrowLeft className="size-4" aria-hidden="true" />{intakeMode ? "Back to profile" : "Back to beneficiaries"}
+      </Link>
+      {canEditProfile && (
+        <button type="button" onClick={() => setEditing((current) => !current)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#BBDDD5] bg-[#E8F8F2] px-4 text-sm font-semibold text-[#125B4D] hover:bg-[#D5F0E7]">
+          <Pencil className="size-4" aria-hidden="true" />{editing ? "Cancel edit" : intakeMode ? "Edit intake form" : "Edit beneficiary"}
+        </button>
+      )}
+    </div>
+    <header className="relative overflow-hidden rounded-[26px] bg-linear-to-br from-[#071A35] via-[#123E67] to-[#19716D] text-white shadow-lg"><div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(30,111,190,0.38),transparent_45%)]" /><div className="relative flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-7"><div className="relative flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-4 border-white/20 bg-white/10 shadow-inner">{beneficiary.hasPhoto ? <Image src={`/api/beneficiaries/${beneficiary.id}/photo`} alt={`${name} profile photo`} fill unoptimized className="object-cover" /> : <UserCircle2 className="h-16 w-16 text-blue-100/60" />}</div><div className="min-w-0 flex-1"><p className="text-xs font-semibold text-[#CAF0E8]">{intakeMode ? "Saved intake form" : "Beneficiary profile"}</p><h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">{name}</h1><div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-blue-100"><span className="rounded-md bg-white/10 px-2.5 py-1 font-semibold">Client ID: {beneficiary.beneficiaryNumber}</span><span className="text-blue-200">{beneficiary.categoryName}</span></div></div><div className="self-start rounded-full border border-emerald-300/30 bg-emerald-400/15 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-emerald-100"><ShieldCheck className="mr-1 inline h-4 w-4" />{beneficiary.status}</div></div><div className="relative grid border-t border-white/10 bg-black/10 sm:grid-cols-3"><HeaderMeta icon={<MapPin />} label="Registered location" value={[beneficiary.barangay, beneficiary.municipality].filter(Boolean).join(", ") || "Not recorded"} /><HeaderMeta icon={<CalendarDays />} label="Date of birth" value={dateOfBirth || "Not recorded"} /><HeaderMeta icon={<ClipboardList />} label="Assigned officer" value={beneficiary.assignedOfficerName ?? "Unassigned"} /></div></header>
+    {!intakeMode && <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><Info label="Age" value={beneficiary.age === null ? "Not recorded" : String(beneficiary.age)} /><Info label="Civil status" value={beneficiary.civilStatus ?? "Not recorded"} /><Info label="Assistance records" value={String(beneficiary.assistanceCount)} /><Info label="Province" value={beneficiary.province ?? "Not recorded"} /></div>}
+    {officerProfile && (
+      <BeneficiaryDocuments
+        beneficiaryId={beneficiary.id}
+        documents={officerDocuments}
+        intakeHref={categoryFormData ? intakeHref : undefined}
+        intakeLabel={isVawc ? "VAWC intake form" : beneficiary.soloParentData ? "Solo Parent application" : "General intake form"}
+      />
+    )}
+    {!officerProfile && !canEdit && isVawc && beneficiary.generalIntakeData && <VawcIntakeProfile data={beneficiary.generalIntakeData} />}
+    {canEdit ? <form action={formAction} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div className="border-b border-slate-200 bg-slate-50 px-5 py-4 sm:px-7"><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#A88724]">Authorized editing</p><h2 className="mt-1 text-xl font-bold text-[#102A4C]">{intakeMode ? "Edit saved intake" : "Beneficiary information"}</h2><p className="mt-1 text-sm text-slate-500">Update the official profile and saved category responses.</p></div><div className="space-y-6 p-5 sm:p-7"><input type="hidden" name="beneficiaryId" value={beneficiary.id} /><input type="hidden" name="categoryId" value={beneficiary.categoryId} />{!officerProfile && categoryFormData && <SavedFormDataEditor data={categoryFormData} />}<section><SectionTitle title="Personal identity" /><div className="grid gap-4 sm:grid-cols-2"><Field name="firstName" label="First name" required defaultValue={beneficiary.firstName} /><Field name="middleName" label="Middle name" defaultValue={beneficiary.middleName ?? ""} /><Field name="lastName" label="Last name" required defaultValue={beneficiary.lastName} /><Field name="suffix" label="Suffix" defaultValue={beneficiary.suffix ?? ""} /><SelectField name="sex" label="Sex" defaultValue={beneficiary.sex} options={[["MALE", "Male"], ["FEMALE", "Female"], ["OTHER", "Other"]]} /><Field name="dateOfBirth" label="Date of birth" type="date" defaultValue={dateOfBirth} /><SelectField name="civilStatus" label="Civil status" defaultValue={beneficiary.civilStatus ?? ""} options={[["", "Select"], ["SINGLE", "Single"], ["MARRIED", "Married"], ["WIDOWED", "Widowed"], ["SEPARATED", "Separated"], ["DIVORCED", "Divorced"], ["OTHERS", "Others"]]} /></div></section><section><SectionTitle title="Contact and residence" /><div className="grid gap-4 sm:grid-cols-2"><Field name="contactNumber" label="Contact number" defaultValue={beneficiary.contactNumber ?? ""} /><Field name="email" label="Email" type="email" defaultValue={beneficiary.email ?? ""} /><Field name="address" label="Complete address" required className="sm:col-span-2" defaultValue={beneficiary.address} /><SelectField name="barangay" label="Barangay" required defaultValue={beneficiary.barangay ?? ""} options={[["", "Select barangay"], ...MAHAYAG_BARANGAYS.map((barangay) => [barangay, barangay] as [string, string])]} /><Field name="province" label="Province" defaultValue={beneficiary.province ?? ""} /></div></section><section><SectionTitle title="Records and profile photo" /><div className="grid gap-4 sm:grid-cols-2"><FileField name="profileImage" label="Replace profile photo" /><label className="text-sm font-medium text-slate-700 sm:col-span-2">Remarks<textarea name="remarks" defaultValue={beneficiary.remarks ?? ""} className="mt-1.5 min-h-24 w-full rounded-lg border border-slate-200 p-3 text-sm outline-none focus:border-[#0B4599] focus:ring-4 focus:ring-blue-100" /></label></div></section><div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-5"><p className="flex items-center gap-2 text-xs text-slate-500"><ShieldCheck className="h-4 w-4 text-emerald-600" />Authorized staff only</p><div className="flex items-center gap-4"><span role={state.ok ? "status" : "alert"} className={state.message ? (state.ok ? "text-sm text-emerald-700" : "text-sm text-rose-700") : "hidden"}>{state.message}</span><button type="submit" disabled={pending} className="inline-flex items-center gap-2 rounded-lg bg-[#0B4599] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#073783] disabled:opacity-60"><Save className="h-4 w-4" />{pending ? "Saving..." : "Save changes"}</button></div></div></div></form> : !officerProfile && !isVawc && categoryFormData && <SavedFormDataReadOnly data={categoryFormData} soloParent={Boolean(beneficiary.soloParentData)} category={{ id: beneficiary.categoryId, name: beneficiary.categoryName }} />}
   </div>;
+}
+
+function BeneficiaryDocuments({ beneficiaryId, documents, intakeHref, intakeLabel }: {
+  beneficiaryId: string;
+  documents: ProfileDocument[];
+  intakeHref?: string;
+  intakeLabel: string;
+}) {
+  const linkClass = "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[#C9DFF0] bg-white px-3 text-xs font-bold text-[#0B4599] hover:bg-[#EAF5FF] focus-visible:outline-2 focus-visible:outline-[#0B4599]";
+  return (
+    <section aria-labelledby="beneficiary-documents" className="overflow-hidden rounded-[24px] border border-[#D4E3F0] bg-white shadow-sm">
+      <header className="flex items-center gap-3 border-b border-[#D4E3F0] bg-linear-to-r from-[#F0F7FE] to-[#EFFAF6] px-5 py-4">
+        <span className="grid size-10 place-items-center rounded-xl bg-[#DDF4EB] text-[#116454]"><FileText className="size-5" aria-hidden="true" /></span>
+        <h2 id="beneficiary-documents" className="font-bold text-[#102748]">Documents</h2>
+      </header>
+      {intakeHref || documents.length ? (
+        <ul className="divide-y divide-[#E4EDF5]">
+          {intakeHref && (
+            <li className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-[#102748]">{intakeLabel}</p>
+                <p className="mt-0.5 text-xs text-[#4D6482]">Saved intake responses</p>
+              </div>
+              <Link href={intakeHref} target="_blank" rel="noopener noreferrer" className={linkClass}>
+                View intake form <ArrowUpRight className="size-3.5" aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span>
+              </Link>
+            </li>
+          )}
+          {documents.map((document) => {
+            const label = document.fileType === "VALID_ID_FRONT" ? "Valid ID · Front" : document.fileType === "VALID_ID_BACK" ? "Valid ID · Back" : "Profile photo";
+            return (
+              <li key={document.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                <div className="flex min-w-0 items-center gap-3">
+                  <IdCard className="size-5 shrink-0 text-[#18796B]" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-[#102748]">{label}</p>
+                    <p className="mt-0.5 wrap-break-word text-xs text-[#4D6482]">{document.originalName} · <time dateTime={document.uploadedAt}>{documentDate.format(new Date(document.uploadedAt))}</time></p>
+                  </div>
+                </div>
+                <Link
+                  href={`/api/beneficiaries/${encodeURIComponent(beneficiaryId)}/documents/${encodeURIComponent(document.id)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={linkClass}
+                >
+                  View image <ArrowUpRight className="size-3.5" aria-hidden="true" /><span className="sr-only"> ({label}, opens in a new tab)</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="px-5 py-6 text-sm text-[#4D6482]">No documents available.</p>
+      )}
+    </section>
+  );
 }
 
 function HeaderMeta({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) { return <div className="flex items-center gap-3 border-white/10 px-5 py-3 text-blue-100 first:border-l-0 sm:border-l"><span className="text-blue-300 [&>svg]:h-4 [&>svg]:w-4">{icon}</span><span className="min-w-0"><span className="block text-[10px] uppercase tracking-wide text-blue-300">{label}</span><span className="block truncate text-sm font-medium text-white">{value}</span></span></div>; }
@@ -48,13 +139,42 @@ function FileField({ name, label }: { name: string; label: string }) { return <l
 function Info({ label, value }: { label: string; value: string }) { return <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p><p className="mt-2 text-lg font-bold text-[#173B70]">{value}</p></div>; }
 function displayFormValue(value: unknown) { if (Array.isArray(value)) return value.map(String).join(", "); if (value === null || value === undefined) return ""; if (typeof value === "object") return JSON.stringify(value); return String(value); }
 function formLabel(key: string) { return key.replace(/^vawc/, "").replace(/([A-Z])/g, " $1").replace(/^./, (character) => character.toUpperCase()); }
-function formEntries(data: Record<string, unknown>) { return Object.entries(data).filter(([key]) => !["firstName", "middleName", "lastName", "sex", "dateOfBirth", "address"].includes(key)); }
-function SavedFormDataEditor({ data }: { data: Record<string, unknown> }) { const entries = formEntries(data); if (!entries.length) return null; return <section className="rounded-xl border border-[#C9DDF5] bg-[#F5F9FF] p-4 sm:p-5"><div className="flex items-start gap-3"><ClipboardList className="mt-0.5 h-5 w-5 shrink-0 text-[#0B4599]" /><div><h3 className="font-bold text-[#173B70]">Saved category form responses</h3><p className="mt-1 text-xs text-slate-600">Edit the information saved from the category intake form.</p></div></div><div className="mt-4 grid gap-4 sm:grid-cols-2">{entries.map(([key, value]) => <label key={key} className="text-sm font-medium text-slate-700">{formLabel(key)}<textarea name={`formField_${key}`} defaultValue={displayFormValue(value)} rows={Array.isArray(value) || displayFormValue(value).length > 100 ? 3 : 1} className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#0B4599] focus:ring-4 focus:ring-blue-100" /></label>)}</div></section>; }
-function SavedFormDataReadOnly({ data }: { data: Record<string, unknown> }) {
-  const entries = formEntries(data).filter(([, value]) => value !== "");
-  if (!entries.length || entries.some(([key]) => key.startsWith("vawc"))) return null;
-  const soloParent = entries.some(([key]) => key.startsWith("soloParent") || key.startsWith("familyMember"));
-  const category = { id: "saved-record", name: soloParent ? "Solo Parents" : "General Intake" };
+function formEntries(data: Record<string, unknown>) { return Object.entries(data).filter(([key]) => !["firstName", "middleName", "lastName", "sex", "dateOfBirth", "address", "age", "barangay", "civilStatus", "contactNumber", "remarks"].includes(key)); }
+function SavedFormDataEditor({ data }: { data: Record<string, unknown> }) {
+  const entries = formEntries(data);
+  if (!entries.length) return null;
+  return (
+    <section className="rounded-xl border border-[#C9DDF5] bg-[#F5F9FF] p-4 sm:p-5">
+      <h3 className="font-bold text-[#173B70]">Saved intake responses</h3>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        {entries.map(([key, value]) => {
+          const list = Array.isArray(value) && value.every((entry) => typeof entry === "string" && !/[\r\n]/.test(entry));
+          const structured = typeof value !== "string" && !list;
+          const prefix = list ? "formList_" : structured ? "formJson_" : "formField_";
+          const text = list ? value.join("\n") : structured ? JSON.stringify(value, null, 2) : displayFormValue(value);
+          return (
+            <label key={key} className="text-sm font-medium text-slate-700">
+              {formLabel(key)}
+              <textarea
+                name={`${prefix}${key}`}
+                defaultValue={text}
+                rows={list || structured || text.length > 100 ? 3 : 1}
+                className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#0B4599] focus:ring-4 focus:ring-blue-100"
+              />
+              {list && <span className="text-xs text-slate-600">One entry per line.</span>}
+              {structured && <span className="text-xs text-slate-600">Keep the JSON format when editing.</span>}
+            </label>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+function SavedFormDataReadOnly({ data, soloParent, category }: {
+  data: Record<string, unknown>;
+  soloParent: boolean;
+  category: { id: string; name: string };
+}) {
   return (
     <section className="overflow-x-auto rounded-xl border border-slate-200 bg-slate-100 p-3 sm:p-5">
       <div className="mx-auto mb-3 max-w-[920px] border-b border-slate-300 pb-3"><p className="text-xs font-semibold uppercase tracking-wide text-[#0B4599]">Read-only official registration form</p><p className="mt-1 text-sm text-slate-600">Submitted values are shown in the original form layout.</p></div>
@@ -70,7 +190,8 @@ function SavedOfficialIntakeForm({ data, category, soloParent }: { data: Record<
     if (!root) return;
     const occurrences = new Map<string, number>();
     for (const control of root.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("[name]")) {
-      const values = data[control.name];
+      if (control instanceof HTMLInputElement && (control.type === "hidden" || control.type === "file")) continue;
+      const values = data[control.name === "intakeFamilyMember" ? "familyComposition" : control.name];
       if (control instanceof HTMLInputElement && (control.type === "checkbox" || control.type === "radio")) {
         control.checked = Array.isArray(values)
           ? values.map(String).includes(control.value)

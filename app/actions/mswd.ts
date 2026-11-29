@@ -43,11 +43,11 @@ export type BeneficiaryActionState = {
 const MAX_IMAGE_SIZE = 1024 * 1024;
 const MAX_TOTAL_IMAGE_SIZE = 3 * MAX_IMAGE_SIZE;
 const GENERAL_INTAKE_FIELDS = [
-  "clientStatus", "mobileNumber", "placeOfBirth", "relationshipToBeneficiary", "highestEducationalAttainment",
+  "pcn", "clientStatus", "mobileNumber", "placeOfBirth", "relationshipToBeneficiary", "highestEducationalAttainment", "occupation", "monthlyIncome",
   "religion", "nationality", "philhealthNumber", "modeOfAdmission", "referringParty", "contactPerson",
   "assessmentProblemPresented", "socialWorkersAssessment", "clientSubCategory", "financialAssistanceType",
-  "financialAssistanceValue", "financialAssistanceAmount", "modeOfFinancialAssistance", "sourceOfAssistance",
-  "materialAssistanceType", "materialAssistanceSpecify", "materialAssistanceSource", "clientSignatureName",
+  "financialAssistanceTypeOther", "financialAssistanceValue", "financialAssistanceAmount", "modeOfFinancialAssistance", "sourceOfAssistance",
+  "materialAssistanceSpecify", "materialAssistanceSource", "clientSignatureName",
   "interviewedBy", "intakeDate",
 ] as const;
 
@@ -55,9 +55,14 @@ function collectGeneralIntakeData(formData: FormData): Prisma.InputJsonObject {
   const data: Record<string, Prisma.InputJsonValue> = {};
   for (const field of GENERAL_INTAKE_FIELDS) {
     const value = String(formData.get(field) ?? "").trim();
-    if (value) data[field] = value;
+    if (formData.has(field)) data[field] = value;
   }
-  data.familyComposition = formData.getAll("intakeFamilyMember").map(String).map((value) => value.trim()).filter(Boolean);
+  for (const field of ["statusOption", "clientCategory", "financialAssistanceType", "materialAssistanceType"]) {
+    const values = formData.getAll(field).map(String).map((value) => value.trim()).filter(Boolean);
+    if (values.length || formData.has("intakeFamilyMember")) data[field] = values;
+  }
+  const family = formData.getAll("intakeFamilyMember").map((value) => String(value).trim());
+  data.familyComposition = family.slice(0, family.findLastIndex(Boolean) + 1);
   for (const [field, value] of formData.entries()) {
     if (!field.startsWith("vawc") || typeof value !== "string") continue;
     const trimmed = value.trim();
@@ -517,7 +522,7 @@ export async function updateBeneficiaryAction(
     select: { id: true, assignedOfficerId: true, categoryId: true, category: { select: { name: true } }, generalIntakeData: true, soloParentData: true },
   });
   if (!existing) return { ok: false, message: "Beneficiary record was not found." };
-  if (user.role !== "ADMIN" && existing.assignedOfficerId !== user.id) {
+  if (user.role !== "ADMIN" && (existing.assignedOfficerId !== user.id || !user.categoryIds.includes(existing.categoryId))) {
     return { ok: false, message: "You can only edit beneficiaries assigned to you." };
   }
 
@@ -534,7 +539,7 @@ export async function updateBeneficiaryAction(
     address: String(formData.get("address") ?? ""),
     barangay: String(formData.get("barangay") ?? ""),
     province: String(formData.get("province") ?? ""),
-    categoryId: String(formData.get("categoryId") ?? ""),
+    categoryId: existing.categoryId,
     assignedOfficerId: "",
     remarks: String(formData.get("remarks") ?? ""),
   });
@@ -580,19 +585,44 @@ export async function updateBeneficiaryAction(
     throw error;
   }
 
-  const formFieldEntries = Array.from(formData.entries())
-    .filter(([name, value]) => name.startsWith("formField_") && typeof value === "string")
-    .map(([name, value]) => [name.slice("formField_".length), String(value).trim()] as const);
   const categoryName = existing.category.name.toLowerCase();
   const currentFormData = categoryName.includes("solo parent") ? existing.soloParentData : existing.generalIntakeData;
-  const updatedFormData = formFieldEntries.length > 0
-    ? { ...((currentFormData && typeof currentFormData === "object" && !Array.isArray(currentFormData)) ? currentFormData : {}), ...Object.fromEntries(formFieldEntries) } as Prisma.InputJsonObject
-    : undefined;
+  let updatedFormData: Prisma.InputJsonObject | undefined;
+  if (currentFormData && typeof currentFormData === "object" && !Array.isArray(currentFormData)) {
+    const changes: Record<string, Prisma.InputJsonValue | null> = {};
+    for (const [key, previous] of Object.entries(currentFormData)) {
+      const raw = formData.get(`formField_${key}`);
+      const list = formData.get(`formList_${key}`);
+      const structured = formData.get(`formJson_${key}`);
+      if (typeof list === "string" && Array.isArray(previous) && previous.every((entry) => typeof entry === "string")) {
+        if (list.replace(/\r\n/g, "\n") !== previous.join("\n")) {
+          const entries = list.split(/\r?\n/).map((entry) => entry.trim());
+          changes[key] = key === "familyComposition" ? entries.slice(0, entries.findLastIndex(Boolean) + 1) : entries.filter(Boolean);
+        }
+      } else if (typeof structured === "string" && typeof previous !== "string") {
+        try {
+          const value: Prisma.InputJsonValue | null = JSON.parse(structured);
+          if (Array.isArray(value) !== Array.isArray(previous) || typeof value !== typeof previous || (value === null) !== (previous === null)) {
+            return { ok: false, message: "Keep the original format when editing structured intake responses." };
+          }
+          changes[key] = value;
+        } catch {
+          return { ok: false, message: "Review the JSON format of the edited intake responses." };
+        }
+      } else if (typeof raw === "string" && typeof previous === "string" && raw.trim() !== previous) {
+        changes[key] = raw.trim();
+      }
+    }
+    if (Object.keys(changes).length) updatedFormData = { ...currentFormData, ...changes } as Prisma.InputJsonObject;
+  }
 
   try {
     await db.$transaction(async (transaction) => {
       await transaction.beneficiary.update({
-        where: { id: beneficiaryId },
+        where: {
+          id: beneficiaryId,
+          ...(user.role === "OFFICER" ? { assignedOfficerId: user.id, categoryId: existing.categoryId } : {}),
+        },
         data: {
           identityKey,
           nameIdentityKey,
@@ -631,6 +661,9 @@ export async function updateBeneficiaryAction(
       }
     });
   } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+      return { ok: false, message: "This beneficiary is no longer available for editing." };
+    }
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       return { ok: false, message: "This client or beneficiary is already registered in the system." };
     }

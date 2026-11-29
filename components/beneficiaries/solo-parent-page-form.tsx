@@ -6,6 +6,7 @@ import { ArrowLeft, LoaderCircle, Save } from "lucide-react";
 import { createBeneficiaryAction, type BeneficiaryActionState } from "@/app/actions/mswd";
 import { type RegistryCategory, type RegistryOfficer } from "@/components/admin/beneficiary-registry";
 import { SoloParentOfficialFields } from "@/components/beneficiaries/solo-parent-official-fields";
+import { BeneficiaryIdFields } from "@/components/beneficiaries/beneficiary-id-fields";
 
 const initialState: BeneficiaryActionState = { ok: true, message: "" };
 
@@ -57,7 +58,7 @@ export function SoloParentPageForm({
 
       <div className="rounded-2xl border border-[#D9E5F5] bg-white p-4 shadow-sm sm:p-6">
         <div className="mb-5 grid grid-cols-2 gap-3" aria-label={`Step ${step} of 2`}>
-          {[{ number: 1, label: "Application form" }, { number: 2, label: "Profile photo" }].map((item) => (
+          {[{ number: 1, label: "Application form" }, { number: 2, label: officerMode ? "Photo and ID" : "Profile photo" }].map((item) => (
             <div key={item.number} aria-current={step === item.number ? "step" : undefined}>
               <div className={`mb-2 h-1 rounded-full ${step >= item.number ? "bg-[#0645AD]" : "bg-[#E8EDF4]"}`} />
               <p className={`text-xs font-semibold ${step === item.number ? "text-[#0645AD]" : "text-[#91A0B5]"}`}>{String(item.number).padStart(2, "0")} {item.label}</p>
@@ -82,6 +83,7 @@ export function SoloParentPageForm({
               <label className="text-sm font-medium text-[#172B4D]">Capture profile photo<input name="profileImageCapture" type="file" accept="image/jpeg,image/png,image/webp" capture="user" className="mt-1.5 h-11 w-full rounded-lg border border-[#DCE3EE] bg-white px-3 py-2 text-xs" /></label>
               <label className="text-sm font-medium text-[#172B4D]">Upload profile photo<input name="profileImageUpload" type="file" accept="image/jpeg,image/png,image/webp" className="mt-1.5 h-11 w-full rounded-lg border border-[#DCE3EE] bg-white px-3 py-2 text-xs" /></label>
             </div>
+            {officerMode && <BeneficiaryIdFields fieldErrors={state.fieldErrors} />}
           </section>
           <footer className="mt-6 flex flex-wrap justify-between gap-3 border-t border-[#E8EDF4] pt-5">
             <Link href={backHref} className="inline-flex h-11 items-center rounded-lg border border-[#DCE3EE] px-5 text-sm font-semibold text-[#405B80] hover:bg-[#F4F7FB]">Cancel</Link>
