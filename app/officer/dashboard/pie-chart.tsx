@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import styles from "./pie-chart.module.css";
 
-const sliceColors = ["#2875EF", "#12A99A", "#915DE0", "#F4A333", "#E7527E", "#00A6D4", "#779A28", "#D16442"];
+export const categoryColors = ["#347EF2", "#15B5A4", "#996EEB", "#EFA744", "#E96897", "#2FB6DF", "#85AD46", "#DF775B"];
 const depthLayers = Array.from({ length: 24 }, (_, index) => index + 1);
 const percent = new Intl.NumberFormat("en-PH", { style: "percent", maximumFractionDigits: 1 });
 
@@ -22,7 +22,7 @@ export function PieChart({
     position += category.count;
     slices.push({
       ...category,
-      color: sliceColors[index % sliceColors.length],
+      color: categoryColors[index % categoryColors.length],
       from: total ? (start / total) * 100 : 0,
       to: total ? (position / total) * 100 : 0,
     });
