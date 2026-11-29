@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { Printer, Search, ShieldCheck } from "lucide-react";
+import { ArrowRight, Check, FileText, FolderTree, Printer, Search, ShieldCheck } from "lucide-react";
+import { officerCategoryColor } from "@/lib/officer-category-colors";
 
 type Member = {
   id: string;
@@ -32,9 +33,9 @@ export function MembershipForm({
   categories?: { id: string; name: string }[];
 }) {
   const first = beneficiaries[0];
-  const [selectedId, setSelectedId] = useState(first?.id ?? "");
+  const [selectedId, setSelectedId] = useState(officerMode ? "" : first?.id ?? "");
   const [search, setSearch] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("ALL");
+  const [categoryFilter, setCategoryFilter] = useState(officerMode ? "" : "ALL");
   const name = (member: Member | undefined) =>
     member
       ? [member.firstName, member.middleName, member.lastName, member.suffix]
@@ -42,10 +43,15 @@ export function MembershipForm({
           .join(" ")
       : "";
   const normalizedSearch = search.trim().toLowerCase();
+  const searchWords = normalizedSearch.split(/[,\s]+/).filter(Boolean);
   const categoryOptions = categories.length
     ? categories
     : [...new Map(beneficiaries.map((beneficiary) => [beneficiary.categoryId, { id: beneficiary.categoryId, name: beneficiary.categoryName }])).values()];
   const filteredBeneficiaries = beneficiaries.filter((beneficiary) => {
+    if (officerMode) {
+      const fullName = name(beneficiary).toLowerCase();
+      return beneficiary.categoryId === categoryFilter && searchWords.length > 0 && searchWords.every((word) => fullName.includes(word));
+    }
     const matchesCategory = categoryFilter === "ALL" || beneficiary.categoryId === categoryFilter;
     const matchesSearch = [name(beneficiary), beneficiary.beneficiaryNumber, beneficiary.categoryName]
       .join(" ")
@@ -53,43 +59,56 @@ export function MembershipForm({
       .includes(normalizedSearch);
     return matchesCategory && matchesSearch;
   });
-  const activeSelectedId = filteredBeneficiaries.some((beneficiary) => beneficiary.id === selectedId)
+  const activeSelectedId = officerMode
     ? selectedId
-    : filteredBeneficiaries[0]?.id ?? "";
+    : filteredBeneficiaries.some((beneficiary) => beneficiary.id === selectedId)
+      ? selectedId
+      : filteredBeneficiaries[0]?.id ?? "";
+  const selected = beneficiaries.find((beneficiary) => beneficiary.id === activeSelectedId);
+  const selectedColor = officerCategoryColor(categoryOptions.findIndex((category) => category.id === categoryFilter));
   return (
     <main className="mx-auto max-w-6xl space-y-6 pb-10 print:max-w-none print:space-y-0">
-      <div className="flex items-start justify-between gap-4 print:hidden">
+      <div className={`flex flex-wrap items-start justify-between gap-4 print:hidden ${officerMode ? "rounded-[28px] bg-linear-to-br from-[#071A35] via-[#123E67] to-[#19716D] px-6 py-7 text-white shadow-lg sm:px-8" : ""}`}>
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#A88724]">
+          {!officerMode && <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#A88724]">
             MSWD records
-          </p>
-          <h1 className="mt-1 text-3xl font-bold text-[#102A4C]">
+          </p>}
+          <h1 className={`mt-1 text-3xl font-bold tracking-tight ${officerMode ? "text-white" : "text-[#102A4C]"}`}>
             Membership Form
           </h1>
-          <p className="mt-2 text-sm text-slate-600">
-            Generate a formal proof of membership for a registered beneficiary
-            and category.
+          <p className={`mt-2 text-sm ${officerMode ? "text-[#CFEBF5]" : "text-slate-600"}`}>
+            {officerMode ? "Find a registered beneficiary to prepare their certificate." : "Generate a formal proof of membership for a registered beneficiary and category."}
           </p>
         </div>
         <button
           type="button"
           onClick={() => window.print()}
-          className="inline-flex items-center gap-2 rounded-lg bg-[#0B4599] px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#073783]"
+          disabled={officerMode && !selected}
+          className={`inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold shadow-sm disabled:opacity-45 ${officerMode ? "bg-[#D7F8EA] text-[#103B3A] hover:bg-white" : "bg-[#0B4599] text-white hover:bg-[#073783]"}`}
         >
           <Printer className="h-4 w-4" />
           Print form
         </button>
       </div>
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm print:hidden">
+      <section className={`rounded-2xl border border-slate-200 p-5 shadow-sm print:hidden ${officerMode ? "bg-linear-to-br from-white to-[#F0FAF7]" : "bg-white"}`}>
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <label className="block text-sm font-semibold text-slate-700">
-            <span className="flex items-center gap-2"><Search className="h-4 w-4 text-[#0B4599]" />Category</span>
+            <span className="flex items-center gap-2">
+              {officerMode ? <FolderTree className="size-4 text-[#0B4599]" aria-hidden="true" /> : <Search className="size-4 text-[#0B4599]" aria-hidden="true" />}
+              {officerMode ? "Assigned category" : "Category"}
+            </span>
             <select
               value={categoryFilter}
-              onChange={(event) => setCategoryFilter(event.currentTarget.value)}
+              onChange={(event) => {
+                setCategoryFilter(event.currentTarget.value);
+                if (officerMode) {
+                  setSelectedId("");
+                  setSearch("");
+                }
+              }}
               className="mt-2 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-800 outline-none focus:border-[#0B4599] focus:ring-4 focus:ring-blue-100"
             >
-              <option value="ALL">All categories</option>
+              {officerMode ? <option value="" disabled>Choose a category</option> : <option value="ALL">All categories</option>}
               {categoryOptions.map((category) => (
                 <option key={category.id} value={category.id}>{category.name}</option>
               ))}
@@ -101,11 +120,44 @@ export function MembershipForm({
               type="search"
               value={search}
               onChange={(event) => setSearch(event.currentTarget.value)}
-              placeholder="Search by name or beneficiary ID"
-              className="mt-2 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-800 outline-none focus:border-[#0B4599] focus:ring-4 focus:ring-blue-100"
+              disabled={officerMode && !categoryFilter}
+              placeholder={officerMode ? "First name, last name, or full name" : "Search by name or beneficiary ID"}
+              className="mt-2 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-800 outline-none focus:border-[#0B4599] focus:ring-4 focus:ring-blue-100 disabled:bg-slate-50"
             />
           </label>
         </div>
+        {officerMode ? (
+          <div className="mt-4 border-t border-[#DCE7F0] pt-4">
+            <p className="text-sm font-medium text-[#405B80]" role="status">
+              {!categoryOptions.length ? "No categories assigned." : !categoryFilter ? "Choose a category to search its beneficiaries." : !searchWords.length ? "Enter a first or last name to find a beneficiary." : filteredBeneficiaries.length ? `${filteredBeneficiaries.length} matching ${filteredBeneficiaries.length === 1 ? "beneficiary" : "beneficiaries"}` : "No beneficiaries match that name in this category."}
+            </p>
+            {filteredBeneficiaries.length > 0 && (
+              <ul className="mt-3 max-h-72 space-y-2 overflow-y-auto p-1" aria-label="Matching beneficiaries">
+                {filteredBeneficiaries.map((beneficiary) => {
+                  const isSelected = beneficiary.id === activeSelectedId;
+                  return (
+                    <li key={beneficiary.id}>
+                      <button
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => setSelectedId(beneficiary.id)}
+                        className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left hover:border-[#66AFA3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#19716D] ${isSelected ? "border-[#66AFA3] bg-[#E9F8F2]" : "border-[#DCE7F0] bg-white"}`}
+                      >
+                        <span className={`size-3 shrink-0 rounded-full bg-linear-to-br ${selectedColor.header}`} aria-hidden="true" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block wrap-break-word text-sm font-bold text-[#102A4C]">{name(beneficiary)}</span>
+                          <span className="block text-xs text-[#405B80]">{beneficiary.beneficiaryNumber}{beneficiary.barangay ? ` · ${beneficiary.barangay}` : ""}</span>
+                        </span>
+                        {isSelected ? <Check className="size-4 shrink-0 text-[#116454]" aria-hidden="true" /> : <ArrowRight className="size-4 shrink-0 text-[#0B4599]" aria-hidden="true" />}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {selected && <p className="mt-3 text-sm text-[#116454]" role="status">Certificate prepared for <strong>{name(selected)}</strong>.</p>}
+          </div>
+        ) : <>
         <label className="mt-4 block text-sm font-semibold text-slate-700">
           Select beneficiary
           <select
@@ -127,16 +179,20 @@ export function MembershipForm({
         </label>
         {!filteredBeneficiaries.length && <p className="mt-3 text-sm text-amber-700">No beneficiaries match your search.</p>}
         <p className="mt-3 text-xs text-slate-500">
-          {officerMode
-            ? "Only beneficiaries assigned to your selected category are available."
-            : "Only registered beneficiaries are available for certification."}
+          Only registered beneficiaries are available for certification.
         </p>
+        </>}
       </section>
-      <Certificate
+      {officerMode && !selected ? (
+        <div className="rounded-2xl border border-dashed border-[#C5D9E8] bg-white px-5 py-8 text-center text-sm text-[#405B80] print:hidden">
+          <FileText className="mx-auto mb-2 size-6 text-[#19716D]" aria-hidden="true" />
+          Select a matching beneficiary to preview their membership certificate.
+        </div>
+      ) : <Certificate
         beneficiaries={beneficiaries}
         selectedId={activeSelectedId}
         name={name}
-      />
+      />}
     </main>
   );
 }
