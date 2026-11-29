@@ -674,5 +674,6 @@ export async function updateBeneficiaryAction(
   revalidatePath("/officer/beneficiaries");
   revalidatePath(`/admin/beneficiaries/${beneficiaryId}`);
   revalidatePath(`/officer/beneficiaries/${beneficiaryId}`);
+  revalidatePath(`/beneficiary-intake/${beneficiaryId}`);
   return { ok: true, message: "Beneficiary profile updated successfully.", saved: true };
 }
