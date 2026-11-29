@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowRight, BarChart3, FolderTree, Sparkles, Users, WalletCards } from "lucide-react";
+import { FolderTree, Sparkles, Users, WalletCards } from "lucide-react";
+import { ASSISTANCE_OUTCOME_LABELS, ASSISTANCE_OUTCOME_VALUES } from "@/lib/assistance";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth/permissions";
 
@@ -19,18 +20,25 @@ export default async function OfficerDashboardPage() {
     },
   });
 
-  const assistanceCounts = await Promise.all(
-    categories.map((category) =>
-      db.beneficiaryAssistance.count({
+  const categoryCards = await Promise.all(
+    categories.map(async (category) => {
+      const outcomes = await db.beneficiaryAssistance.groupBy({
+        by: ["outcome"],
         where: { beneficiary: { categoryId: category.id } },
-      }),
-    ),
+        _count: { _all: true },
+      });
+      return {
+        ...category,
+        assistanceTotal: outcomes.reduce((total, row) => total + row._count._all, 0),
+        outcomeCounts: new Map(outcomes.map((row) => [row.outcome, row._count._all])),
+      };
+    }),
   );
 
-  const totals = categories.reduce(
-    (acc, category, index) => ({
+  const totals = categoryCards.reduce(
+    (acc, category) => ({
       beneficiaries: acc.beneficiaries + category._count.beneficiaries,
-      assistance: acc.assistance + assistanceCounts[index],
+      assistance: acc.assistance + category.assistanceTotal,
     }),
     { beneficiaries: 0, assistance: 0 },
   );
@@ -67,7 +75,6 @@ export default async function OfficerDashboardPage() {
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-bold text-[#0B1A3E]">Assigned categories</h2>
-            <p className="mt-1 text-sm text-[#6480A9]">Select a category to view its beneficiaries, or use My Categories in the sidebar to add new ones.</p>
           </div>
           <span className="rounded-full bg-[#eef6ff] px-3 py-1.5 text-xs font-bold text-[#0b4599]">
             {categories.length} {categories.length === 1 ? "category" : "categories"}
@@ -76,31 +83,62 @@ export default async function OfficerDashboardPage() {
 
         {categories.length ? (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {categories.map((category, index) => (
-              <Link
+            {categoryCards.map((category) => (
+              <article
                 key={category.id}
-                href={`/officer/beneficiaries?categoryId=${encodeURIComponent(category.id)}`}
-                className="group relative flex min-h-44 flex-col overflow-hidden rounded-2xl border border-[#DCE7F5] bg-white p-5 shadow-[0_18px_45px_-28px_rgba(7,28,58,0.65)] transition duration-200 hover:-translate-y-1 hover:border-[#0B68C5] hover:shadow-[0_24px_48px_-26px_rgba(7,28,58,0.55)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#C9A93F]/35"
+                className="flex flex-col gap-4 rounded-2xl border border-[#DCE7F5] bg-white p-5 shadow-sm"
               >
-                <span className="absolute right-0 top-0 h-24 w-24 rounded-full bg-[#0B68C5]/10 blur-2xl transition group-hover:bg-[#0B68C5]/20" />
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
                   <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#071C3A] text-[#F2D36B] shadow-lg">
-                    <FolderTree className="h-5 w-5" />
+                    <FolderTree className="h-5 w-5" aria-hidden="true" />
                   </span>
-                  <ArrowRight className="h-5 w-5 text-[#0B4599] transition group-hover:translate-x-1 group-hover:text-[#A88724]" />
+                  <div>
+                    <h3 className="text-lg font-bold text-[#071C3A]">{category.name}</h3>
+                    {category.description && (
+                      <p className="mt-1 line-clamp-2 text-sm text-[#6480A9]">{category.description}</p>
+                    )}
+                  </div>
                 </div>
-                <div className="relative mt-4">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#A88724]">Program {String(index + 1).padStart(2, "0")}</p>
-                  <h3 className="mt-1 text-lg font-bold text-[#071C3A]">{category.name}</h3>
-                  <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-[#6480A9]">
-                    {category.description || "View beneficiaries in this category."}
-                  </p>
+                <dl className="grid grid-cols-2 gap-2 rounded-xl bg-[#F4F7FB] p-3 text-sm text-[#405B80]">
+                  <div>
+                    <dt>Beneficiaries</dt>
+                    <dd className="text-xl font-bold text-[#071C3A]">{category._count.beneficiaries.toLocaleString()}</dd>
+                  </div>
+                  <div>
+                    <dt>Assistance records</dt>
+                    <dd className="text-xl font-bold text-[#071C3A]">{category.assistanceTotal.toLocaleString()}</dd>
+                  </div>
+                </dl>
+                <div>
+                  <h4 className="text-sm font-semibold text-[#071C3A]">Assistance outcomes</h4>
+                  <dl className="mt-2 space-y-1.5 text-xs text-[#405B80]">
+                    {ASSISTANCE_OUTCOME_VALUES.map((outcome) => (
+                      <div key={outcome} className="flex justify-between gap-3">
+                        <dt>{ASSISTANCE_OUTCOME_LABELS[outcome]}</dt>
+                        <dd className="font-semibold tabular-nums">{(category.outcomeCounts.get(outcome) ?? 0).toLocaleString()}</dd>
+                      </div>
+                    ))}
+                  </dl>
                 </div>
-                <div className="relative mt-auto flex items-center gap-4 pt-4 text-xs font-semibold text-[#405B80]">
-                  <span className="inline-flex items-center gap-1.5"><Users className="h-3.5 w-3.5 text-[#0B68C5]" />{category._count.beneficiaries} beneficiaries</span>
-                  <span className="inline-flex items-center gap-1.5"><BarChart3 className="h-3.5 w-3.5 text-[#0B68C5]" />{assistanceCounts[index].toLocaleString()} assistance</span>
+                <div className="mt-auto flex flex-wrap gap-2 border-t border-[#DCE7F5] pt-4">
+                  <Link
+                    href={`/officer/beneficiaries?categoryId=${encodeURIComponent(category.id)}`}
+                    aria-label={`Beneficiaries for ${category.name}`}
+                    className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#0B4599] px-3 text-sm font-semibold text-white hover:bg-[#073783]"
+                  >
+                    <Users className="h-4 w-4" aria-hidden="true" />
+                    Beneficiaries
+                  </Link>
+                  <Link
+                    href={`/officer/assistance?categoryId=${encodeURIComponent(category.id)}`}
+                    aria-label={`Assistance for ${category.name}`}
+                    className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#B8C9DF] px-3 text-sm font-semibold text-[#0B4599] hover:bg-[#EEF6FF]"
+                  >
+                    <WalletCards className="h-4 w-4" aria-hidden="true" />
+                    Assistance
+                  </Link>
                 </div>
-              </Link>
+              </article>
             ))}
           </div>
         ) : (
