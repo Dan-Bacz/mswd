@@ -59,7 +59,7 @@ export default async function NewOfficerAssistancePage({
 
   const backHref = beneficiaryId
     ? `/officer/beneficiaries?categoryId=${encodeURIComponent(categoryId)}${status === "closed" ? "&status=closed" : ""}`
-    : "/officer/assistance";
+    : `/officer/assistance?categoryId=${encodeURIComponent(categoryId)}`;
 
   return (
     <>
@@ -69,7 +69,10 @@ export default async function NewOfficerAssistancePage({
             Change category
           </Link>
           {beneficiaries.length === 0 && (
-            <p className="mt-3 text-[#405B80]">This category has no beneficiaries.</p>
+            <div className="mt-3 space-y-2">
+              <p className="text-[#405B80]">This category has no beneficiaries.</p>
+              <Link href={backHref} className="font-semibold text-[#0B4599] hover:underline">Back to assistance records</Link>
+            </div>
           )}
         </div>
       )}

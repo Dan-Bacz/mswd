@@ -115,6 +115,7 @@ export function AssistanceManagement({
   isAdmin,
   subtitle,
   initialCategoryId,
+  newRecordHref,
 }: {
   beneficiaries: BeneficiaryOption[];
   records: AssistanceRecord[];
@@ -122,6 +123,7 @@ export function AssistanceManagement({
   isAdmin: boolean;
   subtitle: string;
   initialCategoryId?: string;
+  newRecordHref?: string;
 }) {
   const [state, formAction, pending] = useActionState(saveAssistanceAction, initialState);
   const [formOpen, setFormOpen] = useState(false);
@@ -297,7 +299,7 @@ export function AssistanceManagement({
           <p className="mt-2 max-w-3xl text-sm text-[#6480A9]">{subtitle}</p>
         </div>
         <Link
-          href={isAdmin ? "/admin/assistance/new" : "/officer/assistance/new"}
+          href={newRecordHref ?? (isAdmin ? "/admin/assistance/new" : "/officer/assistance/new")}
           className="inline-flex h-11 items-center justify-center gap-2 self-start rounded-lg bg-[#FFD21F] px-5 text-sm font-bold text-[#073783] shadow-sm transition hover:bg-[#ffe05a] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#C9A93F]/30 sm:self-auto"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
