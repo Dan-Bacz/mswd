@@ -1,4 +1,6 @@
 import { BeneficiaryRegistry } from "@/components/admin/beneficiary-registry";
+import Link from "next/link";
+import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth/permissions";
 
@@ -7,11 +9,11 @@ export const dynamic = "force-dynamic";
 export default async function OfficerBeneficiariesPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ categoryId?: string; q?: string; status?: string }> | { categoryId?: string; q?: string; status?: string };
+  searchParams: Promise<{ categoryId?: string | string[]; q?: string | string[]; status?: string | string[] }>;
 }) {
-  const params = await Promise.resolve(searchParams ?? {});
+  const params = await searchParams;
   const initialSearch = typeof params.q === "string" ? params.q : "";
-  const requestedCategoryId = typeof params.categoryId === "string" ? params.categoryId : undefined;
+  const requestedCategoryId = params.categoryId;
   const statusFilter = params.status === "closed" ? "closed" : "active";
   const user = await requireRole("OFFICER");
 
@@ -21,6 +23,7 @@ export default async function OfficerBeneficiariesPage({
     select: { id: true, name: true },
   });
   const selectedCategory = categories.find((category) => category.id === requestedCategoryId);
+  if (requestedCategoryId !== undefined && !selectedCategory) notFound();
   const scope = selectedCategory
     ? { categoryId: selectedCategory.id }
     : { categoryId: { in: user.categoryIds } };
@@ -33,33 +36,40 @@ export default async function OfficerBeneficiariesPage({
       },
       include: { category: true },
       orderBy: { registrationDate: "desc" },
-      take: 25,
+      take: selectedCategory ? undefined : 25,
     }),
     db.beneficiary.count({ where: { ...scope, status: "ACTIVE" } }),
     db.beneficiary.count({ where: { ...scope, status: { in: ["INACTIVE", "ARCHIVED"] } } }),
   ]);
 
   return (
-    <BeneficiaryRegistry
-      categories={categories}
-      filterCategories={categories}
-      officers={[]}
-      beneficiaries={beneficiaries.map((beneficiary) => ({
-        id: beneficiary.id,
-        beneficiaryNumber: beneficiary.beneficiaryNumber,
-        fullName: `${beneficiary.firstName} ${beneficiary.lastName}`,
-        categoryId: beneficiary.category.id,
-        categoryName: beneficiary.category.name,
-        barangay: beneficiary.barangay,
-        officerName: user.name,
-        status: beneficiary.status,
-      }))}
-      selectedCategoryId={selectedCategory?.id}
-      statusFilter={statusFilter}
-      activeCount={activeCount}
-      closedCount={closedCount}
-      officerMode
-      initialSearch={initialSearch}
-    />
+    <div className="space-y-4">
+      {selectedCategory && (
+        <Link href="/officer/select-category" className="inline-flex text-sm font-semibold text-[#0B4599] hover:underline">
+          Back to my assigned categories
+        </Link>
+      )}
+      <BeneficiaryRegistry
+        categories={categories}
+        filterCategories={selectedCategory ? [] : categories}
+        officers={[]}
+        beneficiaries={beneficiaries.map((beneficiary) => ({
+          id: beneficiary.id,
+          beneficiaryNumber: beneficiary.beneficiaryNumber,
+          fullName: `${beneficiary.firstName} ${beneficiary.lastName}`,
+          categoryId: beneficiary.category.id,
+          categoryName: beneficiary.category.name,
+          barangay: beneficiary.barangay,
+          officerName: user.name,
+          status: beneficiary.status,
+        }))}
+        selectedCategoryId={selectedCategory?.id}
+        statusFilter={statusFilter}
+        activeCount={activeCount}
+        closedCount={closedCount}
+        officerMode
+        initialSearch={initialSearch}
+      />
+    </div>
   );
 }

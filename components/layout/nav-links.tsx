@@ -5,7 +5,6 @@ import { usePathname, useSearchParams } from "next/navigation";
 import {
   BarChart3,
   Bell,
-  ChevronDown,
   ClipboardCheck,
   DatabaseBackup,
   Eye,
@@ -75,8 +74,13 @@ export function NavLinks({
 
   return (
     <>
-      {sections.map((section, sectionIndex) => {
-        const items = (
+      {sections.map((section, sectionIndex) => (
+        <div key={section.title ?? sectionIndex}>
+          {section.title && (
+            <p className={cn("mb-2 mt-5 px-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-sky-400", collapsed && "sr-only")}>
+              {section.title}
+            </p>
+          )}
           <ul className={className}>
             {section.items.map((item) => {
               const { href, label, icon, children } = item;
@@ -144,31 +148,8 @@ export function NavLinks({
               );
             })}
           </ul>
-        );
-
-        if (!section.title) return <div key={sectionIndex}>{items}</div>;
-
-        return (
-          <details key={section.title} className="group/categories mt-5">
-            <summary
-              title={collapsed ? section.title : undefined}
-              className={cn(
-                "flex cursor-pointer list-none items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-sky-100/90 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD21F] [&::-webkit-details-marker]:hidden",
-                collapsed && "justify-center gap-1 px-2",
-              )}
-            >
-              <FolderTree className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className={collapsed ? "sr-only" : "flex-1"}>{section.title}</span>
-              <ChevronDown className="h-4 w-4 shrink-0 group-open/categories:rotate-180" aria-hidden="true" />
-            </summary>
-            <div className="mt-1">
-              {section.items.length ? items : (
-                <p className="px-2 py-2 text-xs text-sky-100/80">No categories assigned</p>
-              )}
-            </div>
-          </details>
-        );
-      })}
+        </div>
+      ))}
     </>
   );
 }

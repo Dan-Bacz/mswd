@@ -388,8 +388,16 @@ export function BeneficiaryRegistry({
                         {beneficiary.status}
                       </span>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="space-y-2 px-4 py-3">
                       <Link href={`${officerMode ? "/officer" : "/admin"}/beneficiaries/${beneficiary.id}`} className="inline-flex rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-700 hover:bg-sky-100">View profile</Link>
+                      {officerMode && selectedCategoryId && (
+                        <Link
+                          href={`/officer/assistance/new?categoryId=${encodeURIComponent(selectedCategoryId)}&beneficiaryId=${encodeURIComponent(beneficiary.id)}${statusFilter === "closed" ? "&status=closed" : ""}`}
+                          className="block w-fit rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-700 hover:bg-sky-100"
+                        >
+                          Record assistance
+                        </Link>
+                      )}
                     </td>
                   </tr>
                 ))}

@@ -87,15 +87,19 @@ function ReadOnlyField({ label, value }: { label: string; value: string }) {
 export function AssistanceRecordForm({
   beneficiaries,
   backHref,
+  backLabel = "Back to assistance records",
+  initialBeneficiaryId = "",
 }: {
   beneficiaries: Beneficiary[];
   backHref: string;
+  backLabel?: string;
+  initialBeneficiaryId?: string;
 }) {
   const [state, formAction, pending] = useActionState(
     saveAssistanceAction,
     initialState,
   );
-  const [selectedId, setSelectedId] = useState("");
+  const [selectedId, setSelectedId] = useState(initialBeneficiaryId);
   const [type, setType] = useState<AssistanceType | "">("");
   const [outcome, setOutcome] = useState<Outcome>("PROVIDED");
   const selected = beneficiaries.find(
@@ -114,7 +118,7 @@ export function AssistanceRecordForm({
           className="inline-flex items-center gap-2 text-sm font-semibold text-[#405B80] hover:text-[#0B4599]"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to assistance records
+          {backLabel}
         </Link>
         <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#6480A9]">
           <ShieldCheck className="h-4 w-4 text-emerald-600" />
