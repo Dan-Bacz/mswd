@@ -34,7 +34,7 @@ export function PieChart({
     : visibleSlices[0]?.color ?? "#CBD9EA";
 
   return (
-    <figure className="min-w-0 overflow-hidden rounded-[28px] border border-[#DCE7F5] bg-white shadow-[0_18px_42px_-33px_#153d6b]">
+    <figure className="min-w-0 overflow-hidden rounded-[28px] border border-[#D3E4F1] bg-linear-to-b from-[#F0F7FE] to-white shadow-[0_18px_42px_-33px_#153d6b]">
       <figcaption className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 px-5 pt-5 sm:px-6 sm:pt-6">
         <h2 className="text-lg font-bold text-[#0B1A3E]">{title}</h2>
         <div className="rounded-xl bg-[#EAF2FC] px-3 py-1.5 text-xs font-semibold text-[#36567B]">
