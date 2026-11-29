@@ -6,6 +6,7 @@ import { useActionState, useCallback, useEffect, useRef, useState } from "react"
 import {
   Archive,
   ArrowUpRight,
+  Check,
   ChevronDown,
   HeartHandshake,
   LoaderCircle,
@@ -13,6 +14,7 @@ import {
   Plus,
   Search,
   Save,
+  SlidersHorizontal,
   UserPlus,
   Users,
   X,
@@ -24,6 +26,7 @@ import {
 import { MAHAYAG_BARANGAYS, MAHAYAG_MUNICIPALITY } from "@/lib/locations";
 import { calculateAge } from "@/lib/age";
 import { beneficiaryIntakeHref, getInitials } from "@/lib/utils";
+import { officerCategoryColor } from "@/lib/officer-category-colors";
 
 export type RegistryCategory = { id: string; name: string };
 export type RegistryOfficer = { id: string; name: string; categoryIds: string[] };
@@ -209,6 +212,9 @@ export function BeneficiaryRegistry({
   const registryBase = officerMode ? "/officer/beneficiaries" : "/admin/beneficiaries";
   const area = officerMode ? "officer" : "admin";
   const selectedCategory = categories.find((category) => category.id === selectedCategoryId);
+  const availableFilters = officerMode ? categories : filterCategories;
+  const categorySwatch = (categoryId: string) =>
+    officerCategoryColor(categories.findIndex((category) => category.id === categoryId)).header;
   const dedicatedPageHref = selectedCategoryId
     ? beneficiaryIntakeHref(selectedCategory?.name ?? "", selectedCategoryId, area)
     : null;
@@ -223,6 +229,13 @@ export function BeneficiaryRegistry({
 
   function categoryAddHref(category: RegistryCategory) {
     return beneficiaryIntakeHref(category.name, category.id, officerMode ? "officer" : "admin");
+  }
+
+  function categoryFilterHref(categoryId?: string) {
+    const query = new URLSearchParams();
+    if (categoryId) query.set("categoryId", categoryId);
+    if (officerMode && statusFilter === "closed") query.set("status", "closed");
+    return query.size ? `${registryBase}?${query}` : registryBase;
   }
 
   useEffect(() => {
@@ -329,19 +342,29 @@ export function BeneficiaryRegistry({
             </p>
           </div>
           <div className="mt-3 flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
-            {filterCategories.length > 0 && <div ref={categoryFilterRef} className="relative w-full shrink-0 sm:w-auto">
+            {availableFilters.length > 0 && <div ref={categoryFilterRef} className="relative w-full shrink-0 sm:w-auto sm:max-w-[50%]">
               <button
                 ref={categoryFilterButtonRef}
                 type="button"
                 aria-expanded={categoryFilterOpen}
                 aria-controls="beneficiary-category-filter-options"
                 onClick={() => setCategoryFilterOpen((open) => !open)}
-                className="flex h-11 w-full items-center justify-between gap-4 rounded-lg border border-[#DCE3EE] bg-white px-3 text-left text-sm text-[#405B80] transition hover:border-[#C9A93F] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#C9A93F]/15 sm:min-w-56"
+                className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3 text-left text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1763AB] sm:min-w-56 ${officerMode ? "min-h-12 border-[#8AB3CF] bg-[#EAF4FF] py-1.5 hover:bg-[#DCEEFF]" : "h-11 border-[#DCE3EE] bg-white hover:border-[#C9A93F]"}`}
               >
-                <span className="min-w-0">
+                {officerMode ? (
+                  <>
+                    <span className={`grid size-8 shrink-0 place-items-center rounded-lg bg-linear-to-br text-white ${selectedCategory ? categorySwatch(selectedCategory.id) : officerCategoryColor(0).header}`}>
+                      <SlidersHorizontal className="size-4" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-xs font-medium text-[#365978]">Filter by category</span>
+                      <span className="block truncate font-bold text-[#102748]">{selectedCategory?.name ?? "All categories"}</span>
+                    </span>
+                  </>
+                ) : <span className="min-w-0">
                   <span className="mr-2 text-xs text-[#6480A9]">Filter by</span>
                   <span className="font-medium text-[#0B1A3E]">{selectedCategory?.name ?? "All beneficiaries"}</span>
-                </span>
+                </span>}
                 <ChevronDown
                   className={`h-4 w-4 shrink-0 text-[#6480A9] transition-transform ${categoryFilterOpen ? "rotate-180" : ""}`}
                   aria-hidden="true"
@@ -354,7 +377,7 @@ export function BeneficiaryRegistry({
                   className="absolute left-0 top-full z-20 mt-2 max-h-[min(60vh,24rem)] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-[#DCE3EE] bg-white p-1.5 shadow-xl"
                 >
                   <Link
-                    href={registryBase}
+                    href={categoryFilterHref()}
                     aria-current={!selectedCategoryId ? "page" : undefined}
                     onClick={() => setCategoryFilterOpen(false)}
                     className={`block rounded-md px-3 py-2.5 text-sm transition ${
@@ -363,21 +386,23 @@ export function BeneficiaryRegistry({
                         : "text-[#405B80] hover:bg-[#F4F7FB] hover:text-[#0B1A3E]"
                     }`}
                   >
-                    All beneficiaries
+                    {officerMode ? "All categories" : "All beneficiaries"}
                   </Link>
-                  {filterCategories.map((category) => (
+                  {availableFilters.map((category) => (
                     <Link
                       key={category.id}
-                      href={`${registryBase}?categoryId=${encodeURIComponent(category.id)}`}
+                      href={categoryFilterHref(category.id)}
                       aria-current={selectedCategoryId === category.id ? "page" : undefined}
                       onClick={() => setCategoryFilterOpen(false)}
-                      className={`block whitespace-normal break-words rounded-md px-3 py-2.5 text-sm transition ${
+                      className={`${officerMode ? "flex items-center gap-2.5" : "block"} whitespace-normal break-words rounded-md px-3 py-2.5 text-sm transition ${
                         selectedCategoryId === category.id
                           ? "bg-[#F8F4E8] font-semibold text-[#0B1A3E]"
                           : "text-[#405B80] hover:bg-[#F4F7FB] hover:text-[#0B1A3E]"
                       }`}
                     >
-                      {category.name}
+                      {officerMode && <span className={`size-3 shrink-0 rounded-full bg-linear-to-br ${categorySwatch(category.id)}`} aria-hidden="true" />}
+                      <span className="min-w-0 flex-1">{category.name}</span>
+                      {officerMode && selectedCategoryId === category.id && <Check className="size-4 shrink-0 text-[#1763AB]" aria-hidden="true" />}
                     </Link>
                   ))}
                 </nav>
@@ -492,12 +517,30 @@ export function BeneficiaryRegistry({
 
       {categoryPickerOpen && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#071329]/65 p-4" role="dialog" aria-modal="true" aria-labelledby="category-picker-title">
-          <section className="w-full max-w-2xl rounded-2xl border border-white/80 bg-white p-5 shadow-2xl sm:p-7">
+          <section className={`max-h-[85dvh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/80 p-5 shadow-2xl sm:p-7 ${officerMode ? "bg-linear-to-br from-[#F0F7FF] to-[#F5FCF8]" : "bg-white"}`}>
             <div className="flex items-start justify-between gap-4">
               <div><p className="text-xs font-bold uppercase tracking-[0.2em] text-[#A88724]">Beneficiary registration</p><h2 id="category-picker-title" className="mt-1 text-xl font-bold text-[#0B1A3E]">Choose a category to add</h2><p className="mt-1 text-sm text-[#6480A9]">Select a category to open its correct beneficiary form.</p></div>
               <button type="button" onClick={() => setCategoryPickerOpen(false)} aria-label="Close category picker" className="rounded-full p-2 text-slate-500 hover:bg-slate-100"><X className="h-5 w-5" /></button>
             </div>
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">{categories.map((category) => <Link key={category.id} href={categoryAddHref(category)} onClick={() => setCategoryPickerOpen(false)} className="rounded-xl border border-[#DCE3EE] px-4 py-4 text-sm font-semibold text-[#173B70] transition hover:border-[#0645AD] hover:bg-[#F4F7FB]"><span className="block">{category.name}</span><span className="mt-1 block text-xs font-normal text-[#6480A9]">Open category form</span></Link>)}</div>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              {categories.map((category) => (
+                <Link
+                  key={category.id}
+                  href={categoryAddHref(category)}
+                  onClick={() => setCategoryPickerOpen(false)}
+                  className={officerMode
+                    ? `group flex min-h-18 items-center gap-3 rounded-xl bg-linear-to-br px-4 py-3 text-sm font-semibold text-white shadow-sm hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1763AB] ${categorySwatch(category.id)}`
+                    : "rounded-xl border border-[#DCE3EE] px-4 py-4 text-sm font-semibold text-[#173B70] transition hover:border-[#0645AD] hover:bg-[#F4F7FB]"}
+                >
+                  {officerMode && <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-white/15"><UserPlus className="size-4" aria-hidden="true" /></span>}
+                  <span className="min-w-0 flex-1 wrap-break-word">
+                    <span className="block">{category.name}</span>
+                    <span className={`mt-1 block text-xs font-normal ${officerMode ? "text-white/90" : "text-[#6480A9]"}`}>Open category form</span>
+                  </span>
+                  {officerMode && <ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />}
+                </Link>
+              ))}
+            </div>
             {!categories.length && <p className="mt-5 rounded-xl border border-dashed border-slate-300 p-5 text-center text-sm text-slate-500">No categories are available.</p>}
           </section>
         </div>

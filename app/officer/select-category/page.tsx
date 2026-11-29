@@ -3,15 +3,9 @@ import { ArrowUpRight, BarChart3, Check, ChevronDown, FolderTree, SlidersHorizon
 import { ASSISTANCE_OUTCOME_LABELS, ASSISTANCE_OUTCOME_VALUES } from "@/lib/assistance";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth/permissions";
+import { officerCategoryColor } from "@/lib/officer-category-colors";
 
 export const dynamic = "force-dynamic";
-
-const categoryColors = [
-  { header: "from-[#0A3265] to-[#1763AB]", bar: "bg-blue-600" },
-  { header: "from-[#064840] to-[#087F75]", bar: "bg-teal-600" },
-  { header: "from-[#37235D] to-[#6D3E9D]", bar: "bg-violet-600" },
-  { header: "from-[#76341C] to-[#A8480D]", bar: "bg-orange-600" },
-];
 
 const sortOptions = [
   { id: "name", label: "Name A–Z" },
@@ -84,7 +78,7 @@ export default async function OfficerSelectCategoryPage({
       }
       return {
         ...category,
-        colors: categoryColors[index % categoryColors.length],
+        colors: officerCategoryColor(index),
         beneficiariesReached,
         assistanceTotal: outcomes.reduce((total, row) => total + row._count._all, 0),
         outcomeCounts: new Map(outcomes.map((row) => [row.outcome, row._count._all])),
@@ -126,7 +120,7 @@ export default async function OfficerSelectCategoryPage({
           </div>
           {categoryCards.length > 0 && (
             <details key={`${currentSort.id}-${selectedCategory?.id ?? ""}`} className="group relative w-full sm:w-auto">
-              <summary className={`flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl bg-linear-to-br px-4 py-2 text-sm font-semibold text-white shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B4599] [&::-webkit-details-marker]:hidden ${selectedCategory?.colors.header ?? categoryColors[0].header}`}>
+              <summary className={`flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl bg-linear-to-br px-4 py-2 text-sm font-semibold text-white shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B4599] [&::-webkit-details-marker]:hidden ${selectedCategory?.colors.header ?? officerCategoryColor(0).header}`}>
                 <SlidersHorizontal className="size-4 shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate">{selectedCategory?.name ?? "All categories"} · {currentSort.label}</span>
                 <ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden="true" />
