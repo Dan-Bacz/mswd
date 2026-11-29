@@ -69,7 +69,7 @@ export async function OfficerBeneficiaryRecord({ beneficiaryId, intakeMode = fal
         generalIntakeData: general ? { ...general, ...identity } : null,
         soloParentData: solo ? { ...solo, ...identity } : null,
       }}
-      canEdit={canEdit}
+      canEdit={intakeMode || canEdit}
       backHref={intakeMode ? profileHref : `/officer/beneficiaries?categoryId=${encodeURIComponent(beneficiary.categoryId)}`}
       officerDocuments={documents.map(({ uploadedAt, ...document }) => ({ ...document, uploadedAt: uploadedAt.toISOString() }))}
       intakeHref={officerIntakeHref(beneficiary.id)}

@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUpRight, CalendarDays, ClipboardList, FileText, IdCard, MapPin, Pencil, Save, ShieldCheck, UserCircle2 } from "lucide-react";
-import { updateBeneficiaryAction, type BeneficiaryActionState } from "@/app/actions/mswd";
+import { updateBeneficiaryAction, updateBeneficiaryIntakeAction, type BeneficiaryActionState } from "@/app/actions/mswd";
 import { MAHAYAG_BARANGAYS } from "@/lib/locations";
 import { VawcIntakeProfile } from "@/components/beneficiaries/vawc-intake-profile";
 import { GeneralIntakeOfficialFields } from "@/components/beneficiaries/general-intake-page-form";
@@ -40,7 +40,7 @@ export function BeneficiaryProfile({
   intakeHref?: string;
   intakeMode?: boolean;
 }) {
-  const [state, formAction, pending] = useActionState(updateBeneficiaryAction, initialState);
+  const [state, formAction, pending] = useActionState(intakeMode ? updateBeneficiaryIntakeAction : updateBeneficiaryAction, initialState);
   const [editing, setEditing] = useState(false);
   useEffect(() => {
     if (intakeMode && state.ok && state.saved) window.location.replace(backHref);
@@ -78,7 +78,6 @@ export function BeneficiaryProfile({
         </button>
       )}
     </div>
-    {intakeMode && !canEditProfile && <p className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700">The officer assigned to this beneficiary can edit the intake form.</p>}
     {intakeMode && !state.ok && state.message && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{state.message}</p>}
     {!intakeMode && <header className="relative overflow-hidden rounded-[26px] bg-linear-to-br from-[#071A35] via-[#123E67] to-[#19716D] text-white shadow-lg"><div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(30,111,190,0.38),transparent_45%)]" /><div className="relative flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-7"><div className="relative flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-4 border-white/20 bg-white/10 shadow-inner">{beneficiary.hasPhoto ? <Image src={`/api/beneficiaries/${beneficiary.id}/photo`} alt={`${name} profile photo`} fill unoptimized className="object-cover" /> : <UserCircle2 className="h-16 w-16 text-blue-100/60" />}</div><div className="min-w-0 flex-1"><p className="text-xs font-semibold text-[#CAF0E8]">{intakeMode ? "Saved intake form" : "Beneficiary profile"}</p><h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">{name}</h1><div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-blue-100"><span className="rounded-md bg-white/10 px-2.5 py-1 font-semibold">Client ID: {beneficiary.beneficiaryNumber}</span><span className="text-blue-200">{beneficiary.categoryName}</span></div></div><div className="self-start rounded-full border border-emerald-300/30 bg-emerald-400/15 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-emerald-100"><ShieldCheck className="mr-1 inline h-4 w-4" />{beneficiary.status}</div></div><div className="relative grid border-t border-white/10 bg-black/10 sm:grid-cols-3"><HeaderMeta icon={<MapPin />} label="Registered location" value={[beneficiary.barangay, beneficiary.municipality].filter(Boolean).join(", ") || "Not recorded"} /><HeaderMeta icon={<CalendarDays />} label="Date of birth" value={dateOfBirth || "Not recorded"} /><HeaderMeta icon={<ClipboardList />} label="Assigned officer" value={beneficiary.assignedOfficerName ?? "Unassigned"} /></div></header>}
     {!intakeMode && <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><Info label="Age" value={beneficiary.age === null ? "Not recorded" : String(beneficiary.age)} /><Info label="Civil status" value={beneficiary.civilStatus ?? "Not recorded"} /><Info label="Assistance records" value={String(beneficiary.assistanceCount)} /><Info label="Province" value={beneficiary.province ?? "Not recorded"} /></div>}

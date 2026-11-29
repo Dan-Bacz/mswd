@@ -513,6 +513,17 @@ export async function updateBeneficiaryAction(
   _previousState: BeneficiaryActionState,
   formData: FormData,
 ): Promise<BeneficiaryActionState> {
+  return updateBeneficiary(formData, "profile");
+}
+
+export async function updateBeneficiaryIntakeAction(
+  _previousState: BeneficiaryActionState,
+  formData: FormData,
+): Promise<BeneficiaryActionState> {
+  return updateBeneficiary(formData, "intake");
+}
+
+async function updateBeneficiary(formData: FormData, mode: "profile" | "intake"): Promise<BeneficiaryActionState> {
   const user = await requireAuth();
   const beneficiaryId = String(formData.get("beneficiaryId") ?? "").trim();
   if (!beneficiaryId) return { ok: false, message: "Beneficiary record was not found." };
@@ -522,8 +533,16 @@ export async function updateBeneficiaryAction(
     select: { id: true, assignedOfficerId: true, categoryId: true, category: { select: { name: true } }, generalIntakeData: true, soloParentData: true },
   });
   if (!existing) return { ok: false, message: "Beneficiary record was not found." };
-  if (user.role !== "ADMIN" && (existing.assignedOfficerId !== user.id || !user.categoryIds.includes(existing.categoryId))) {
-    return { ok: false, message: "You can only edit beneficiaries assigned to you." };
+  if (user.role === "OFFICER" && !user.categoryIds.includes(existing.categoryId)) {
+    return { ok: false, message: "This beneficiary is outside your assigned categories." };
+  }
+  if (mode === "profile" && user.role === "OFFICER" && existing.assignedOfficerId !== user.id) {
+    return { ok: false, message: "You can only edit profiles assigned to you." };
+  }
+  const categoryName = existing.category.name.toLowerCase();
+  const currentFormData = categoryName.includes("solo parent") ? existing.soloParentData : existing.generalIntakeData;
+  if (mode === "intake" && (!currentFormData || typeof currentFormData !== "object" || Array.isArray(currentFormData))) {
+    return { ok: false, message: "No saved intake form was found for this beneficiary." };
   }
 
   const parsed = beneficiarySchema.safeParse({
@@ -579,14 +598,12 @@ export async function updateBeneficiaryAction(
 
   let photo: BeneficiaryImage | null = null;
   try {
-    photo = await parseImageUpload(formData.get("profileImage"), "PROFILE_IMAGE", "profileImage");
+    if (mode === "profile") photo = await parseImageUpload(formData.get("profileImage"), "PROFILE_IMAGE", "profileImage");
   } catch (error) {
     if (error instanceof ImageUploadError) return { ok: false, message: error.message, fieldErrors: { profileImage: error.message } };
     throw error;
   }
 
-  const categoryName = existing.category.name.toLowerCase();
-  const currentFormData = categoryName.includes("solo parent") ? existing.soloParentData : existing.generalIntakeData;
   let updatedFormData: Prisma.InputJsonObject | undefined;
   if (currentFormData && typeof currentFormData === "object" && !Array.isArray(currentFormData)) {
     const changes: Record<string, Prisma.InputJsonValue | null> = {};
@@ -621,7 +638,8 @@ export async function updateBeneficiaryAction(
       await transaction.beneficiary.update({
         where: {
           id: beneficiaryId,
-          ...(user.role === "OFFICER" ? { assignedOfficerId: user.id, categoryId: existing.categoryId } : {}),
+          ...(user.role === "OFFICER" ? { categoryId: existing.categoryId } : {}),
+          ...(user.role === "OFFICER" && mode === "profile" ? { assignedOfficerId: user.id } : {}),
         },
         data: {
           identityKey,
