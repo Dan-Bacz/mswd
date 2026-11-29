@@ -51,7 +51,7 @@ const GENERAL_INTAKE_FIELDS = [
   "interviewedBy", "intakeDate",
 ] as const;
 
-function collectGeneralIntakeData(formData: FormData): Prisma.InputJsonObject {
+function collectGeneralIntakeData(formData: FormData, editing = false): Prisma.InputJsonObject {
   const data: Record<string, Prisma.InputJsonValue> = {};
   for (const field of GENERAL_INTAKE_FIELDS) {
     const value = String(formData.get(field) ?? "").trim();
@@ -66,9 +66,14 @@ function collectGeneralIntakeData(formData: FormData): Prisma.InputJsonObject {
   for (const [field, value] of formData.entries()) {
     if (!field.startsWith("vawc") || typeof value !== "string") continue;
     const trimmed = value.trim();
-    if (!trimmed) continue;
+    if (!trimmed && !editing) continue;
     const existing = data[field];
     data[field] = existing === undefined ? trimmed : Array.isArray(existing) ? [...existing, trimmed] : [existing, trimmed];
+  }
+  if (editing && formData.has("vawcIntakeDate")) {
+    for (const field of ["vawcConflictDetails", "vawcDisabilityType", "vawcIncidentPlaceType", "vawcIncidentType", "vawcPerpetratorRelationship"]) {
+      if (!formData.has(field)) data[field] = [];
+    }
   }
   return data as Prisma.InputJsonObject;
 }
@@ -81,6 +86,49 @@ const REQUIRED_VAWC_FIELDS = [
   "vawcIncidentDescription", "vawcIncidentDate", "vawcIncidentLocation", "vawcPerpetratorLastName",
   "vawcPerpetratorFirstName", "vawcPerpetratorAddress",
 ] as const;
+
+function parseSoloParentIntake(formData: FormData) {
+  const familyNames = formData.getAll("familyMemberName").map(String);
+  const familyRelationships = formData.getAll("familyMemberRelationship").map(String);
+  const familyAges = formData.getAll("familyMemberAge").map(String);
+  const familyCivilStatuses = formData.getAll("familyMemberCivilStatus").map(String);
+  const familyEducation = formData.getAll("familyMemberEducation").map(String);
+  const familyOccupationIncome = formData.getAll("familyMemberOccupationIncome").map(String);
+  const familyComposition = familyNames.map((name, index) => ({
+    name,
+    relationship: familyRelationships[index] ?? "",
+    age: familyAges[index] ?? "",
+    civilStatus: familyCivilStatuses[index] ?? "",
+    educationalAttainment: familyEducation[index] ?? "",
+    occupationMonthlyIncome: familyOccupationIncome[index] ?? "",
+  })).filter((member) => Object.values(member).some((value) => value.trim()));
+
+  return soloParentApplicationSchema.safeParse({
+    placeOfBirth: String(formData.get("placeOfBirth") ?? ""),
+    highestEducationalAttainment: String(formData.get("highestEducationalAttainment") ?? ""),
+    occupation: String(formData.get("occupation") ?? ""),
+    monthlyIncome: String(formData.get("monthlyIncome") ?? ""),
+    totalMonthlyFamilyIncome: String(formData.get("totalMonthlyFamilyIncome") ?? ""),
+    mobileNumber: String(formData.get("mobileNumber") ?? ""),
+    contactNumber: String(formData.get("contactNumber") ?? ""),
+    religion: String(formData.get("religion") ?? ""),
+    maritalStatus: String(formData.get("soloParentMaritalStatus") ?? ""),
+    classification: String(formData.get("classification") ?? ""),
+    incidenceDate: String(formData.get("incidenceDate") ?? ""),
+    needsProblems: String(formData.get("needsProblems") ?? ""),
+    familyResources: String(formData.get("familyResources") ?? ""),
+    familyComposition,
+    submittedRequirements: String(formData.get("submittedRequirements") ?? ""),
+    idNumber: String(formData.get("soloParentIdNumber") ?? ""),
+    povertyThreshold: String(formData.get("povertyThreshold") ?? ""),
+    dateIssued: String(formData.get("dateIssued") ?? ""),
+    expiryDate: String(formData.get("expiryDate") ?? ""),
+    interviewedAssessedBy: String(formData.get("interviewedAssessedBy") ?? ""),
+    assessmentDate: String(formData.get("assessmentDate") ?? ""),
+    applicantSignatureName: String(formData.get("applicantSignatureName") ?? ""),
+    signatureDate: String(formData.get("signatureDate") ?? ""),
+  });
+}
 
 function missingVawcFields(formData: FormData) {
   return REQUIRED_VAWC_FIELDS.filter((field) => String(formData.get(field) ?? "").trim().length === 0);
@@ -224,46 +272,7 @@ export async function createBeneficiaryAction(
   let soloParentData: ReturnType<typeof soloParentApplicationSchema.parse> | undefined;
   let generalIntakeData: Prisma.InputJsonObject | undefined;
   if (category.name.toLowerCase().includes("solo parent")) {
-    const familyNames = formData.getAll("familyMemberName").map(String);
-    const familyRelationships = formData.getAll("familyMemberRelationship").map(String);
-    const familyAges = formData.getAll("familyMemberAge").map(String);
-    const familyCivilStatuses = formData.getAll("familyMemberCivilStatus").map(String);
-    const familyEducation = formData.getAll("familyMemberEducation").map(String);
-    const familyOccupationIncome = formData.getAll("familyMemberOccupationIncome").map(String);
-    const familyComposition = familyNames.map((name, index) => ({
-      name,
-      relationship: familyRelationships[index] ?? "",
-      age: familyAges[index] ?? "",
-      civilStatus: familyCivilStatuses[index] ?? "",
-      educationalAttainment: familyEducation[index] ?? "",
-      occupationMonthlyIncome: familyOccupationIncome[index] ?? "",
-    })).filter((member) => Object.values(member).some((value) => value.trim()));
-
-    const soloParentParsed = soloParentApplicationSchema.safeParse({
-      placeOfBirth: String(formData.get("placeOfBirth") ?? ""),
-      highestEducationalAttainment: String(formData.get("highestEducationalAttainment") ?? ""),
-      occupation: String(formData.get("occupation") ?? ""),
-      monthlyIncome: String(formData.get("monthlyIncome") ?? ""),
-      totalMonthlyFamilyIncome: String(formData.get("totalMonthlyFamilyIncome") ?? ""),
-      mobileNumber: String(formData.get("mobileNumber") ?? ""),
-      contactNumber: String(formData.get("contactNumber") ?? ""),
-      religion: String(formData.get("religion") ?? ""),
-      maritalStatus: String(formData.get("soloParentMaritalStatus") ?? ""),
-      classification: String(formData.get("classification") ?? ""),
-      incidenceDate: String(formData.get("incidenceDate") ?? ""),
-      needsProblems: String(formData.get("needsProblems") ?? ""),
-      familyResources: String(formData.get("familyResources") ?? ""),
-      familyComposition,
-      submittedRequirements: String(formData.get("submittedRequirements") ?? ""),
-      idNumber: String(formData.get("soloParentIdNumber") ?? ""),
-      povertyThreshold: String(formData.get("povertyThreshold") ?? ""),
-      dateIssued: String(formData.get("dateIssued") ?? ""),
-      expiryDate: String(formData.get("expiryDate") ?? ""),
-      interviewedAssessedBy: String(formData.get("interviewedAssessedBy") ?? ""),
-      assessmentDate: String(formData.get("assessmentDate") ?? ""),
-      applicantSignatureName: String(formData.get("applicantSignatureName") ?? ""),
-      signatureDate: String(formData.get("signatureDate") ?? ""),
-    });
+    const soloParentParsed = parseSoloParentIntake(formData);
 
     if (!soloParentParsed.success) {
       const fieldErrors: Record<string, string> = {};
@@ -530,7 +539,11 @@ async function updateBeneficiary(formData: FormData, mode: "profile" | "intake")
 
   const existing = await db.beneficiary.findUnique({
     where: { id: beneficiaryId },
-    select: { id: true, assignedOfficerId: true, categoryId: true, category: { select: { name: true } }, generalIntakeData: true, soloParentData: true },
+    select: {
+      id: true, assignedOfficerId: true, categoryId: true, category: { select: { name: true } },
+      generalIntakeData: true, soloParentData: true,
+      suffix: true, civilStatus: true, contactNumber: true, email: true, province: true, remarks: true,
+    },
   });
   if (!existing) return { ok: false, message: "Beneficiary record was not found." };
   if (user.role === "OFFICER" && !user.categoryIds.includes(existing.categoryId)) {
@@ -540,27 +553,29 @@ async function updateBeneficiary(formData: FormData, mode: "profile" | "intake")
     return { ok: false, message: "You can only edit profiles assigned to you." };
   }
   const categoryName = existing.category.name.toLowerCase();
-  const currentFormData = categoryName.includes("solo parent") ? existing.soloParentData : existing.generalIntakeData;
+  const soloParent = categoryName.includes("solo parent");
+  const currentFormData = soloParent ? existing.soloParentData : existing.generalIntakeData;
   if (mode === "intake" && (!currentFormData || typeof currentFormData !== "object" || Array.isArray(currentFormData))) {
     return { ok: false, message: "No saved intake form was found for this beneficiary." };
   }
 
+  const sex = String(formData.get("sex") ?? "");
   const parsed = beneficiarySchema.safeParse({
-    firstName: capitalizePersonName(String(formData.get("firstName") ?? "")),
-    middleName: capitalizePersonName(String(formData.get("middleName") ?? "")),
-    lastName: capitalizePersonName(String(formData.get("lastName") ?? "")),
-    suffix: String(formData.get("suffix") ?? ""),
-    sex: String(formData.get("sex") ?? ""),
-    dateOfBirth: String(formData.get("dateOfBirth") ?? ""),
-    civilStatus: String(formData.get("civilStatus") ?? ""),
-    contactNumber: String(formData.get("contactNumber") ?? ""),
-    email: String(formData.get("email") ?? ""),
+    firstName: capitalizePersonName(String(formData.get("firstName") ?? formData.get("vawcVictimFirstName") ?? "")),
+    middleName: capitalizePersonName(String(formData.get("middleName") ?? formData.get("vawcVictimMiddleName") ?? "")),
+    lastName: capitalizePersonName(String(formData.get("lastName") ?? formData.get("vawcVictimLastName") ?? "")),
+    suffix: String(formData.get("suffix") ?? (mode === "intake" ? existing.suffix : null) ?? ""),
+    sex: mode === "intake" && sex === "INTERSEX" ? "OTHER" : sex,
+    dateOfBirth: String(formData.get("dateOfBirth") ?? formData.get("vawcVictimBirthdate") ?? ""),
+    civilStatus: String(formData.get("civilStatus") ?? (mode === "intake" ? existing.civilStatus : null) ?? ""),
+    contactNumber: String(formData.get("contactNumber") ?? (mode === "intake" ? existing.contactNumber : null) ?? ""),
+    email: String(formData.get("email") ?? (mode === "intake" ? existing.email : null) ?? ""),
     address: String(formData.get("address") ?? ""),
     barangay: String(formData.get("barangay") ?? ""),
-    province: String(formData.get("province") ?? ""),
+    province: String(formData.get("province") ?? (mode === "intake" ? existing.province : null) ?? ""),
     categoryId: existing.categoryId,
     assignedOfficerId: "",
-    remarks: String(formData.get("remarks") ?? ""),
+    remarks: String(formData.get("remarks") ?? (mode === "intake" ? existing.remarks : null) ?? ""),
   });
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};
@@ -605,7 +620,18 @@ async function updateBeneficiary(formData: FormData, mode: "profile" | "intake")
   }
 
   let updatedFormData: Prisma.InputJsonObject | undefined;
-  if (currentFormData && typeof currentFormData === "object" && !Array.isArray(currentFormData)) {
+  if (mode === "intake") {
+    if (soloParent) {
+      const intake = parseSoloParentIntake(formData);
+      if (!intake.success) {
+        const fieldErrors = Object.fromEntries(intake.error.issues.map((issue) => [String(issue.path[0]), issue.message]));
+        return { ok: false, message: "Please review the Solo Parent application fields.", fieldErrors };
+      }
+      updatedFormData = { ...currentFormData as Prisma.InputJsonObject, ...intake.data };
+    } else {
+      updatedFormData = { ...currentFormData as Prisma.InputJsonObject, ...collectGeneralIntakeData(formData, true) };
+    }
+  } else if (currentFormData && typeof currentFormData === "object" && !Array.isArray(currentFormData)) {
     const changes: Record<string, Prisma.InputJsonValue | null> = {};
     for (const [key, previous] of Object.entries(currentFormData)) {
       const raw = formData.get(`formField_${key}`);

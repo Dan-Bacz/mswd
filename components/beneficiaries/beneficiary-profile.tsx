@@ -9,6 +9,7 @@ import { MAHAYAG_BARANGAYS } from "@/lib/locations";
 import { VawcIntakeProfile } from "@/components/beneficiaries/vawc-intake-profile";
 import { GeneralIntakeOfficialFields } from "@/components/beneficiaries/general-intake-page-form";
 import { SoloParentOfficialFields } from "@/components/beneficiaries/solo-parent-official-fields";
+import { VawcOfficialForm } from "@/components/beneficiaries/vawc-intake-page-form";
 
 const initialState: BeneficiaryActionState = { ok: true, message: "" };
 const inputClass = "h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none transition focus:border-[#0B4599] focus:ring-4 focus:ring-blue-100";
@@ -53,34 +54,45 @@ export function BeneficiaryProfile({
   const categoryName = beneficiary.categoryName.toLowerCase();
   const isVawc = categoryName.includes("vawc") || (categoryName.includes("special protection") && !categoryName.includes("children in need of special protection"));
   const officerProfile = officerDocuments !== undefined && !intakeMode;
+  if (intakeMode && categoryFormData) {
+    return (
+      <div className="mx-auto max-w-[960px] space-y-4">
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-lg font-bold text-[#102748]">Beneficiary intake form</h1>
+          <div className="flex flex-wrap gap-2">
+            <Link href={backHref} className="inline-flex min-h-10 items-center rounded-lg border border-[#D4E3F0] bg-white px-4 text-sm font-semibold text-[#0B4599] hover:bg-[#ECF5FF]">Cancel</Link>
+            {canEdit && <button form="beneficiary-intake-editor" type="submit" disabled={pending} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#0B4599] px-4 text-sm font-semibold text-white hover:bg-[#073783] disabled:opacity-60">
+              <Save className="size-4" aria-hidden="true" />{pending ? "Saving..." : "Save changes"}
+            </button>}
+          </div>
+        </header>
+        {!state.ok && state.message && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+          <p>{state.message}</p>
+          {state.fieldErrors && <ul className="mt-2 list-inside list-disc">{Object.entries(state.fieldErrors).map(([key, message]) => <li key={key}>{formLabel(key)} · {message}</li>)}</ul>}
+        </div>}
+        <form id="beneficiary-intake-editor" action={canEdit ? formAction : undefined} onSubmit={(event) => saveIntakeInputDefaults(event.currentTarget)}>
+          <input type="hidden" name="beneficiaryId" value={beneficiary.id} />
+          <SavedOfficialIntakeForm data={categoryFormData} category={{ id: beneficiary.categoryId, name: beneficiary.categoryName }} soloParent={Boolean(beneficiary.soloParentData)} vawc={isVawc} disabled={!canEdit} />
+          {canEdit && <button type="submit" disabled={pending} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#0B4599] px-4 text-sm font-semibold text-white hover:bg-[#073783] disabled:opacity-60">
+            <Save className="size-4" aria-hidden="true" />{pending ? "Saving..." : "Save changes"}
+          </button>}
+        </form>
+      </div>
+    );
+  }
   return <div className="mx-auto max-w-6xl space-y-6 pb-8">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      {intakeMode ? (
-        <h1 className="text-lg font-bold text-[#102748]">Beneficiary intake form</h1>
-      ) : (
-        <Link href={backHref} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#D4E3F0] bg-white px-3 text-sm font-semibold text-[#0B4599] hover:bg-[#ECF5FF]">
-          <ArrowLeft className="size-4" aria-hidden="true" />Back to beneficiaries
-        </Link>
-      )}
-      {intakeMode && canEditProfile && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href={backHref} className="inline-flex min-h-10 items-center rounded-lg border border-[#D4E3F0] bg-white px-4 text-sm font-semibold text-[#0B4599] hover:bg-[#ECF5FF]">
-            Cancel
-          </Link>
-          <button form="beneficiary-intake-editor" type="submit" disabled={pending} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#0B4599] px-4 text-sm font-semibold text-white hover:bg-[#073783] disabled:opacity-60">
-            <Save className="size-4" aria-hidden="true" />{pending ? "Saving..." : "Save changes"}
-          </button>
-        </div>
-      )}
-      {canEditProfile && !intakeMode && (
+      <Link href={backHref} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#D4E3F0] bg-white px-3 text-sm font-semibold text-[#0B4599] hover:bg-[#ECF5FF]">
+        <ArrowLeft className="size-4" aria-hidden="true" />Back to beneficiaries
+      </Link>
+      {canEditProfile && (
         <button type="button" onClick={() => setEditing((current) => !current)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#BBDDD5] bg-[#E8F8F2] px-4 text-sm font-semibold text-[#125B4D] hover:bg-[#D5F0E7]">
           <Pencil className="size-4" aria-hidden="true" />{editing ? "Cancel edit" : "Edit beneficiary"}
         </button>
       )}
     </div>
-    {intakeMode && !state.ok && state.message && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{state.message}</p>}
-    {!intakeMode && <header className="relative overflow-hidden rounded-[26px] bg-linear-to-br from-[#071A35] via-[#123E67] to-[#19716D] text-white shadow-lg"><div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(30,111,190,0.38),transparent_45%)]" /><div className="relative flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-7"><div className="relative flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-4 border-white/20 bg-white/10 shadow-inner">{beneficiary.hasPhoto ? <Image src={`/api/beneficiaries/${beneficiary.id}/photo`} alt={`${name} profile photo`} fill unoptimized className="object-cover" /> : <UserCircle2 className="h-16 w-16 text-blue-100/60" />}</div><div className="min-w-0 flex-1"><p className="text-xs font-semibold text-[#CAF0E8]">{intakeMode ? "Saved intake form" : "Beneficiary profile"}</p><h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">{name}</h1><div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-blue-100"><span className="rounded-md bg-white/10 px-2.5 py-1 font-semibold">Client ID: {beneficiary.beneficiaryNumber}</span><span className="text-blue-200">{beneficiary.categoryName}</span></div></div><div className="self-start rounded-full border border-emerald-300/30 bg-emerald-400/15 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-emerald-100"><ShieldCheck className="mr-1 inline h-4 w-4" />{beneficiary.status}</div></div><div className="relative grid border-t border-white/10 bg-black/10 sm:grid-cols-3"><HeaderMeta icon={<MapPin />} label="Registered location" value={[beneficiary.barangay, beneficiary.municipality].filter(Boolean).join(", ") || "Not recorded"} /><HeaderMeta icon={<CalendarDays />} label="Date of birth" value={dateOfBirth || "Not recorded"} /><HeaderMeta icon={<ClipboardList />} label="Assigned officer" value={beneficiary.assignedOfficerName ?? "Unassigned"} /></div></header>}
-    {!intakeMode && <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><Info label="Age" value={beneficiary.age === null ? "Not recorded" : String(beneficiary.age)} /><Info label="Civil status" value={beneficiary.civilStatus ?? "Not recorded"} /><Info label="Assistance records" value={String(beneficiary.assistanceCount)} /><Info label="Province" value={beneficiary.province ?? "Not recorded"} /></div>}
+    <header className="relative overflow-hidden rounded-[26px] bg-linear-to-br from-[#071A35] via-[#123E67] to-[#19716D] text-white shadow-lg"><div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(30,111,190,0.38),transparent_45%)]" /><div className="relative flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-7"><div className="relative flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-4 border-white/20 bg-white/10 shadow-inner">{beneficiary.hasPhoto ? <Image src={`/api/beneficiaries/${beneficiary.id}/photo`} alt={`${name} profile photo`} fill unoptimized className="object-cover" /> : <UserCircle2 className="h-16 w-16 text-blue-100/60" />}</div><div className="min-w-0 flex-1"><p className="text-xs font-semibold text-[#CAF0E8]">Beneficiary profile</p><h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">{name}</h1><div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-blue-100"><span className="rounded-md bg-white/10 px-2.5 py-1 font-semibold">Client ID: {beneficiary.beneficiaryNumber}</span><span className="text-blue-200">{beneficiary.categoryName}</span></div></div><div className="self-start rounded-full border border-emerald-300/30 bg-emerald-400/15 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-emerald-100"><ShieldCheck className="mr-1 inline h-4 w-4" />{beneficiary.status}</div></div><div className="relative grid border-t border-white/10 bg-black/10 sm:grid-cols-3"><HeaderMeta icon={<MapPin />} label="Registered location" value={[beneficiary.barangay, beneficiary.municipality].filter(Boolean).join(", ") || "Not recorded"} /><HeaderMeta icon={<CalendarDays />} label="Date of birth" value={dateOfBirth || "Not recorded"} /><HeaderMeta icon={<ClipboardList />} label="Assigned officer" value={beneficiary.assignedOfficerName ?? "Unassigned"} /></div></header>
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><Info label="Age" value={beneficiary.age === null ? "Not recorded" : String(beneficiary.age)} /><Info label="Civil status" value={beneficiary.civilStatus ?? "Not recorded"} /><Info label="Assistance records" value={String(beneficiary.assistanceCount)} /><Info label="Province" value={beneficiary.province ?? "Not recorded"} /></div>
     {officerProfile && (
       <BeneficiaryDocuments
         beneficiaryId={beneficiary.id}
@@ -90,7 +102,7 @@ export function BeneficiaryProfile({
       />
     )}
     {!officerProfile && !canEdit && isVawc && beneficiary.generalIntakeData && <VawcIntakeProfile data={beneficiary.generalIntakeData} />}
-    {canEdit ? <form id={intakeMode ? "beneficiary-intake-editor" : undefined} action={formAction} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div className="border-b border-slate-200 bg-slate-50 px-5 py-4 sm:px-7"><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#A88724]">Authorized editing</p><h2 className="mt-1 text-xl font-bold text-[#102A4C]">{intakeMode ? "Edit saved intake" : "Beneficiary information"}</h2><p className="mt-1 text-sm text-slate-500">Update the official profile and saved category responses.</p></div><div className="space-y-6 p-5 sm:p-7"><input type="hidden" name="beneficiaryId" value={beneficiary.id} /><input type="hidden" name="categoryId" value={beneficiary.categoryId} />{!officerProfile && categoryFormData && <SavedFormDataEditor data={categoryFormData} />}<section><SectionTitle title="Personal identity" /><div className="grid gap-4 sm:grid-cols-2"><Field name="firstName" label="First name" required defaultValue={beneficiary.firstName} /><Field name="middleName" label="Middle name" defaultValue={beneficiary.middleName ?? ""} /><Field name="lastName" label="Last name" required defaultValue={beneficiary.lastName} /><Field name="suffix" label="Suffix" defaultValue={beneficiary.suffix ?? ""} /><SelectField name="sex" label="Sex" defaultValue={beneficiary.sex} options={[["MALE", "Male"], ["FEMALE", "Female"], ["OTHER", "Other"]]} /><Field name="dateOfBirth" label="Date of birth" type="date" defaultValue={dateOfBirth} /><SelectField name="civilStatus" label="Civil status" defaultValue={beneficiary.civilStatus ?? ""} options={[["", "Select"], ["SINGLE", "Single"], ["MARRIED", "Married"], ["WIDOWED", "Widowed"], ["SEPARATED", "Separated"], ["DIVORCED", "Divorced"], ["OTHERS", "Others"]]} /></div></section><section><SectionTitle title="Contact and residence" /><div className="grid gap-4 sm:grid-cols-2"><Field name="contactNumber" label="Contact number" defaultValue={beneficiary.contactNumber ?? ""} /><Field name="email" label="Email" type="email" defaultValue={beneficiary.email ?? ""} /><Field name="address" label="Complete address" required className="sm:col-span-2" defaultValue={beneficiary.address} /><SelectField name="barangay" label="Barangay" required defaultValue={beneficiary.barangay ?? ""} options={[["", "Select barangay"], ...MAHAYAG_BARANGAYS.map((barangay) => [barangay, barangay] as [string, string])]} /><Field name="province" label="Province" defaultValue={beneficiary.province ?? ""} /></div></section><section><SectionTitle title={intakeMode ? "Remarks" : "Records and profile photo"} /><div className="grid gap-4 sm:grid-cols-2">{!intakeMode && <FileField name="profileImage" label="Replace profile photo" />}<label className="text-sm font-medium text-slate-700 sm:col-span-2">Remarks<textarea name="remarks" defaultValue={beneficiary.remarks ?? ""} className="mt-1.5 min-h-24 w-full rounded-lg border border-slate-200 p-3 text-sm outline-none focus:border-[#0B4599] focus:ring-4 focus:ring-blue-100" /></label></div></section><div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-5"><p className="flex items-center gap-2 text-xs text-slate-500"><ShieldCheck className="h-4 w-4 text-emerald-600" />Authorized staff only</p><div className="flex items-center gap-4"><span role={state.ok ? "status" : "alert"} className={state.message ? (state.ok ? "text-sm text-emerald-700" : "text-sm text-rose-700") : "hidden"}>{state.message}</span><button type="submit" disabled={pending} className="inline-flex items-center gap-2 rounded-lg bg-[#0B4599] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#073783] disabled:opacity-60"><Save className="h-4 w-4" />{pending ? "Saving..." : "Save changes"}</button></div></div></div></form> : !officerProfile && !isVawc && categoryFormData && <SavedFormDataReadOnly data={categoryFormData} soloParent={Boolean(beneficiary.soloParentData)} category={{ id: beneficiary.categoryId, name: beneficiary.categoryName }} />}
+    {canEdit ? <form action={formAction} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div className="border-b border-slate-200 bg-slate-50 px-5 py-4 sm:px-7"><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#A88724]">Authorized editing</p><h2 className="mt-1 text-xl font-bold text-[#102A4C]">Beneficiary information</h2><p className="mt-1 text-sm text-slate-500">Update the official profile and saved category responses.</p></div><div className="space-y-6 p-5 sm:p-7"><input type="hidden" name="beneficiaryId" value={beneficiary.id} /><input type="hidden" name="categoryId" value={beneficiary.categoryId} />{!officerProfile && categoryFormData && <SavedFormDataEditor data={categoryFormData} />}<section><SectionTitle title="Personal identity" /><div className="grid gap-4 sm:grid-cols-2"><Field name="firstName" label="First name" required defaultValue={beneficiary.firstName} /><Field name="middleName" label="Middle name" defaultValue={beneficiary.middleName ?? ""} /><Field name="lastName" label="Last name" required defaultValue={beneficiary.lastName} /><Field name="suffix" label="Suffix" defaultValue={beneficiary.suffix ?? ""} /><SelectField name="sex" label="Sex" defaultValue={beneficiary.sex} options={[["MALE", "Male"], ["FEMALE", "Female"], ["OTHER", "Other"]]} /><Field name="dateOfBirth" label="Date of birth" type="date" defaultValue={dateOfBirth} /><SelectField name="civilStatus" label="Civil status" defaultValue={beneficiary.civilStatus ?? ""} options={[["", "Select"], ["SINGLE", "Single"], ["MARRIED", "Married"], ["WIDOWED", "Widowed"], ["SEPARATED", "Separated"], ["DIVORCED", "Divorced"], ["OTHERS", "Others"]]} /></div></section><section><SectionTitle title="Contact and residence" /><div className="grid gap-4 sm:grid-cols-2"><Field name="contactNumber" label="Contact number" defaultValue={beneficiary.contactNumber ?? ""} /><Field name="email" label="Email" type="email" defaultValue={beneficiary.email ?? ""} /><Field name="address" label="Complete address" required className="sm:col-span-2" defaultValue={beneficiary.address} /><SelectField name="barangay" label="Barangay" required defaultValue={beneficiary.barangay ?? ""} options={[["", "Select barangay"], ...MAHAYAG_BARANGAYS.map((barangay) => [barangay, barangay] as [string, string])]} /><Field name="province" label="Province" defaultValue={beneficiary.province ?? ""} /></div></section><section><SectionTitle title="Records and profile photo" /><div className="grid gap-4 sm:grid-cols-2"><FileField name="profileImage" label="Replace profile photo" /><label className="text-sm font-medium text-slate-700 sm:col-span-2">Remarks<textarea name="remarks" defaultValue={beneficiary.remarks ?? ""} className="mt-1.5 min-h-24 w-full rounded-lg border border-slate-200 p-3 text-sm outline-none focus:border-[#0B4599] focus:ring-4 focus:ring-blue-100" /></label></div></section><div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-5"><p className="flex items-center gap-2 text-xs text-slate-500"><ShieldCheck className="h-4 w-4 text-emerald-600" />Authorized staff only</p><div className="flex items-center gap-4"><span role={state.ok ? "status" : "alert"} className={state.message ? (state.ok ? "text-sm text-emerald-700" : "text-sm text-rose-700") : "hidden"}>{state.message}</span><button type="submit" disabled={pending} className="inline-flex items-center gap-2 rounded-lg bg-[#0B4599] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#073783] disabled:opacity-60"><Save className="h-4 w-4" />{pending ? "Saving..." : "Save changes"}</button></div></div></div></form> : !officerProfile && !isVawc && categoryFormData && <SavedFormDataReadOnly data={categoryFormData} soloParent={Boolean(beneficiary.soloParentData)} category={{ id: beneficiary.categoryId, name: beneficiary.categoryName }} />}
   </div>;
 }
 
@@ -202,7 +214,42 @@ function SavedFormDataReadOnly({ data, soloParent, category }: {
   );
 }
 
-function SavedOfficialIntakeForm({ data, category, soloParent }: { data: Record<string, unknown>; category: { id: string; name: string }; soloParent: boolean }) {
+const soloFamilyColumns: Record<string, string> = {
+  familyMemberName: "name",
+  familyMemberRelationship: "relationship",
+  familyMemberAge: "age",
+  familyMemberCivilStatus: "civilStatus",
+  familyMemberEducation: "educationalAttainment",
+  familyMemberOccupationIncome: "occupationMonthlyIncome",
+};
+const vawcProfileFields: Record<string, string> = {
+  vawcVictimFirstName: "firstName",
+  vawcVictimMiddleName: "middleName",
+  vawcVictimLastName: "lastName",
+  vawcVictimBirthdate: "dateOfBirth",
+};
+
+function saveIntakeInputDefaults(form: HTMLFormElement) {
+  for (const control of form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("fieldset [name]")) {
+    if (control instanceof HTMLSelectElement) {
+      const selectedIndex = control.selectedIndex;
+      for (const [index, option] of Array.from(control.options).entries()) option.defaultSelected = index === selectedIndex;
+      control.selectedIndex = selectedIndex;
+    } else if (control instanceof HTMLInputElement && (control.type === "checkbox" || control.type === "radio")) {
+      control.defaultChecked = control.checked;
+    } else {
+      control.defaultValue = control.value;
+    }
+  }
+}
+
+function SavedOfficialIntakeForm({ data, category, soloParent, vawc = false, disabled = true }: {
+  data: Record<string, unknown>;
+  category: { id: string; name: string };
+  soloParent: boolean;
+  vawc?: boolean;
+  disabled?: boolean;
+}) {
   const fieldsetRef = useRef<HTMLFieldSetElement>(null);
   useEffect(() => {
     const root = fieldsetRef.current;
@@ -210,7 +257,21 @@ function SavedOfficialIntakeForm({ data, category, soloParent }: { data: Record<
     const occurrences = new Map<string, number>();
     for (const control of root.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("[name]")) {
       if (control instanceof HTMLInputElement && (control.type === "hidden" || control.type === "file")) continue;
-      const values = data[control.name === "intakeFamilyMember" ? "familyComposition" : control.name];
+      const field = control.name;
+      let values = data[field];
+      if (vawc && vawcProfileFields[field]) values = data[vawcProfileFields[field]] ?? values;
+      if (vawc && field === "sex" && values === "OTHER") values = "INTERSEX";
+      if (field === "intakeFamilyMember") values = data.familyComposition;
+      if (field === "soloParentMaritalStatus") values = data.maritalStatus;
+      if (field === "soloParentIdNumber") values = data.idNumber;
+      if (soloParent && soloFamilyColumns[field] && Array.isArray(data.familyComposition)) {
+        values = data.familyComposition.map((member: unknown) => member && typeof member === "object" ? (member as Record<string, unknown>)[soloFamilyColumns[field]] : undefined);
+      }
+      if (field === "vawcConflictDetailsOther" && values === undefined) {
+        const choices = ["Insurgency", "Violent extremism", "Political violence", "Tribal violence", "Rido"];
+        const saved = Array.isArray(data.vawcConflictDetails) ? data.vawcConflictDetails : [data.vawcConflictDetails];
+        values = saved.find((entry) => typeof entry === "string" && !choices.includes(entry));
+      }
       if (control instanceof HTMLInputElement && (control.type === "checkbox" || control.type === "radio")) {
         control.checked = Array.isArray(values)
           ? values.map(String).includes(control.value)
@@ -225,11 +286,11 @@ function SavedOfficialIntakeForm({ data, category, soloParent }: { data: Record<
         control.value = displayFormValue(values);
       }
     }
-  }, [data]);
+  }, [data, soloParent, vawc]);
 
   return (
-    <fieldset ref={fieldsetRef} disabled className="mx-auto w-full max-w-[920px] bg-white disabled:opacity-100">
-      {soloParent
+    <fieldset ref={fieldsetRef} disabled={disabled} className="mx-auto min-w-0 w-full max-w-[920px] bg-white disabled:opacity-100">
+      {vawc ? <VawcOfficialForm category={category} /> : soloParent
         ? <SoloParentOfficialFields category={category} officers={[]} officerMode fieldErrors={{}} />
         : <GeneralIntakeOfficialFields category={category} officers={[]} officerMode fieldErrors={{}} />}
     </fieldset>
