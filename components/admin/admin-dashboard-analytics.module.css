@@ -5,6 +5,8 @@
 }
 
 .metric {
+  --base: #122b60;
+  --accent: #588ff5;
   position: relative;
   isolation: isolate;
   display: flex;

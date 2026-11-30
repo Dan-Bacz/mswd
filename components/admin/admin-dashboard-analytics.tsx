@@ -3,20 +3,20 @@ import type { CSSProperties } from "react";
 import { ArrowUpRight, ClipboardCheck, Clock, HandHeart, Layers3, ShieldCheck, Users } from "lucide-react";
 import styles from "./admin-dashboard-analytics.module.css";
 
-const metricDesign = {
-  beneficiaries: { Icon: Users, base: "#122b60", accent: "#588ff5" },
-  assistance: { Icon: ClipboardCheck, base: "#35205f", accent: "#af84f7" },
-  provided: { Icon: HandHeart, base: "#0a413b", accent: "#4dd7b7" },
-  officers: { Icon: ShieldCheck, base: "#193c59", accent: "#5fcaf0" },
-  pending: { Icon: Clock, base: "#573518", accent: "#f3b75d" },
-  programs: { Icon: Layers3, base: "#542443", accent: "#f18bbb" },
+const metricIcons = {
+  beneficiaries: Users,
+  assistance: ClipboardCheck,
+  provided: HandHeart,
+  officers: ShieldCheck,
+  pending: Clock,
+  programs: Layers3,
 };
 
 export type DashboardMetric = {
   label: string;
   value: number;
   hint: string;
-  icon: keyof typeof metricDesign;
+  icon: keyof typeof metricIcons;
   href: string;
 };
 
@@ -31,12 +31,12 @@ const series = [
 ] as const;
 
 function MetricCard({ metric, index }: { metric: DashboardMetric; index: number }) {
-  const { Icon, base, accent } = metricDesign[metric.icon];
+  const Icon = metricIcons[metric.icon];
 
   return (
     <div
       className={styles.metricEntrance}
-      style={{ "--base": base, "--accent": accent, "--delay": `${index * 55}ms` } as CSSProperties}
+      style={{ "--delay": `${index * 55}ms` } as CSSProperties}
     >
       <Link href={metric.href} className={styles.metric}>
         <span className={styles.metricIcon}><Icon className="size-5" aria-hidden="true" /></span>
