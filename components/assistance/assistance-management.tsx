@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Prisma } from "@prisma/client";
 import {
   BadgeCheck,
@@ -155,20 +155,17 @@ export function AssistanceManagement({
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [selectedRecord, setSelectedRecord] = useState<AssistanceRecord | null>(null);
-  const detailCloseButton = useRef<HTMLButtonElement>(null);
+  const detailDialog = useRef<HTMLDialogElement>(null);
   const [proofRecord, setProofRecord] = useState<AssistanceRecord | null>(null);
   const detailsOpen = selectedRecord !== null;
 
   useEffect(() => {
     if (!detailsOpen) return;
     const previousFocus = document.activeElement;
-    detailCloseButton.current?.focus();
-    function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") setSelectedRecord(null);
-    }
-    window.addEventListener("keydown", closeOnEscape);
+    const dialog = detailDialog.current;
+    dialog?.showModal();
     return () => {
-      window.removeEventListener("keydown", closeOnEscape);
+      dialog?.close();
       if (previousFocus instanceof HTMLElement) previousFocus.focus();
     };
   }, [detailsOpen]);
@@ -820,80 +817,122 @@ export function AssistanceManagement({
       )}
 
       {selectedRecord && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#071329]/65 p-4 backdrop-blur-[2px]">
-          <section role="dialog" aria-modal="true" aria-labelledby="assistance-detail-title" className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
-            <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-white/10 bg-linear-to-r from-[#0C2948] to-[#146458] px-5 py-4 text-white">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#F5CF75]">{selectedRecord.referenceNumber}</p>
-                <h2 id="assistance-detail-title" className="mt-1 text-xl font-bold">Assistance record details</h2>
+        <dialog
+          ref={detailDialog}
+          aria-labelledby="assistance-detail-title"
+          onCancel={(event) => {
+            event.preventDefault();
+            setSelectedRecord(null);
+          }}
+          className="m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-3xl overflow-hidden rounded-[24px] border border-[#C7D9EA] bg-white p-0 text-[#102A4C] shadow-2xl backdrop:bg-[#06152C]/70 backdrop:backdrop-blur-[2px] sm:max-h-[90dvh]"
+        >
+          <div className="grid max-h-[inherit] grid-rows-[auto_minmax(0,1fr)_auto]">
+            <header className="flex items-start justify-between gap-3 bg-linear-to-br from-[#08264A] to-[#155A91] px-4 py-4 text-white sm:px-6 sm:py-5">
+              <div className="min-w-0">
+                <h2 id="assistance-detail-title" className="text-xl font-bold tracking-tight sm:text-2xl">Assistance record details</h2>
+                <p className="mt-1 wrap-anywhere text-xs font-medium text-[#D6EAFE]">Reference {selectedRecord.referenceNumber}</p>
               </div>
-              <button ref={detailCloseButton} type="button" onClick={() => setSelectedRecord(null)} aria-label="Close record details" className="rounded-full p-2 text-white hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white"><X className="h-5 w-5" aria-hidden="true" /></button>
+              <button type="button" onClick={() => setSelectedRecord(null)} aria-label="Close record details" className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/25 bg-white/10 text-white hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><X className="size-5" aria-hidden="true" /></button>
             </header>
-            <div className="space-y-5 p-5">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Detail label="Beneficiary" value={fullName(selectedRecord.beneficiary)} />
-                <Detail label="Beneficiary ID" value={selectedRecord.beneficiary.beneficiaryNumber} />
-                <Detail label="Category" value={selectedRecord.beneficiary.category.name} />
+
+            <div key={selectedRecord.id} className="space-y-4 overflow-y-auto overscroll-contain bg-[#F5F8FC] p-4 sm:p-6">
+              <section aria-label="Case summary" className="rounded-xl border border-[#CFDFEF] bg-white p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="wrap-anywhere text-base font-bold text-[#102A4C] sm:text-lg">{fullName(selectedRecord.beneficiary)}</p>
+                    <p className="mt-1 wrap-anywhere text-sm text-[#435E7C]">{selectedRecord.beneficiary.beneficiaryNumber} · {selectedRecord.beneficiary.category.name}</p>
+                  </div>
+                  <span className={`rounded-full px-3 py-1 text-xs font-bold ${outcomeClass(selectedRecord.outcome)}`}>{caseStatusLabel(selectedRecord)}</span>
+                </div>
+                {selectedRecord.workflowStep !== null && selectedRecord.workflowStep < 4 && (
+                  <p className="mt-3 rounded-lg bg-[#FFF4DD] px-3 py-2 text-sm font-medium text-[#74420C]"><strong>Next step</strong> · {ASSISTANCE_CASE_STEPS[selectedRecord.workflowStep]}</p>
+                )}
+              </section>
+
+              <DetailSection title="Visit and request">
                 <Detail label="Assistance type" value={assistanceTypeLabel(selectedRecord)} />
                 <Detail label="Date of visit" value={formatDate(selectedRecord.visitDate)} />
-                <Detail label="Status" value={caseStatusLabel(selectedRecord)} />
-                {selectedRecord.workflowStep !== null && selectedRecord.workflowStep < 4 && <Detail label="Next step" value={ASSISTANCE_CASE_STEPS[selectedRecord.workflowStep]} />}
-                <Detail label="Date provided" value={formatDate(selectedRecord.providedAt)} />
                 <Detail label="Recording officer" value={selectedRecord.providedBy.name} />
-                <Detail label="Purpose or reason" value={selectedRecord.purpose} />
-                <Detail label="Requested assistance" value={selectedRecord.requestedDescription} />
-                {selectedRecord.outcome === "PROVIDED" && <Detail label="Service delivered" value={selectedRecord.providedDescription ?? "—"} />}
-                {selectedRecord.financialAmount !== null && <Detail label="Financial amount" value={formatPeso(Number(selectedRecord.financialAmount))} />}
-                {selectedRecord.financialType && <Detail label="Financial assistance type" value={selectedRecord.financialType} />}
-                {selectedRecord.transactionDetails && <Detail label="Transaction reference or details" value={selectedRecord.transactionDetails} />}
-                {(selectedRecord.medicineQuantity ?? selectedRecord.medicineCount) !== null && <Detail label="Medicine quantity" value={String(selectedRecord.medicineQuantity ?? selectedRecord.medicineCount)} />}
-                {selectedRecord.itemQuantity !== null && <Detail label="Items or goods quantity" value={String(selectedRecord.itemQuantity)} />}
-                {(selectedRecord.doctorName || selectedRecord.providerName) && <Detail label="Doctor / pharmacist" value={selectedRecord.doctorName || selectedRecord.providerName || ""} />}
-                {selectedRecord.notProvidedReason && <Detail label="Reason not provided" value={selectedRecord.notProvidedReason} />}
-                {selectedRecord.referralDetails && <Detail label="Referral details" value={selectedRecord.referralDetails} />}
-                {selectedRecord.followUpReason && <Detail label="Follow-up reason" value={selectedRecord.followUpReason} />}
-                {selectedRecord.followUpNotes && <Detail label="Follow-up details" value={selectedRecord.followUpNotes} />}
-                {selectedRecord.internalRemarks && <Detail label="Internal remarks" value={selectedRecord.internalRemarks} />}
-              </div>
+                <Detail label="Purpose of visit" value={selectedRecord.purpose} />
+                <Detail label="Assistance requested" value={selectedRecord.requestedDescription} wide />
+              </DetailSection>
+
+              {(selectedRecord.outcome === "PROVIDED" || selectedRecord.financialAmount !== null || selectedRecord.financialType || selectedRecord.transactionDetails ||
+                (selectedRecord.medicineQuantity ?? selectedRecord.medicineCount) !== null || selectedRecord.itemQuantity !== null || selectedRecord.doctorName || selectedRecord.providerName ||
+                selectedRecord.notProvidedReason || selectedRecord.referralDetails || selectedRecord.followUpReason || selectedRecord.followUpNotes) && (
+                <DetailSection title={selectedRecord.outcome === "PROVIDED" ? "Release details" : "Outcome details"}>
+                  {selectedRecord.providedAt && <Detail label="Date released" value={formatDate(selectedRecord.providedAt)} />}
+                  {selectedRecord.financialAmount !== null && <Detail label={selectedRecord.outcome === "PROVIDED" ? "Amount released" : "Recorded amount"} value={formatPeso(Number(selectedRecord.financialAmount))} />}
+                  {selectedRecord.financialType && <Detail label="Assistance or release method" value={selectedRecord.financialType} />}
+                  {selectedRecord.transactionDetails && <Detail label="Transaction reference or details" value={selectedRecord.transactionDetails} />}
+                  {(selectedRecord.medicineQuantity ?? selectedRecord.medicineCount) !== null && <Detail label="Medicine quantity" value={String(selectedRecord.medicineQuantity ?? selectedRecord.medicineCount)} />}
+                  {selectedRecord.itemQuantity !== null && <Detail label="Items or goods quantity" value={String(selectedRecord.itemQuantity)} />}
+                  {(selectedRecord.doctorName || selectedRecord.providerName) && <Detail label="Doctor / pharmacist" value={selectedRecord.doctorName || selectedRecord.providerName || ""} />}
+                  {selectedRecord.providedDescription && <Detail label="Assistance delivered" value={selectedRecord.providedDescription} wide />}
+                  {selectedRecord.notProvidedReason && <Detail label="Reason assistance was not provided" value={selectedRecord.notProvidedReason} wide />}
+                  {selectedRecord.referralDetails && <Detail label="Referral details" value={selectedRecord.referralDetails} wide />}
+                  {selectedRecord.followUpReason && <Detail label="Follow-up reason" value={selectedRecord.followUpReason} wide />}
+                  {selectedRecord.followUpNotes && <Detail label="Follow-up details" value={selectedRecord.followUpNotes} wide />}
+                  {selectedRecord.outcome === "PROVIDED" && !selectedRecord.providedDescription && <Detail label="Assistance delivered" value="Delivery details were not recorded." wide />}
+                </DetailSection>
+              )}
+
+              {selectedRecord.internalRemarks && (
+                <DetailSection title="Staff notes">
+                  <Detail label="Internal remarks" value={selectedRecord.internalRemarks} wide />
+                </DetailSection>
+              )}
+
               {selectedRecord.caseDocuments && selectedRecord.caseDocuments.length > 0 && (
-                <section className="rounded-xl border border-[#D7E6EF] bg-[#F5FAFC] p-4">
-                  <h3 className="mb-2 text-sm font-bold text-[#0B1A3E]">Saved documents</h3>
-                  <ul className="space-y-2">
+                <section className="overflow-hidden rounded-xl border border-[#D8E5F1] bg-white">
+                  <h3 className="border-b border-[#E2EBF4] bg-[#F0F6FC] px-4 py-2.5 text-sm font-bold text-[#123762]">Saved documents</h3>
+                  <ul className="divide-y divide-[#E2EBF4]">
                     {selectedRecord.caseDocuments.map((document) => {
                       const label = [...assistanceDocuments(selectedRecord.type), validIdRequirement].find((requirement) => requirement.key === document.documentKey)?.label;
                       return (
-                        <li key={document.id} className="wrap-anywhere text-xs text-[#405B80]">
-                          {label && <span className="mr-2 font-semibold">{label}</span>}
-                          <Link href={`/api/assistance/${encodeURIComponent(selectedRecord.id)}/documents/${encodeURIComponent(document.id)}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#0B5383] underline underline-offset-2">{document.originalName}<span className="sr-only"> (opens in a new tab or downloads)</span></Link>
+                        <li key={document.id}>
+                          <Link href={`/api/assistance/${encodeURIComponent(selectedRecord.id)}/documents/${encodeURIComponent(document.id)}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 px-4 py-3 hover:bg-[#F0F6FC] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0B4599]">
+                            <FileText className="size-4 shrink-0 text-[#0B4599]" aria-hidden="true" />
+                            <span className="min-w-0 flex-1">
+                              <span className="block wrap-anywhere text-sm font-semibold text-[#102A4C]">{label ?? document.originalName}</span>
+                              {label && <span className="block wrap-anywhere text-xs text-[#435E7C]">{document.originalName}</span>}
+                            </span>
+                            <span className="shrink-0 text-xs font-bold text-[#0B4599]">Open<span className="sr-only"> (opens in a new tab or downloads)</span></span>
+                          </Link>
                         </li>
                       );
                     })}
                   </ul>
                 </section>
               )}
-              <div className="border-t border-[#E8EDF4] pt-4">
-                <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-[#0B1A3E]"><History className="h-4 w-4" /> Beneficiary assistance history</h3>
-                <div className="space-y-2">
+
+              <details className="rounded-xl border border-[#D8E5F1] bg-white">
+                <summary className="cursor-pointer px-4 py-3 text-sm font-bold text-[#123762]">Beneficiary assistance history</summary>
+                <ul className="divide-y divide-[#E2EBF4] border-t border-[#E2EBF4]">
                   {records.filter((record) => record.beneficiaryId === selectedRecord.beneficiaryId).map((record) => (
-                    <button key={record.id} type="button" onClick={() => setSelectedRecord(record)} className="flex w-full flex-col gap-1 rounded-lg border border-[#E8EDF4] px-3 py-2 text-left hover:bg-[#F8FAFD] sm:flex-row sm:items-center sm:justify-between">
-                      <span className="text-xs font-semibold text-[#173B70]">{record.referenceNumber} · {assistanceTypeLabel(record)}</span>
-                      <span className="text-xs text-[#7184A0]">{formatDate(record.visitDate)} · {ASSISTANCE_OUTCOME_LABELS[record.outcome]}</span>
-                    </button>
+                    <li key={record.id}>
+                      <button type="button" disabled={record.id === selectedRecord.id} onClick={() => setSelectedRecord(record)} className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3 text-left hover:bg-[#F0F6FC] disabled:bg-[#EFF5FA]">
+                        <span className="min-w-0 wrap-anywhere text-xs font-semibold text-[#123762]">{record.referenceNumber} · {assistanceTypeLabel(record)}</span>
+                        <span className="text-xs text-[#435E7C]">{record.id === selectedRecord.id ? "Current record" : `${formatDate(record.visitDate)} · ${caseStatusLabel(record)}`}</span>
+                      </button>
+                    </li>
                   ))}
-                </div>
-              </div>
+                </ul>
+              </details>
             </div>
-            <footer className="flex flex-wrap justify-end gap-2 border-t border-[#E4EAF3] bg-[#FAFBFD] px-5 py-4">
+
+            <footer className="flex flex-wrap justify-end gap-2 border-t border-[#D8E5F1] bg-white px-4 py-3 sm:px-6">
+              <button type="button" onClick={() => setSelectedRecord(null)} className="mr-auto inline-flex min-h-10 items-center rounded-lg border border-[#D8E5F1] px-3 text-sm font-semibold text-[#123762] hover:bg-[#F0F6FC]">Close</button>
+              {(selectedRecord.workflowStep === null || selectedRecord.workflowStep === 4) && <button type="button" onClick={() => printRecord(selectedRecord)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#D8E5F1] px-3 text-sm font-semibold text-[#123762] hover:bg-[#F0F6FC]"><Printer className="size-4" aria-hidden="true" />Print proof</button>}
+              {selectedRecord.workflowStep === null && <button type="button" onClick={() => openEditForm(selectedRecord)} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#0B4599] px-3 text-sm font-bold text-white hover:bg-[#073783]"><Pencil className="size-4" aria-hidden="true" />Edit record</button>}
               {!isAdmin && selectedRecord.workflowStep !== null && (
-                <Link href={`/officer/assistance/${encodeURIComponent(selectedRecord.id)}`} className="inline-flex min-h-10 items-center rounded-lg bg-[#115A51] px-4 text-sm font-bold text-white hover:bg-[#0C4842]">
+                <Link href={`/officer/assistance/${encodeURIComponent(selectedRecord.id)}`} className="inline-flex min-h-10 items-center rounded-lg bg-[#0B4599] px-3 text-sm font-bold text-white hover:bg-[#073783]">
                   {selectedRecord.workflowStep === 4 ? "View receipt" : "Continue case"}
                 </Link>
               )}
-              {(selectedRecord.workflowStep === null || selectedRecord.workflowStep === 4) && <button type="button" onClick={() => printRecord(selectedRecord)} className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#DCE3EE] px-4 text-sm font-semibold text-[#405B80] hover:bg-white"><Printer className="h-4 w-4" />Print proof</button>}
-              {selectedRecord.workflowStep === null && <button type="button" onClick={() => openEditForm(selectedRecord)} className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#0B1A3E] px-4 text-sm font-semibold text-white hover:bg-[#172B4D]"><Pencil className="h-4 w-4" />Edit record</button>}
             </footer>
-          </section>
-        </div>
+          </div>
+        </dialog>
       )}
 
       {proofRecord && <AssistanceProof record={proofRecord} />}
@@ -901,11 +940,20 @@ export function AssistanceManagement({
   );
 }
 
-function Detail({ label, value }: { label: string; value: string }) {
+function DetailSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="min-w-0">
-      <p className="text-[10px] font-bold uppercase tracking-wide text-[#8293AA]">{label}</p>
-      <p className="mt-1 whitespace-pre-wrap break-words text-sm text-[#172B4D]">{value}</p>
+    <section className="overflow-hidden rounded-xl border border-[#D8E5F1] bg-white">
+      <h3 className="border-b border-[#E2EBF4] bg-[#F0F6FC] px-4 py-2.5 text-sm font-bold text-[#123762]">{title}</h3>
+      <dl className="grid gap-4 p-4 sm:grid-cols-2">{children}</dl>
+    </section>
+  );
+}
+
+function Detail({ label, value, wide = false }: { label: string; value: string; wide?: boolean }) {
+  return (
+    <div className={`min-w-0 ${wide ? "sm:col-span-2" : ""}`}>
+      <dt className="text-xs font-semibold text-[#435E7C]">{label}</dt>
+      <dd className="mt-1 whitespace-pre-wrap wrap-anywhere text-sm leading-relaxed text-[#102A4C]">{value}</dd>
     </div>
   );
 }
