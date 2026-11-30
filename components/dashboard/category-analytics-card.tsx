@@ -80,8 +80,8 @@ export function CategoryAnalyticsCard({ category, basePath, manageHref }: {
         </div>
         <div className="mt-auto flex flex-wrap gap-2 border-t border-[#DCE7F5] pt-3">
           {manageHref && (
-            <Link href={manageHref} aria-label={`Open dashboard for ${category.name}`} className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#B8C9DF] px-3 text-sm font-semibold text-[#0B4599] hover:bg-[#EEF6FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#073783]">
-              Open dashboard
+            <Link href={manageHref} aria-label={`View category details for ${category.name}`} className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#B8C9DF] px-3 text-sm font-semibold text-[#0B4599] hover:bg-[#EEF6FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#073783]">
+              View category
               <ArrowUpRight className="size-4" aria-hidden="true" />
             </Link>
           )}
