@@ -312,6 +312,27 @@ button {
     visibility: hidden !important;
   }
 
+  .membership-certificate,
+  .membership-certificate * {
+    visibility: visible !important;
+  }
+
+  body:has(.membership-certificate) *:not(:has(.membership-certificate), .membership-certificate, .membership-certificate *) {
+    display: none !important;
+  }
+
+  body:has(.membership-certificate) :is(.app-shell, .app-content, .app-main) {
+    display: block;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  .membership-certificate {
+    margin: 0;
+    box-shadow: none;
+  }
+
   .assistance-print-document,
   .assistance-print-document * {
     visibility: visible !important;
