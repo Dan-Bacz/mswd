@@ -424,10 +424,10 @@ export function ReportBuilder({
               <ClipboardList className="h-5 w-5" />
               {assistanceType === "ALL" ? "All Types of Assistance" : ASSISTANCE_TYPE_LABELS[assistanceType as keyof typeof ASSISTANCE_TYPE_LABELS]}
             </button>}
-            {(!officerMode || reportMode === "assistance") && <button type="button" onClick={() => window.print()} className="print:hidden inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#E3F2FF] px-4 text-sm font-bold text-[#0B4599] shadow-md hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+            <button type="button" onClick={() => window.print()} className="print:hidden inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#E3F2FF] px-4 text-sm font-bold text-[#0B4599] shadow-md hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
               {officerMode ? <Printer className="size-4" aria-hidden="true" /> : <FileDown className="size-4" aria-hidden="true" />}
-              {officerMode ? "Print assistance records" : "Print / Save PDF"}
-            </button>}
+              {officerMode ? reportMode === "programs" ? "Print beneficiary list" : "Print assistance records" : "Print / Save PDF"}
+            </button>
           </div>
         </div>
         <Dialog open={typeModalOpen} onOpenChange={setTypeModalOpen}>
@@ -629,9 +629,16 @@ export function ReportBuilder({
               <h2 id="membership-report-heading" className="text-xl font-bold text-slate-900">Beneficiary membership report</h2>
               <p className="text-sm text-slate-600">{reportBeneficiaries.length.toLocaleString()} beneficiaries in the selected category and date range</p>
             </div>
-            <button type="button" onClick={exportBeneficiaries} className="print:hidden rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-              Export beneficiary CSV
-            </button>
+            <div className="flex flex-wrap gap-2 print:hidden">
+              <button type="button" onClick={exportBeneficiaries} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                Export beneficiary CSV
+              </button>
+              {officerMode && (
+                <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-lg bg-[#0B4599] px-3 py-2 text-sm font-bold text-white hover:bg-[#073783] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B4599]">
+                  <Printer className="size-4" aria-hidden="true" />Print beneficiary list
+                </button>
+              )}
+            </div>
           </div>
           <ReportDisclosure enabled={officerMode} title={`Registration totals by ${periodLabels[period].toLowerCase()}`}>
           <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
@@ -735,21 +742,45 @@ export function ReportBuilder({
         </section>}
       </div>
       {officerMode && (
-        <article className="officer-assistance-report-print hidden">
+        <article className="officer-report-print hidden">
           <MunicipalDocumentHeader />
           <header className="mt-4 border-b border-slate-300 pb-3 text-center">
-            <h1 className="text-lg font-bold uppercase tracking-wide">Assistance Records Report</h1>
+            <h1 className="text-lg font-bold uppercase tracking-wide">{reportMode === "programs" ? "Beneficiary Registrations Report" : "Assistance Records Report"}</h1>
             <p className="mt-1 text-sm">{displayDate(dateRange.startDate)} to {displayDate(dateRange.endDate)}</p>
-            <p className="text-xs">{categoryFilter === "ALL" ? "All assigned categories" : categoryFilter} · {selectedTypeLabel}</p>
+            <p className="text-xs">{categoryFilter === "ALL" ? "All assigned categories" : categoryFilter}{reportMode === "assistance" && ` · ${selectedTypeLabel}`}</p>
           </header>
           <div className="my-3 flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs">
-            <span><strong>Records</strong> {filteredAssistance.length.toLocaleString()}</span>
-            <span><strong>Amount released</strong> {formatPeso(selectedAssistanceTotal)}</span>
+            <span><strong>Records</strong> {(reportMode === "programs" ? reportBeneficiaries.length : filteredAssistance.length).toLocaleString()}</span>
+            {reportMode === "assistance" && <span><strong>Amount released</strong> {formatPeso(selectedAssistanceTotal)}</span>}
             {officerName && <span><strong>Prepared by</strong> {officerName}</span>}
             <span><strong>Generated</strong> {generatedAt}</span>
             {search.trim() && <span><strong>Search</strong> {search.trim()}</span>}
           </div>
-          <table className="w-full table-fixed border-collapse text-left">
+          {reportMode === "programs" ? (
+            <table className="w-full table-fixed border-collapse text-left">
+              <thead>
+                <tr>
+                  <th scope="col" className="w-[32%]">Beneficiary / ID</th>
+                  <th scope="col" className="w-[22%]">Category</th>
+                  <th scope="col" className="w-[17%]">Registration date</th>
+                  <th scope="col" className="w-[17%]">Barangay</th>
+                  <th scope="col" className="w-[12%]">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {reportBeneficiaries.map((row) => (
+                  <tr key={row.beneficiaryNumber}>
+                    <td><strong>{row.fullName}</strong><br />{row.beneficiaryNumber}</td>
+                    <td>{row.categoryName}</td>
+                    <td>{displayDate(row.registrationDate)}</td>
+                    <td>{row.barangay || "—"}</td>
+                    <td>{row.status}</td>
+                  </tr>
+                ))}
+                {!reportBeneficiaries.length && <EmptyRow columns={5} />}
+              </tbody>
+            </table>
+          ) : <table className="w-full table-fixed border-collapse text-left">
             <thead>
               <tr><th className="w-[21%]">Visit / Reference</th><th className="w-[27%]">Beneficiary / Category</th><th className="w-[28%]">Assistance / Details</th><th className="w-[13%]">Outcome</th><th className="w-[11%]">Released amount</th></tr>
             </thead>
@@ -765,7 +796,7 @@ export function ReportBuilder({
               ))}
               {!filteredAssistance.length && <EmptyRow columns={5} />}
             </tbody>
-          </table>
+          </table>}
         </article>
       )}
     </div>

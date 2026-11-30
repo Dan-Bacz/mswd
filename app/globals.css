@@ -340,18 +340,18 @@ button {
     break-inside: avoid;
   }
 
-  .officer-assistance-report-print,
-  .officer-assistance-report-print * {
+  .officer-report-print,
+  .officer-report-print * {
     visibility: visible !important;
   }
 
-  body:has(.officer-assistance-report-print) *:not(:has(.officer-assistance-report-print), .officer-assistance-report-print, .officer-assistance-report-print *) {
+  body:has(.officer-report-print) *:not(:has(.officer-report-print), .officer-report-print, .officer-report-print *) {
     display: none !important;
   }
 
-  html:has(.officer-assistance-report-print),
-  body:has(.officer-assistance-report-print),
-  body:has(.officer-assistance-report-print) :is(.app-shell, .app-content, .app-main) {
+  html:has(.officer-report-print),
+  body:has(.officer-report-print),
+  body:has(.officer-report-print) :is(.app-shell, .app-content, .app-main) {
     display: block;
     height: auto;
     min-height: 0;
@@ -359,20 +359,20 @@ button {
     padding: 0;
   }
 
-  .officer-assistance-report-print {
+  .officer-report-print {
     display: block !important;
     margin: 0;
   }
 
-  .officer-assistance-report-print thead {
+  .officer-report-print thead {
     display: table-header-group;
   }
 
-  .officer-assistance-report-print tr {
+  .officer-report-print tr {
     break-inside: avoid;
   }
 
-  .officer-assistance-report-print :is(th, td) {
+  .officer-report-print :is(th, td) {
     border: 1px solid #aebfd0;
     padding: 5px;
     font-size: 9pt;
