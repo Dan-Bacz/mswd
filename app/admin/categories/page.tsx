@@ -29,10 +29,9 @@ export default async function CategoriesPage({
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Programs &amp; Services</h1>
         <CreateCategoryDialog />
       </header>
-      <section aria-labelledby="category-analytics">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 id="category-analytics" className="text-lg font-bold text-[#0B1A3E]">Category analytics</h2>
-          {categories.length > 0 && (
+      <section aria-label="Categories">
+        {categories.length > 0 && (
+          <div className="mb-4 flex justify-end">
             <details key={currentSort.id} className="group relative w-full sm:w-auto">
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl bg-linear-to-br from-[#0A3265] to-[#1763AB] px-4 py-2 text-sm font-semibold text-white shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B4599] [&::-webkit-details-marker]:hidden">
                 <SlidersHorizontal className="size-4 shrink-0" aria-hidden="true" />
@@ -53,8 +52,8 @@ export default async function CategoriesPage({
                 ))}
               </nav>
             </details>
-          )}
-        </div>
+          </div>
+        )}
         {categories.length ? (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {categories.map((category) => (
