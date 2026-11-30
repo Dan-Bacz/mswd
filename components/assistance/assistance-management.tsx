@@ -340,17 +340,17 @@ export function AssistanceManagement({
 
       <section aria-label="Assistance summary" className={`grid gap-3 ${isAdmin ? "sm:grid-cols-2 xl:grid-cols-5" : "grid-cols-2 xl:grid-cols-4"}`}>
         {[
-          { label: isAdmin ? "Total Assistance Records" : "Total records", value: records.length, icon: ClipboardList, tint: "bg-[#EEF4FF] text-[#0645AD]", gradient: "from-[#0B3562] to-[#176DAD]", edge: "border-[#08284D]" },
+          { label: isAdmin ? "Total Assistance Records" : "Total records", value: records.length, icon: ClipboardList, tint: "bg-[#EEF4FF] text-[#0645AD]" },
           isAdmin
-            ? { label: "Assistance Recorded Today", value: recordsToday, icon: CalendarDays, tint: "bg-amber-50 text-amber-700", gradient: "", edge: "" }
-            : { label: "Pending cases", value: pendingCount, icon: History, tint: "bg-orange-50 text-orange-700", gradient: "from-[#723313] to-[#A14C1F]", edge: "border-[#58280E]" },
-          { label: "Assistance provided", value: providedCount, icon: BadgeCheck, tint: "bg-emerald-50 text-emerald-700", gradient: "from-[#0A453D] to-[#207B6D]", edge: "border-[#08372F]" },
-          { label: isAdmin ? "Total Beneficiaries Assisted" : "People assisted", value: beneficiariesAssisted, icon: Users, tint: "bg-violet-50 text-violet-700", gradient: "from-[#382458] to-[#704698]", edge: "border-[#30204D]" },
-          ...(isAdmin ? [{ label: "For Follow-up", value: followUpCount, icon: History, tint: "bg-orange-50 text-orange-700", gradient: "", edge: "" }] : []),
-        ].map(({ label, value, icon: Icon, tint, gradient, edge }) => (
+            ? { label: "Assistance Recorded Today", value: recordsToday, icon: CalendarDays, tint: "bg-amber-50 text-amber-700" }
+            : { label: "Pending cases", value: pendingCount, icon: History, tint: "bg-orange-50 text-orange-700" },
+          { label: "Assistance provided", value: providedCount, icon: BadgeCheck, tint: "bg-emerald-50 text-emerald-700" },
+          { label: isAdmin ? "Total Beneficiaries Assisted" : "People assisted", value: beneficiariesAssisted, icon: Users, tint: "bg-violet-50 text-violet-700" },
+          ...(isAdmin ? [{ label: "For Follow-up", value: followUpCount, icon: History, tint: "bg-orange-50 text-orange-700" }] : []),
+        ].map(({ label, value, icon: Icon, tint }) => (
           <article key={label} className={isAdmin
             ? "rounded-2xl border border-[#E1E8F1] bg-white p-5 shadow-[0_2px_10px_rgba(11,26,62,0.04)]"
-            : `${styles.metricCard} relative isolate min-w-0 overflow-hidden rounded-2xl border-b-4 bg-linear-to-br px-3.5 py-3 text-white sm:px-4 ${gradient} ${edge}`}>
+            : `${styles.metricCard} relative isolate min-w-0 overflow-hidden rounded-2xl border-b-4 border-[#08284D] bg-linear-to-br from-[#0B3562] to-[#176DAD] px-3.5 py-3 text-white sm:px-4`}>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className={`text-xs font-semibold ${isAdmin ? "text-[#6480A9]" : "text-white/90"}`}>{label}</p>
