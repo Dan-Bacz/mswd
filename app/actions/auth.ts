@@ -1072,90 +1072,58 @@ export async function permanentlyDeleteOfficerAction(
   return { ok: true, message: "Officer account permanently deleted and email sent." };
 }
 
-export async function setCategoryOfficersAction(formData: FormData) {
+export async function setCategoryOfficersAction(
+  _previousState: { ok: boolean; message: string },
+  formData: FormData,
+) {
   const admin = await requireAdmin();
-
   const categoryId = String(formData.get("categoryId") ?? "");
-  const officerIds = Array.from(
-    new Set(
-      formData
-        .getAll("officerIds")
-        .flatMap((item) => String(item).split(","))
-        .map((item) => item.trim())
-        .filter(Boolean),
-    ),
-  );
-
-  if (!categoryId) {
-    throw new Error("Category is required.");
-  }
+  const officerIds = [...new Set(formData.getAll("officerIds").map(String).filter(Boolean))];
+  const additions = new Set(officerIds);
+  const removals = [...new Set(formData.getAll("removeOfficerIds").map(String).filter((id) => id && !additions.has(id)))];
 
   const [category, officers] = await Promise.all([
-    db.category.findUnique({ where: { id: categoryId } }),
-    officerIds.length > 0
-      ? db.user.findMany({
-          where: { id: { in: officerIds } },
-          include: { role: true },
-        })
-      : Promise.resolve([]),
+    db.category.findUnique({ where: { id: categoryId }, select: { name: true } }),
+    db.user.findMany({
+      where: { id: { in: officerIds }, role: { name: "OFFICER" }, status: { not: "PENDING_APPROVAL" } },
+      select: { id: true, name: true, email: true },
+    }),
   ]);
 
-  if (!category) {
-    throw new Error("Category was not found.");
-  }
-
-  if (officers.some((officer) => officer.role.name !== "OFFICER")) {
-    throw new Error("Only officers can be assigned to a category.");
-  }
-  if (officers.some((officer) => officer.status === "PENDING_APPROVAL")) {
-    throw new Error("Approve officers before assigning categories.");
-  }
-
+  if (!category || isPwdCategory(category.name)) return { ok: false, message: "This category is no longer available." };
   if (officers.length !== officerIds.length) {
-    throw new Error("One or more selected officers were not found.");
+    return { ok: false, message: "An officer is no longer eligible for assignment. Refresh the page and try again." };
   }
 
-  const existing = await db.userCategory.findMany({
-    where: { categoryId },
-    select: { userId: true },
+  const addedIds = await db.$transaction(async (transaction) => {
+    if (removals.length) {
+      await transaction.userCategory.deleteMany({
+        where: { categoryId, userId: { in: removals }, user: { role: { name: "OFFICER" } } },
+      });
+    }
+    if (!officerIds.length) return new Set<string>();
+
+    const added = await transaction.userCategory.createManyAndReturn({
+      data: officerIds.map((userId) => ({ userId, categoryId })),
+      select: { userId: true },
+      skipDuplicates: true,
+    });
+    if (added.length) {
+      await transaction.assignment.createMany({
+        data: added.map(({ userId }) => ({ officerId: userId, categoryId, assignedById: admin.id })),
+      });
+    }
+    return new Set(added.map(({ userId }) => userId));
+  }).catch((error) => {
+    console.error("Could not save category officer assignments:", error);
+    return null;
   });
-  const existingIds = new Set(existing.map((item) => item.userId));
-  const nextIds = new Set(officerIds);
 
-  const toAdd = officerIds.filter((id) => !existingIds.has(id));
-  const toRemove = existing.filter((item) => !nextIds.has(item.userId));
-
-  await db.$transaction([
-    ...(toRemove.length > 0
-      ? [
-          db.userCategory.deleteMany({
-            where: { categoryId, userId: { in: toRemove.map((item) => item.userId) } },
-          }),
-        ]
-      : []),
-    ...(toAdd.length > 0
-      ? [
-          db.userCategory.createMany({
-            data: toAdd.map((userId) => ({ userId, categoryId })),
-          }),
-        ]
-      : []),
-    ...(toAdd.length > 0
-      ? [
-          db.assignment.createMany({
-            data: toAdd.map((officerId) => ({
-              officerId,
-              categoryId,
-              assignedById: admin.id,
-            })),
-          }),
-        ]
-      : []),
-  ]);
+  if (!addedIds) return { ok: false, message: "Could not save the assignments. Try again." };
 
   await Promise.all(
     officers
-      .filter((officer) => toAdd.includes(officer.id))
+      .filter((officer) => addedIds.has(officer.id))
       .map(async (officer) => {
         try {
           await sendOfficerCategoryAssignmentEmail({ name: officer.name, email: officer.email, categories: [category.name] });
@@ -1169,4 +1137,5 @@ export async function setCategoryOfficersAction(formData: FormData) {
   revalidatePath(`/admin/categories/${categoryId}`);
   revalidatePath("/admin/officers");
   revalidatePath("/officer/dashboard");
+  return { ok: true, message: "Officer assignments saved." };
 }
