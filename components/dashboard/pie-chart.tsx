@@ -9,9 +9,11 @@ export function PieChart({
   title,
   totalLabel,
   categories,
+  emptyMessage = "No categories assigned.",
 }: {
   title: string;
   totalLabel: string;
+  emptyMessage?: string;
   categories: { id: string; name: string; count: number }[];
 }) {
   const total = categories.reduce((sum, category) => sum + category.count, 0);
@@ -67,7 +69,7 @@ export function PieChart({
           ))}
         </ul>
       ) : (
-        <p className="px-6 pb-6 text-sm text-[#4D6482]">No categories assigned.</p>
+        <p className="px-6 pb-6 text-sm text-[#4D6482]">{emptyMessage}</p>
       )}
     </figure>
   );

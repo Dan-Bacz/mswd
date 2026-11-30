@@ -4,7 +4,9 @@ import { ArrowUpRight, ChartBar } from "lucide-react";
 import { categoryColors } from "./pie-chart";
 import styles from "./assistance-chart.module.css";
 
-export function AssistanceChart({ categories }: {
+export function AssistanceChart({ categories, href = "/officer/assistance", emptyMessage = "No categories assigned." }: {
+  href?: string;
+  emptyMessage?: string;
   categories: { id: string; name: string; count: number }[];
 }) {
   const ranked = categories
@@ -39,7 +41,7 @@ export function AssistanceChart({ categories }: {
             {ranked.map(({ id, name, count, color }, index) => (
               <li key={id}>
                 <Link
-                  href={`/officer/assistance?categoryId=${encodeURIComponent(id)}`}
+                  href={`${href}?categoryId=${encodeURIComponent(id)}`}
                   className="group -mx-2 block rounded-xl px-2 py-2.5 hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#9AF0D8]"
                 >
                   <div className="mb-2 flex items-baseline justify-between gap-3">
@@ -71,7 +73,7 @@ export function AssistanceChart({ categories }: {
           )}
         </figure>
       ) : (
-        <p className="mt-6 text-sm text-[#B7D1E8]">No categories assigned.</p>
+        <p className="mt-6 text-sm text-[#B7D1E8]">{emptyMessage}</p>
       )}
     </section>
   );
