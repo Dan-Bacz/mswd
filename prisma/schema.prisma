@@ -259,6 +259,7 @@ model BeneficiaryAssistance {
   itemQuantity         Int?
   doctorName           String?
   workflowStep         Int?
+  requiredDocumentKeys String[]          @default([])
   providedById         String
   createdAt            DateTime          @default(now())
   updatedAt            DateTime          @updatedAt

@@ -167,7 +167,8 @@ export async function completeAssistanceStep(
 ): Promise<CaseActionState> {
   const user = await requireRole("OFFICER");
   if (step !== 1 && step !== 2) return { message: "Choose the current document step." };
-  if (text(data, "reviewed") !== "yes") return { message: "Confirm that you reviewed the submitted documents." };
+  const saveForLater = step === 1 && text(data, "intent") === "save";
+  if (!saveForLater && text(data, "reviewed") !== "yes") return { message: "Confirm that you reviewed the submitted documents." };
 
   const result = await db.$transaction(async (transaction) => {
     const scope = { ...caseScope(user, id), workflowStep: step };
@@ -176,11 +177,19 @@ export async function completeAssistanceStep(
 
     const record = await transaction.beneficiaryAssistance.findUniqueOrThrow({
       where: { id },
-      select: { type: true, caseDocuments: { select: { documentKey: true } } },
+      select: { type: true, beneficiary: { select: { categoryId: true } }, caseDocuments: { select: { documentKey: true } } },
     });
     const requirements = step === 1 ? assistanceDocuments(record.type) : [validIdRequirement];
+    const requested = new Set(data.getAll("requiredDocument"));
+    const requiredDocumentKeys = requirements.filter((item) => !item.required && requested.has(item.key)).map((item) => item.key);
+    if (step === 1) {
+      await transaction.beneficiaryAssistance.update({ where: { id }, data: { requiredDocumentKeys } });
+      if (saveForLater) {
+        return { ok: true, message: "Checklist saved.", categoryId: record.beneficiary.categoryId };
+      }
+    }
     const uploaded = new Set(record.caseDocuments.map((document) => document.documentKey));
-    const missing = requirements.filter((item) => item.required && !uploaded.has(item.key));
+    const missing = requirements.filter((item) => (item.required || requiredDocumentKeys.includes(item.key)) && !uploaded.has(item.key));
     if (missing.length) return { message: `Upload these required documents before continuing: ${missing.map((item) => item.label).join(", ")}.` };
 
     await transaction.beneficiaryAssistance.update({ where: { id }, data: { workflowStep: step + 1 } });
@@ -190,6 +199,9 @@ export async function completeAssistanceStep(
     return { ok: true, message: "Step completed." };
   });
   refreshCase(id);
+  if (saveForLater && result.categoryId) {
+    redirect(`/officer/assistance?categoryId=${encodeURIComponent(result.categoryId)}&view=pending`);
+  }
   return result;
 }
 

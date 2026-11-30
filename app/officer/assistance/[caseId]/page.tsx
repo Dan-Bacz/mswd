@@ -31,6 +31,7 @@ export default async function OfficerAssistanceCasePage({ params }: { params: Pr
     description={entry.requestedDescription}
     beneficiaryName={[beneficiary.firstName, beneficiary.middleName, beneficiary.lastName, beneficiary.suffix].filter(Boolean).join(" ")}
     documents={caseDocuments}
+    requiredDocumentKeys={entry.requiredDocumentKeys}
     backHref={backHref}
     today={new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Manila" }).format(new Date())}
     visitDate={entry.visitDate.toISOString().slice(0, 10)}

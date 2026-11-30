@@ -152,14 +152,16 @@ function DocumentLink({ caseId, document }: { caseId: string; document: CaseDocu
   return <Link href={`/api/assistance/${encodeURIComponent(caseId)}/documents/${encodeURIComponent(document.id)}`} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full wrap-anywhere text-sm font-semibold text-[#0B5383] underline underline-offset-2">{document.originalName}<span className="sr-only"> (opens in a new tab or downloads)</span></Link>;
 }
 
-function DocumentStep({ id, step, type, documents, backHref }: {
+function DocumentStep({ id, step, type, documents, requiredDocumentKeys, backHref }: {
   id: string;
   step: 1 | 2;
   type: AssistanceType;
   documents: CaseDocument[];
+  requiredDocumentKeys: string[];
   backHref: string;
 }) {
   const [state, action, pending] = useActionState(completeAssistanceStep.bind(null, id, step), initialState);
+  const [required, setRequired] = useState(requiredDocumentKeys);
   const options = step === 1 ? assistanceDocuments(type) : [validIdRequirement];
   const saved = new Map(documents.map((entry) => [entry.documentKey, entry]));
   return (
@@ -167,16 +169,32 @@ function DocumentStep({ id, step, type, documents, backHref }: {
       <h2 className="text-lg font-bold text-[#102A4C]">{ASSISTANCE_CASE_STEPS[step]}</h2>
       <p className="text-sm text-[#45627B]">Save each file as it becomes available. Accepted files are PDF, JPEG, PNG, or WebP, up to 3 MB each.</p>
       {step === 1 && <p className="text-xs text-[#45627B]">Review any additional requirements for this case before marking the step done. <a className="font-semibold underline" href="https://aics.dswd.gov.ph/wp-content/uploads/2023/08/AICS-Citizens-Charter-Onsite.pdf" target="_blank" rel="noopener noreferrer">DSWD AICS document guide</a></p>}
-      {options.map((requirement) => <DocumentUpload key={requirement.key} caseId={id} requirement={requirement} document={saved.get(requirement.key)} />)}
-      <form action={action} className="space-y-3 border-t border-[#D7E6EF] pt-4">
+      {step === 1 && <p className="text-xs font-medium text-[#294761]">Mark any additional documents required for this case. The case stays pending until those files are saved.</p>}
+      {options.map((requirement) => (
+        <div key={requirement.key} className="space-y-2">
+          <DocumentUpload caseId={id} requirement={{ ...requirement, required: requirement.required || required.includes(requirement.key) }} document={saved.get(requirement.key)} />
+          {step === 1 && !requirement.required && (
+            <label className="flex items-center gap-2 px-2 text-xs font-semibold text-[#294761]">
+              <input form="assistance-document-review" type="checkbox" name="requiredDocument" value={requirement.key} checked={required.includes(requirement.key)} onChange={(event) => {
+                const checked = event.currentTarget.checked;
+                setRequired((current) => checked ? [...current, requirement.key] : current.filter((key) => key !== requirement.key));
+              }} className="accent-teal-700" />
+              Require {requirement.label.toLowerCase()} for this case
+            </label>
+          )}
+        </div>
+      ))}
+      <form id="assistance-document-review" action={action} className="space-y-3 border-t border-[#D7E6EF] pt-4">
         <StatusMessage state={state} />
         <label className="flex items-start gap-2 text-sm font-medium text-[#294761]">
           <input type="checkbox" name="reviewed" value="yes" required className="mt-1 accent-teal-700" />
           {step === 1 ? "I reviewed the documents and all requirements applicable to this case are complete." : "I reviewed the valid ID and confirmed whose ID it is."}
         </label>
         <div className="flex flex-wrap gap-2">
-          <button type="submit" className={primary} disabled={pending}>{pending ? "Saving…" : "Mark step done"}</button>
-          <Link href={backHref} className={secondary}>Continue later</Link>
+          <button type="submit" name="intent" value="complete" className={primary} disabled={pending}>{pending ? "Saving…" : "Mark step done"}</button>
+          {step === 1
+            ? <button type="submit" name="intent" value="save" formNoValidate className={secondary} disabled={pending}>Save checklist and continue later</button>
+            : <Link href={backHref} className={secondary}>Continue later</Link>}
         </div>
       </form>
     </section>
@@ -226,7 +244,7 @@ function ReleaseStep({ id, type, today, visitDate, backHref }: { id: string; typ
   );
 }
 
-export function AssistanceCaseProgress({ caseId, step, type, reference, beneficiaryName, purpose, description, documents, backHref, today, visitDate, receipt }: {
+export function AssistanceCaseProgress({ caseId, step, type, reference, beneficiaryName, purpose, description, documents, requiredDocumentKeys, backHref, today, visitDate, receipt }: {
   caseId: string;
   step: number;
   type: AssistanceType;
@@ -235,6 +253,7 @@ export function AssistanceCaseProgress({ caseId, step, type, reference, benefici
   purpose: string;
   description: string;
   documents: CaseDocument[];
+  requiredDocumentKeys: string[];
   backHref: string;
   today: string;
   visitDate: string;
@@ -252,7 +271,7 @@ export function AssistanceCaseProgress({ caseId, step, type, reference, benefici
           return <li key={document.id}>{label} · <DocumentLink caseId={caseId} document={document} /></li>;
         })}</ul>}
       </details>
-      {(step === 1 || step === 2) && <DocumentStep key={step} id={caseId} step={step} type={type} documents={documents} backHref={backHref} />}
+      {(step === 1 || step === 2) && <DocumentStep key={step} id={caseId} step={step} type={type} documents={documents} requiredDocumentKeys={requiredDocumentKeys} backHref={backHref} />}
       {step === 3 && <ReleaseStep id={caseId} type={type} today={today} visitDate={visitDate} backHref={backHref} />}
       {step === 4 && (
         <section className="space-y-4">

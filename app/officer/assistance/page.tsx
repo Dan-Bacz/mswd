@@ -9,10 +9,10 @@ export const dynamic = "force-dynamic";
 export default async function OfficerAssistancePage({
   searchParams,
 }: {
-  searchParams: Promise<{ categoryId?: string | string[] }>;
+  searchParams: Promise<{ categoryId?: string | string[]; view?: string | string[] }>;
 }) {
   const user = await requireRole("OFFICER");
-  const { categoryId } = await searchParams;
+  const { categoryId, view } = await searchParams;
   if (categoryId !== undefined && (typeof categoryId !== "string" || !user.categoryIds.includes(categoryId))) notFound();
 
   const scope = { categoryId: categoryId ?? { in: user.categoryIds } };
@@ -47,11 +47,12 @@ export default async function OfficerAssistancePage({
         </Link>
       )}
       <AssistanceManagement
-        key={categoryId}
+        key={`${categoryId ?? ""}:${view === "pending" ? "pending" : "all"}`}
         beneficiaries={beneficiaries}
         records={records.map((record) => ({ ...record, financialAmount: record.financialAmount?.toString() ?? null }))}
         officers={[]}
         isAdmin={false}
+        initialPendingFilter={view === "pending"}
         categoryOptions={category ? undefined : categories}
         subtitle={category ? `Assistance records for ${category.name}` : "Record and manage in-person assistance requested by beneficiaries in your assigned categories."}
         newRecordHref={categoryId ? `/officer/assistance/new?categoryId=${encodeURIComponent(categoryId)}` : undefined}

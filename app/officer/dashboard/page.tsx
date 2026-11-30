@@ -3,6 +3,7 @@ import { Activity, ArrowUpRight, Bell, FolderTree, HeartHandshake, Users } from 
 import { requireRole } from "@/lib/auth/permissions";
 import { db } from "@/lib/db";
 import { AssistanceChart } from "./assistance-chart";
+import { DashboardClock } from "./dashboard-clock";
 import { PieChart } from "./pie-chart";
 
 export const dynamic = "force-dynamic";
@@ -101,6 +102,7 @@ export default async function OfficerDashboardPage() {
             <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl">Officer dashboard</h1>
             <p className="mt-2 text-sm text-[#CFEBF5]">Welcome back, {user.name}.</p>
           </div>
+          <DashboardClock initialTime={new Date().toISOString()} />
           <Link
             href="/officer/select-category"
             className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#D7F8EA] px-4 text-sm font-bold text-[#103B3A] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"

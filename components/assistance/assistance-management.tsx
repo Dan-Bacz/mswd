@@ -22,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { saveAssistanceAction, type AssistanceActionState } from "@/app/actions/assistance";
+import { ASSISTANCE_CASE_STEPS } from "@/lib/assistance-workflow";
 import {
   ASSISTANCE_OUTCOME_LABELS,
   ASSISTANCE_OUTCOME_VALUES,
@@ -117,6 +118,7 @@ export function AssistanceManagement({
   initialCategoryId,
   newRecordHref,
   categoryOptions,
+  initialPendingFilter = false,
 }: {
   beneficiaries: BeneficiaryOption[];
   records: AssistanceRecord[];
@@ -126,6 +128,7 @@ export function AssistanceManagement({
   initialCategoryId?: string;
   newRecordHref?: string;
   categoryOptions?: { id: string; name: string }[];
+  initialPendingFilter?: boolean;
 }) {
   const [state, formAction, pending] = useActionState(saveAssistanceAction, initialState);
   const [formOpen, setFormOpen] = useState(false);
@@ -137,7 +140,7 @@ export function AssistanceManagement({
   const [outcome, setOutcome] = useState<Outcome>("PROVIDED");
   const [tableSearch, setTableSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
-  const [outcomeFilter, setOutcomeFilter] = useState("");
+  const [outcomeFilter, setOutcomeFilter] = useState(initialPendingFilter ? "PENDING_CASE" : "");
   const [categoryFilter, setCategoryFilter] = useState(initialCategoryId ?? "");
   const [officerFilter, setOfficerFilter] = useState("");
   const [dateFrom, setDateFrom] = useState("");
@@ -156,7 +159,9 @@ export function AssistanceManagement({
       return (
         (!search || searchable.includes(search)) &&
         (!typeFilter || record.type === typeFilter) &&
-        (!outcomeFilter || record.outcome === outcomeFilter) &&
+        (!outcomeFilter || (outcomeFilter === "PENDING_CASE"
+          ? record.workflowStep !== null && record.workflowStep < 4
+          : record.outcome === outcomeFilter)) &&
         (!categoryFilter || record.beneficiary.categoryId === categoryFilter) &&
         (!officerFilter || record.providedById === officerFilter) &&
         (!dateFrom || visitDay >= dateFrom) &&
@@ -381,7 +386,8 @@ export function AssistanceManagement({
           </select>
           <select aria-label="Filter by outcome" value={outcomeFilter} onChange={(event) => setOutcomeFilter(event.currentTarget.value)} className={inputClass}>
             <option value="">All outcomes</option>
-            {ASSISTANCE_OUTCOME_VALUES.map((value) => <option key={value} value={value}>{!isAdmin && value === "FOLLOW_UP" ? "Pending / for follow-up" : ASSISTANCE_OUTCOME_LABELS[value]}</option>)}
+            {!isAdmin && <option value="PENDING_CASE">Pending cases</option>}
+            {ASSISTANCE_OUTCOME_VALUES.map((value) => <option key={value} value={value}>{ASSISTANCE_OUTCOME_LABELS[value]}</option>)}
           </select>
           {isAdmin && (
             <select aria-label="Filter by recording officer" value={officerFilter} onChange={(event) => setOfficerFilter(event.currentTarget.value)} className={inputClass}>
@@ -445,6 +451,9 @@ export function AssistanceManagement({
                       <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-semibold ${outcomeClass(record.outcome)}`}>
                         {record.workflowStep === null ? ASSISTANCE_OUTCOME_LABELS[record.outcome] : record.workflowStep === 4 ? "Completed" : "Pending"}
                       </span>
+                      {record.workflowStep !== null && record.workflowStep < 4 && (
+                        <p className="mt-1 text-xs text-[#405B80]">{ASSISTANCE_CASE_STEPS[record.workflowStep]}</p>
+                      )}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-sm font-semibold text-[#173B70]">{record.financialAmount !== null ? formatPeso(Number(record.financialAmount)) : "—"}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-sm text-[#405B80]">{formatDate(record.providedAt)}</td>
