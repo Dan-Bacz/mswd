@@ -69,3 +69,23 @@ export async function getCategoryAnalytics(categories: Category[]) {
 }
 
 export type CategoryAnalytics = Awaited<ReturnType<typeof getCategoryAnalytics>>[number];
+
+export const categorySortOptions = [
+  { id: "name", label: "Name A–Z" },
+  { id: "name-desc", label: "Name Z–A" },
+  { id: "beneficiaries", label: "Most beneficiaries" },
+  { id: "assistance", label: "Most assistance records" },
+] as const;
+
+export function sortCategoryAnalytics(categories: CategoryAnalytics[], sort: (typeof categorySortOptions)[number]["id"]) {
+  switch (sort) {
+    case "name-desc":
+      return [...categories].reverse();
+    case "beneficiaries":
+      return [...categories].sort((first, second) => second._count.beneficiaries - first._count.beneficiaries);
+    case "assistance":
+      return [...categories].sort((first, second) => second.assistanceTotal - first.assistanceTotal);
+    default:
+      return categories;
+  }
+}

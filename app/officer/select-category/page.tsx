@@ -1,19 +1,12 @@
 import Link from "next/link";
 import { Check, ChevronDown, FolderTree, SlidersHorizontal } from "lucide-react";
 import { CategoryAnalyticsCard } from "@/components/dashboard/category-analytics-card";
-import { categoryAnalyticsSelect, getCategoryAnalytics } from "@/lib/category-analytics";
+import { categoryAnalyticsSelect, categorySortOptions, getCategoryAnalytics, sortCategoryAnalytics } from "@/lib/category-analytics";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth/permissions";
 import { officerCategoryColor } from "@/lib/officer-category-colors";
 
 export const dynamic = "force-dynamic";
-
-const sortOptions = [
-  { id: "name", label: "Name A–Z" },
-  { id: "name-desc", label: "Name Z–A" },
-  { id: "beneficiaries", label: "Most beneficiaries" },
-  { id: "assistance", label: "Most assistance records" },
-] as const;
 
 export default async function OfficerSelectCategoryPage({
   searchParams,
@@ -22,7 +15,7 @@ export default async function OfficerSelectCategoryPage({
 }) {
   const user = await requireRole("OFFICER");
   const params = await searchParams;
-  const currentSort = sortOptions.find((option) => option.id === params.sort) ?? sortOptions[0];
+  const currentSort = categorySortOptions.find((option) => option.id === params.sort) ?? categorySortOptions[0];
   const categories = await db.category.findMany({
     where: { id: { in: user.categoryIds } },
     orderBy: { name: "asc" },
@@ -31,14 +24,7 @@ export default async function OfficerSelectCategoryPage({
   const categoryCards = await getCategoryAnalytics(categories);
 
   const selectedCategory = categoryCards.find((category) => category.id === params.categoryId);
-  const visibleCategories = selectedCategory ? [selectedCategory] : [...categoryCards];
-  if (currentSort.id === "name-desc") visibleCategories.reverse();
-  if (currentSort.id === "beneficiaries") {
-    visibleCategories.sort((first, second) => second._count.beneficiaries - first._count.beneficiaries);
-  }
-  if (currentSort.id === "assistance") {
-    visibleCategories.sort((first, second) => second.assistanceTotal - first.assistanceTotal);
-  }
+  const visibleCategories = selectedCategory ? [selectedCategory] : sortCategoryAnalytics(categoryCards, currentSort.id);
 
   function categoryPageHref(sortId: string, categoryId?: string) {
     const query = new URLSearchParams();
@@ -66,7 +52,7 @@ export default async function OfficerSelectCategoryPage({
               </summary>
               <nav aria-label="Sort and filter categories" className="absolute right-0 z-20 mt-2 max-h-96 w-full overflow-y-auto rounded-xl border border-[#DCE7F5] bg-white p-2 shadow-xl sm:w-72">
                 <p className="px-2 py-1 text-xs font-semibold text-[#405B80]">Sort by</p>
-                {sortOptions.map((option) => (
+                {categorySortOptions.map((option) => (
                   <Link key={option.id} href={categoryPageHref(option.id, selectedCategory?.id)} aria-current={option.id === currentSort.id ? "page" : undefined} className="flex items-center justify-between gap-2 rounded-lg px-2 py-2 text-sm text-[#071C3A] hover:bg-[#EEF6FF] aria-[current=page]:bg-[#EDF5FE] aria-[current=page]:font-semibold">
                     {option.label}
                     {option.id === currentSort.id && <Check className="size-4 shrink-0 text-[#0B4599]" aria-hidden="true" />}
