@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useActionState } from "react";
-import { Save, UserCircle2 } from "lucide-react";
+import { Camera, ContactRound, MapPin, Save, UserCircle2 } from "lucide-react";
 import { updateOfficerProfileAction } from "@/app/actions/auth";
 import { MAHAYAG_BARANGAYS, MAHAYAG_MUNICIPALITY } from "@/lib/locations";
 
@@ -29,33 +29,56 @@ export function OfficerProfileForm({
 }) {
   const [state, formAction, pending] = useActionState(updateOfficerProfileAction, initialState);
   return (
-    <form action={formAction} encType="multipart/form-data" className="space-y-6">
-      <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
-        <div className="space-y-3">
-          <div className="relative mx-auto flex aspect-square w-44 items-center justify-center overflow-hidden rounded-3xl border border-slate-200 bg-slate-50">
-            {hasPhoto ? <Image src="/api/profile/photo" alt="Officer profile photo" fill unoptimized className="object-cover" /> : <UserCircle2 className="h-20 w-20 text-slate-300" />}
+    <form action={formAction} className="space-y-4">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,240px)_minmax(0,1fr)]">
+        <section aria-labelledby="profile-photo-heading" className="rounded-2xl border border-[#D7E6F4] bg-white p-4 shadow-sm sm:p-5">
+          <h2 id="profile-photo-heading" className="flex items-center gap-2 text-sm font-bold text-[#102A4C]"><Camera className="size-4 text-[#0B4599]" aria-hidden="true" />Profile photo</h2>
+          <div className="relative mx-auto mt-4 grid aspect-square w-36 place-items-center overflow-hidden rounded-2xl border border-[#C6DBEF] bg-linear-to-br from-[#EDF6FF] to-[#DDEBFA]">
+            {hasPhoto ? <Image src="/api/profile/photo" alt="Officer profile photo" fill unoptimized className="object-cover" /> : <UserCircle2 className="size-16 text-[#7194BC]" aria-hidden="true" />}
           </div>
-          <label className="block text-xs font-semibold text-slate-600">
-            Profile photo
-            <input name="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp" className={`${inputClass} mt-2 h-auto py-2 text-xs`} />
+          <label className="mt-4 block text-xs font-semibold text-[#405B80]">
+            {hasPhoto ? "Replace photo" : "Upload photo"}
+            <input name="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="profile-photo-hint" className={`${inputClass} mt-2 h-auto py-2 text-xs file:mr-2 file:rounded-md file:border-0 file:bg-[#E3EFFD] file:px-2 file:py-1 file:font-semibold file:text-[#0B4599]`} />
           </label>
-          <p className="text-xs text-slate-500">JPEG, PNG, or WebP up to 2 MB.</p>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="text-sm font-medium text-slate-700">First name<input name="firstName" required defaultValue={profile.firstName ?? ""} className={`${inputClass} mt-1.5`} /></label>
-          <label className="text-sm font-medium text-slate-700">Middle name<input name="middleName" defaultValue={profile.middleName ?? ""} className={`${inputClass} mt-1.5`} /></label>
-          <label className="text-sm font-medium text-slate-700">Last name<input name="lastName" required defaultValue={profile.lastName ?? ""} className={`${inputClass} mt-1.5`} /></label>
-          <label className="text-sm font-medium text-slate-700">Email<input value={profile.email} readOnly className={`${inputClass} mt-1.5 bg-slate-50`} /></label>
-          <label className="text-sm font-medium text-slate-700">Employee ID<input value={profile.employeeId ?? ""} readOnly className={`${inputClass} mt-1.5 bg-slate-50`} /></label>
-          <label className="text-sm font-medium text-slate-700">Contact number<input name="contactNumber" defaultValue={profile.contactNumber ?? ""} className={`${inputClass} mt-1.5`} /></label>
-          <label className="text-sm font-medium text-slate-700">Province<input name="province" defaultValue={profile.province ?? ""} className={`${inputClass} mt-1.5`} /></label>
-          <label className="text-sm font-medium text-slate-700 sm:col-span-2">Address<input name="address" defaultValue={profile.address ?? ""} className={`${inputClass} mt-1.5`} /></label>
-          <label className="text-sm font-medium text-slate-700">Barangay<select name="barangay" defaultValue={profile.barangay ?? ""} className={`${inputClass} mt-1.5`}><option value="">Select barangay</option>{MAHAYAG_BARANGAYS.map((barangay) => <option key={barangay} value={barangay}>{barangay}</option>)}</select></label>
-          <label className="text-sm font-medium text-slate-700">Municipality<input name="municipality" defaultValue={profile.municipality ?? MAHAYAG_MUNICIPALITY} className={`${inputClass} mt-1.5`} /></label>
+          <p id="profile-photo-hint" className="mt-2 text-xs text-[#435E7C]">JPEG, PNG, or WebP up to 2 MB.</p>
+        </section>
+
+        <div className="space-y-4">
+          <fieldset className="min-w-0 rounded-2xl border border-[#D7E6F4] bg-white p-4 shadow-sm sm:p-5">
+            <legend className="sr-only">Personal information</legend>
+            <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-[#102A4C]"><ContactRound className="size-5 text-[#0B4599]" aria-hidden="true" />Personal information</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="text-sm font-medium text-[#365575]">First name<input name="firstName" required autoComplete="given-name" defaultValue={profile.firstName ?? ""} className={`${inputClass} mt-1.5`} /></label>
+              <label className="text-sm font-medium text-[#365575]">Middle name<input name="middleName" autoComplete="additional-name" defaultValue={profile.middleName ?? ""} className={`${inputClass} mt-1.5`} /></label>
+              <label className="text-sm font-medium text-[#365575]">Last name<input name="lastName" required autoComplete="family-name" defaultValue={profile.lastName ?? ""} className={`${inputClass} mt-1.5`} /></label>
+              <label className="text-sm font-medium text-[#365575]">Contact number<input name="contactNumber" type="tel" autoComplete="tel" defaultValue={profile.contactNumber ?? ""} className={`${inputClass} mt-1.5`} /></label>
+            </div>
+          </fieldset>
+
+          <fieldset className="min-w-0 rounded-2xl border border-[#D7E6F4] bg-white p-4 shadow-sm sm:p-5">
+            <legend className="sr-only">Address</legend>
+            <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-[#102A4C]"><MapPin className="size-5 text-[#0B4599]" aria-hidden="true" />Address</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="text-sm font-medium text-[#365575] sm:col-span-2">Street address<input name="address" defaultValue={profile.address ?? ""} className={`${inputClass} mt-1.5`} /></label>
+              <label className="text-sm font-medium text-[#365575]">Barangay<select name="barangay" defaultValue={profile.barangay ?? ""} className={`${inputClass} mt-1.5`}><option value="">Select barangay</option>{MAHAYAG_BARANGAYS.map((barangay) => <option key={barangay} value={barangay}>{barangay}</option>)}</select></label>
+              <label className="text-sm font-medium text-[#365575]">Municipality<input name="municipality" defaultValue={profile.municipality ?? MAHAYAG_MUNICIPALITY} className={`${inputClass} mt-1.5`} /></label>
+              <label className="text-sm font-medium text-[#365575]">Province<input name="province" defaultValue={profile.province ?? ""} className={`${inputClass} mt-1.5`} /></label>
+            </div>
+          </fieldset>
+
+          <section aria-labelledby="profile-account-heading" className="rounded-2xl border border-[#D7E6F4] bg-[#F1F7FE] p-4 sm:p-5">
+            <h2 id="profile-account-heading" className="mb-3 text-sm font-bold text-[#102A4C]">Account details</h2>
+            <dl className="grid gap-3 text-sm sm:grid-cols-2">
+              <div className="min-w-0"><dt className="text-xs font-semibold text-[#435E7C]">Email</dt><dd className="mt-1 wrap-anywhere text-[#102A4C]">{profile.email}</dd></div>
+              <div><dt className="text-xs font-semibold text-[#435E7C]">Employee ID</dt><dd className="mt-1 wrap-anywhere text-[#102A4C]">{profile.employeeId || "Not assigned"}</dd></div>
+            </dl>
+          </section>
         </div>
       </div>
-      {state.message && <p role={state.ok ? "status" : "alert"} className={state.ok ? "text-sm text-emerald-700" : "text-sm text-rose-700"}>{state.message}</p>}
-      <button type="submit" disabled={pending} className="inline-flex items-center gap-2 rounded-xl bg-sky-700 px-5 py-3 text-sm font-semibold text-white hover:bg-sky-800 disabled:opacity-60"><Save className="h-4 w-4" />{pending ? "Saving..." : "Save profile"}</button>
+      <div className="flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-[#D7E6F4] bg-white px-4 py-3 shadow-sm sm:px-5">
+        {state.message && <p role={state.ok ? "status" : "alert"} className={`mr-auto text-sm font-medium ${state.ok ? "text-emerald-800" : "text-rose-800"}`}>{state.message}</p>}
+        <button type="submit" disabled={pending} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#0B4599] px-4 text-sm font-bold text-white hover:bg-[#073783] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B4599] disabled:opacity-60"><Save className="size-4" aria-hidden="true" />{pending ? "Saving…" : "Save profile"}</button>
+      </div>
     </form>
   );
 }
