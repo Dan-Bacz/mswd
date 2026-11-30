@@ -328,9 +328,16 @@ button {
     padding: 0;
   }
 
+  html:has(.membership-certificate),
+  body:has(.membership-certificate) {
+    height: auto;
+    min-height: 0;
+  }
+
   .membership-certificate {
     margin: 0;
     box-shadow: none;
+    break-inside: avoid;
   }
 
   .assistance-print-document,

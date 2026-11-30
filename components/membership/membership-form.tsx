@@ -67,7 +67,7 @@ export function MembershipForm({
   const selected = beneficiaries.find((beneficiary) => beneficiary.id === activeSelectedId);
   const selectedColor = officerCategoryColor(categoryOptions.findIndex((category) => category.id === categoryFilter));
   return (
-    <main className="mx-auto max-w-6xl space-y-6 pb-10 print:max-w-none print:space-y-0">
+    <main className="mx-auto max-w-6xl space-y-6 pb-10 print:max-w-none print:space-y-0 print:pb-0">
       <div className={`flex flex-wrap items-start justify-between gap-4 print:hidden ${officerMode ? "rounded-[28px] bg-linear-to-br from-[#071A35] via-[#123E67] to-[#19716D] px-6 py-7 text-white shadow-lg sm:px-8" : ""}`}>
         <div>
           {!officerMode && <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#A88724]">
@@ -208,26 +208,26 @@ function Certificate({
 }) {
   return (
     <div className="membership-certificate mx-auto max-w-[850px] border border-slate-300 bg-white p-0 text-[#111827] shadow-sm print:max-w-none print:border print:shadow-none">
-      <div className="bg-white p-6 sm:p-10">
-        <header className="pb-4 text-center">
-          <div className="relative mx-auto min-h-[96px] max-w-[720px]">
-            <div className="flex items-center justify-start gap-1 sm:absolute sm:left-0 sm:top-1 sm:gap-2">
+      <div className="bg-white p-6 sm:p-10 print:p-[8mm]">
+        <header className="pb-4 text-center print:pb-0">
+          <div className="relative mx-auto min-h-[96px] max-w-[720px] print:min-h-0">
+            <div className="flex items-center justify-start gap-1 sm:absolute sm:left-0 sm:top-1 sm:gap-2 print:static print:mb-2 print:justify-center print:gap-3">
               <Image
                 src="/images/municipal-seal.png"
                 alt="Municipality of Mahayag seal"
                 width={78}
                 height={78}
-                className="h-[62px] w-[62px] object-contain sm:h-[78px] sm:w-[78px]"
+                className="h-[62px] w-[62px] object-contain sm:h-[78px] sm:w-[78px] print:size-[14mm]"
               />
               <Image
                 src="/images/bagong pilipinas.png"
                 alt="Bagong Pilipinas logo"
                 width={78}
                 height={78}
-                className="h-[62px] w-[62px] object-contain sm:h-[78px] sm:w-[78px]"
+                className="h-[62px] w-[62px] object-contain sm:h-[78px] sm:w-[78px] print:size-[14mm]"
               />
             </div>
-            <div className="mx-auto max-w-[520px] pt-3 leading-[1.15] sm:pt-0">
+            <div className="mx-auto max-w-[520px] pt-3 leading-[1.15] sm:pt-0 print:pt-0">
               <p className="text-[11px] font-medium sm:text-sm">Republic of the Philippines</p>
               <p className="text-[11px] font-medium sm:text-sm">Region IX-Zamboanga Peninsula</p>
               <p className="text-[11px] font-medium sm:text-sm">Province of Zamboanga del Sur</p>
@@ -235,10 +235,10 @@ function Certificate({
               <p className="mt-1 text-[10px] italic text-[#0645AD] underline sm:text-xs">bagaslaoft@gmail.com</p>
             </div>
           </div>
-          <div className="mx-auto mt-4 max-w-[720px] border-t border-[#111827] pt-2">
+          <div className="mx-auto mt-4 max-w-[720px] border-t border-[#111827] pt-2 print:mt-2">
             <p className="text-xs font-black uppercase tracking-[0.08em] sm:text-base">Municipal Social Welfare and Development Office</p>
           </div>
-          <div className="mt-7">
+          <div className="mt-7 print:mt-4">
             <h2 className="text-xl font-black uppercase tracking-[0.1em] text-[#111827] sm:text-2xl">
               Certificate of Membership
             </h2>
@@ -247,10 +247,10 @@ function Certificate({
             </p>
           </div>
         </header>
-        <div className="mt-10 text-center">
-          <p className="text-sm leading-7">This is to certify that</p>
+        <div className="mt-10 text-center print:mt-5">
+          <p className="text-sm leading-7 print:leading-5">This is to certify that</p>
           <div
-            className="mt-5 pb-2 text-2xl font-bold uppercase tracking-wide"
+            className="mt-5 wrap-anywhere pb-2 text-2xl font-bold uppercase tracking-wide print:mt-2 print:pb-1 print:text-xl"
             data-membership-name
           >
             {name(beneficiaries.find((member) => member.id === selectedId))}
@@ -258,19 +258,19 @@ function Certificate({
           <p className="mt-2 text-xs uppercase tracking-wide text-slate-500">
             Name of beneficiary
           </p>
-          <p className="mx-auto mt-7 max-w-2xl text-sm leading-7">
+          <p className="mx-auto mt-7 max-w-2xl text-sm leading-7 print:mt-3 print:leading-5">
             is a registered beneficiary of the Municipal Social Welfare and
             Development Office under the following program or service category:
           </p>
           <div
-            className="mt-5 border border-slate-300 bg-white px-5 py-4 text-xl font-bold text-[#111827]"
+            className="mt-5 wrap-anywhere border border-slate-300 bg-white px-5 py-4 text-xl font-bold text-[#111827] print:mt-3 print:px-3 print:py-2 print:text-base"
             data-membership-category
           >
             {beneficiaries.find((member) => member.id === selectedId)
               ?.categoryName ?? ""}
           </div>
         </div>
-        <div className="mt-8 grid gap-4 text-sm sm:grid-cols-2">
+        <div className="mt-8 grid gap-4 text-sm sm:grid-cols-2 print:mt-4 print:grid-cols-2 print:gap-x-5 print:gap-y-2">
           <Detail
             label="Client ID"
             value={
@@ -303,12 +303,12 @@ function Certificate({
             })}
           />
         </div>
-        <p className="mt-9 text-center text-sm leading-7">
+        <p className="mt-9 text-center text-sm leading-7 print:mt-4 print:leading-5">
           This certification is issued upon the request of the beneficiary for
           whatever lawful purpose it may serve. This document is valid only when
           signed and sealed by the authorized MSWD officer.
         </p>
-        <div className="mt-16 grid gap-12 text-center sm:grid-cols-2">
+        <div className="mt-16 grid gap-12 text-center sm:grid-cols-2 print:mt-10 print:grid-cols-2 print:gap-6">
           <div className="border-t border-[#0B1C3A] pt-2 text-xs font-semibold uppercase">
             Prepared / issued by
             <br />
@@ -318,7 +318,7 @@ function Certificate({
             Municipal Social Welfare and Development Officer
           </div>
         </div>
-        <div className="mt-10 flex items-center justify-between border-t border-dashed border-slate-300 pt-4 text-[10px] text-slate-500">
+        <div className="mt-10 flex items-center justify-between border-t border-dashed border-slate-300 pt-4 text-[10px] text-slate-500 print:mt-5 print:pt-2">
           <span>Document reference: MSWD-MEMBERSHIP</span>
           <span className="flex items-center gap-1">
             <ShieldCheck className="h-3 w-3" />
@@ -336,7 +336,7 @@ function Detail({ label, value }: { label: string; value: string }) {
       <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
         {label}
       </p>
-      <p className="mt-1 font-medium">{value || "Not recorded"}</p>
+      <p className="mt-1 wrap-anywhere font-medium">{value || "Not recorded"}</p>
     </div>
   );
 }
