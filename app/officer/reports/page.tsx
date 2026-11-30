@@ -8,11 +8,14 @@ export const dynamic = "force-dynamic";
 export default async function OfficerReportsPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ startDate?: string; endDate?: string }>;
+  searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const user = await requireRole("OFFICER");
   const params = await searchParams;
-  const dateRange = getReportDateRange(params?.startDate, params?.endDate);
+  const dateRange = getReportDateRange(
+    typeof params?.startDate === "string" ? params.startDate : undefined,
+    typeof params?.endDate === "string" ? params.endDate : undefined,
+  );
   const data = await getReportData(dateRange, user.id, undefined, user.categoryIds);
   const assignedCategories = await db.category.findMany({
     where: { id: { in: user.categoryIds } },
@@ -25,6 +28,7 @@ export default async function OfficerReportsPage({
       dateRange={dateRange}
       categoryOptions={assignedCategories.map((category) => category.name)}
       officerMode
+      initialFilters={params}
       beneficiaries={data.beneficiaries}
       assistance={data.assistance}
       assistanceTypes={data.assistanceTypes}
