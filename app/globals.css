@@ -157,10 +157,47 @@ button {
 .dashboard-3d-violet { border-color: #ddd6fe; background: linear-gradient(145deg, #fcfbff 0%, #f3efff 100%); }
 .dashboard-3d-green { border-color: #bdebd8; background: linear-gradient(145deg, #fbfffd 0%, #e9faf2 100%); }
 .dashboard-3d-gold { border-color: #ead89b; background: linear-gradient(145deg, #fffdf7 0%, #fff8df 100%); }
+.dashboard-3d-rose { border-color: #fecdd3; background: linear-gradient(145deg, #fff9f9 0%, #ffecec 100%); }
 .dashboard-3d-blue .dashboard-orb { background: #b8d8ff; }
 .dashboard-3d-violet .dashboard-orb { background: #d7c9ff; }
 .dashboard-3d-green .dashboard-orb { background: #b8efd7; }
 .dashboard-3d-gold .dashboard-orb { background: #f4dfa0; }
+.dashboard-3d-rose .dashboard-orb { background: #f6b8c1; }
+
+.dashboard-orb {
+  animation: dashboard-orb-float 7s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes dashboard-orb-float {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-16px, 12px) scale(1.1); }
+}
+
+.dashboard-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.dashboard-shine::after {
+  content: "";
+  position: absolute;
+  inset: -60%;
+  background: linear-gradient(115deg, transparent 44%, rgba(255, 255, 255, 0.55) 50%, transparent 56%);
+  transform: translateX(-130%) skewX(-8deg);
+  transition: transform 0.8s ease;
+  pointer-events: none;
+}
+
+.dashboard-shine:hover::after {
+  transform: translateX(130%) skewX(-8deg);
+}
+
+.dashboard-tilt {
+  transform-style: preserve-3d;
+  transition: transform 160ms ease-out;
+  will-change: transform;
+}
 
 .dashboard-panel {
   transform: perspective(1200px) translateZ(0);
@@ -177,6 +214,8 @@ button {
   .dashboard-panel { transition: none; }
   .dashboard-3d-card:hover,
   .dashboard-panel:hover { transform: none; }
+  .dashboard-orb { animation: none; }
+  .dashboard-shine::after { display: none; }
 }
 
 .login-splash {

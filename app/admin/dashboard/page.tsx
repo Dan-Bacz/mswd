@@ -1,40 +1,38 @@
 import Image from "next/image";
 import Link from "next/link";
 import {
-  Accessibility,
   ArrowRight,
-  Baby,
-  BriefcaseBusiness,
   CalendarDays,
   ChevronRight,
+  ClipboardCheck,
   FileText,
   HandHeart,
-  HeartHandshake,
-  Landmark,
   ShieldCheck,
+  Sparkles,
+  UserPlus,
   Users,
-  UserRound,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/permissions";
 import { BeneficiaryDistributionChart } from "@/components/admin/dashboard-charts";
-import { AdminDashboardAnalytics } from "@/components/admin/admin-dashboard-analytics";
+import { AdminDashboardAnalytics, type DashboardMetric, type DashboardTrendPoint, type DashboardTypeSlice } from "@/components/admin/admin-dashboard-analytics";
+import { ASSISTANCE_TYPE_LABELS } from "@/lib/assistance";
 import { conciseDescription, isPwdCategory } from "@/lib/utils";
 
-const chartPalette = ["#0645AD", "#E31837", "#FFD21F", "#58A5E8", "#8B9CB4", "#168653"];
+const chartPalette = ["#0645AD", "#E31837", "#FFD21F", "#58A5E8", "#8B9CB4", "#168653", "#0B68C5", "#C9A93F", "#7C3AED", "#0891B2"];
 
 function categoryAppearance(name: string, index: number): { icon: LucideIcon; color: string } {
   const normalized = name.toLowerCase();
 
   if (normalized.includes("senior") || normalized.includes("citizen")) {
-    return { icon: UserRound, color: "#D9A900" };
+    return { icon: UserPlus, color: "#D9A900" };
   }
   if (normalized.includes("pwd") || normalized.includes("disab")) {
-    return { icon: Accessibility, color: "#E31837" };
+    return { icon: HandHeart, color: "#E31837" };
   }
   if (normalized.includes("child") || normalized.includes("youth") || normalized.includes("juvenile")) {
-    return { icon: Baby, color: "#0645AD" };
+    return { icon: Users, color: "#0645AD" };
   }
   if (normalized.includes("solo parent") || normalized.includes("parent")) {
     return { icon: Users, color: "#168653" };
@@ -44,7 +42,7 @@ function categoryAppearance(name: string, index: number): { icon: LucideIcon; co
   }
 
   return {
-    icon: [BriefcaseBusiness, HeartHandshake, ShieldCheck, Landmark][index % 4],
+    icon: [ClipboardCheck, ShieldCheck, FileText, HandHeart][index % 4],
     color: chartPalette[index % chartPalette.length],
   };
 }
@@ -104,27 +102,79 @@ export default async function AdminDashboardPage({
   const params = await Promise.resolve(searchParams ?? {});
   const period: DashboardPeriod = params.period === "week" || params.period === "month" ? params.period : "all";
   const dateRange = getDashboardRange(period);
+
+  const trendStart = new Date();
+  trendStart.setDate(1);
+  trendStart.setHours(0, 0, 0, 0);
+  trendStart.setMonth(trendStart.getMonth() - 5);
+
   const allCategories = await db.category.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, description: true } });
-  const excludedCategoryIds = allCategories.filter((category) => category.name.toLowerCase().includes("disab") || category.name.trim().toLowerCase() === "pwd").map((category) => category.id);
-  const [recentActivity, systemSettings, beneficiaries, assistanceRecords] = await Promise.all([
+  const excludedCategoryIds = allCategories
+    .filter((category) => isHiddenDashboardCategory(category.name))
+    .map((category) => category.id);
+  const excludedFilter = excludedCategoryIds.length ? { notIn: excludedCategoryIds } : undefined;
+
+  const [
+    recentActivity,
+    systemSettings,
+    beneficiaries,
+    assistanceRecords,
+    assistanceProvided,
+    activeOfficers,
+    pendingApprovals,
+    trendBeneficiaries,
+    trendAssistance,
+    assistanceTypeGroups,
+  ] = await Promise.all([
     db.auditLog.findMany({
       where: dateRange ? { createdAt: dateRange } : undefined,
       include: { user: { select: { name: true } } },
       orderBy: { createdAt: "desc" },
-      take: 5,
+      take: 8,
     }),
     db.systemSetting.findMany({ select: { key: true, value: true } }),
-    db.beneficiary.count({ where: { ...(dateRange ? { registrationDate: dateRange } : {}), ...(excludedCategoryIds.length ? { categoryId: { notIn: excludedCategoryIds } } : {}) } }),
-    db.beneficiaryAssistance.count({ where: { ...(dateRange ? { visitDate: dateRange } : {}), ...(excludedCategoryIds.length ? { beneficiary: { categoryId: { notIn: excludedCategoryIds } } } : {}) } }),
+    db.beneficiary.count({
+      where: { ...(dateRange ? { registrationDate: dateRange } : {}), ...(excludedCategoryIds.length ? { categoryId: { notIn: excludedCategoryIds } } : {}) },
+    }),
+    db.beneficiaryAssistance.count({
+      where: { ...(dateRange ? { visitDate: dateRange } : {}), beneficiary: { categoryId: excludedFilter ?? undefined } },
+    }),
+    db.beneficiaryAssistance.count({
+      where: { outcome: "PROVIDED", ...(dateRange ? { visitDate: dateRange } : {}), beneficiary: { categoryId: excludedFilter ?? undefined } },
+    }),
+    db.user.count({ where: { role: { name: "OFFICER" }, status: "ACTIVE" } }),
+    db.user.count({ where: { role: { name: "OFFICER" }, status: "PENDING_APPROVAL" } }),
+    db.beneficiary.findMany({
+      where: { registrationDate: { gte: trendStart }, ...(excludedCategoryIds.length ? { categoryId: { notIn: excludedCategoryIds } } : {}) },
+      select: { registrationDate: true },
+    }),
+    db.beneficiaryAssistance.findMany({
+      where: { visitDate: { gte: trendStart }, beneficiary: { categoryId: excludedFilter ?? undefined } },
+      select: { visitDate: true },
+    }),
+    db.beneficiaryAssistance.groupBy({
+      by: ["type"],
+      where: { ...(dateRange ? { visitDate: dateRange } : {}), beneficiary: { categoryId: excludedFilter ?? undefined } },
+      _count: { id: true },
+    }),
   ]);
+
   const categories = allCategories.filter((category) => !isHiddenDashboardCategory(category.name));
-  const categoryCounts = await Promise.all(
-    categories.map(async (category) => [
-      category.id,
-      await db.beneficiary.count({ where: { categoryId: category.id, ...(dateRange ? { registrationDate: dateRange } : {}) } }),
-    ] as const),
+  const categoryStats = await Promise.all(
+    categories.map(async (category, index) => ({
+      id: category.id,
+      name: category.name,
+      description: category.description,
+      color: categoryAppearance(category.name, index).color,
+      icon: categoryAppearance(category.name, index).icon,
+      beneficiaries: await db.beneficiary.count({
+        where: { categoryId: category.id, ...(dateRange ? { registrationDate: dateRange } : {}) },
+      }),
+      assistance: await db.beneficiaryAssistance.count({
+        where: { beneficiary: { categoryId: category.id }, ...(dateRange ? { visitDate: dateRange } : {}) },
+      }),
+    })),
   );
-  const categoryCountMap = new Map(categoryCounts);
 
   const municipality =
     systemSettings.find((setting) =>
@@ -142,53 +192,101 @@ export default async function AdminDashboardPage({
     year: "numeric",
     timeZone: "Asia/Manila",
   }).format(now);
-  const categoryStats = categories.map((category, index) => ({
-    name: category.name,
-    beneficiaries: categoryCountMap.get(category.id) ?? 0,
-    color: categoryAppearance(category.name, index).color,
-  }));
-  const quickActions = [
-    { label: "Register beneficiary", href: "/admin/beneficiaries", icon: Users },
-    { label: "Open reports", href: "/admin/reports", icon: FileText },
-    { label: "Manage users", href: "/admin/officers", icon: ShieldCheck },
-  ];
+
   const periodLabel = period === "week" ? "This week" : period === "month" ? "This month" : "All time";
 
+  const monthBuckets = Array.from({ length: 6 }, (_, index) => {
+    const date = new Date(trendStart);
+    date.setMonth(trendStart.getMonth() + index);
+    return {
+      key: date.toISOString().slice(0, 7),
+      label: date.toLocaleDateString("en-PH", { month: "short", timeZone: "UTC" }),
+    };
+  });
+  const trend: DashboardTrendPoint[] = monthBuckets.map(({ key, label }) => ({
+    label,
+    beneficiaries: trendBeneficiaries.filter((item) => item.registrationDate.toISOString().slice(0, 7) === key).length,
+    assistance: trendAssistance.filter((item) => item.visitDate.toISOString().slice(0, 7) === key).length,
+  }));
+
+  const assistanceTypes: DashboardTypeSlice[] = assistanceTypeGroups
+    .map((group, index) => ({
+      label: ASSISTANCE_TYPE_LABELS[group.type] ?? group.type.replaceAll("_", " "),
+      value: group._count.id,
+      color: chartPalette[index % chartPalette.length],
+    }))
+    .sort((left, right) => right.value - left.value);
+
+  const metrics: DashboardMetric[] = [
+    { label: "Total beneficiaries", value: beneficiaries, hint: `${periodLabel} registered records`, icon: "beneficiaries", tone: "blue", href: "/admin/beneficiaries" },
+    { label: "Assistance records", value: assistanceRecords, hint: `${periodLabel} service transactions`, icon: "assistance", tone: "violet", href: "/admin/assistance" },
+    { label: "Assistance provided", value: assistanceProvided, hint: "Successful outcomes recorded", icon: "provided", tone: "green", href: "/admin/assistance" },
+    { label: "Active officers", value: activeOfficers, hint: "Staff with system access", icon: "officers", tone: "gold", href: "/admin/officers" },
+    { label: "Pending approvals", value: pendingApprovals, hint: "Officer accounts awaiting review", icon: "pending", tone: "rose", href: "/admin/officers" },
+    { label: "Programs & services", value: categories.length, hint: "Active MSWD categories", icon: "programs", tone: "blue", href: "/admin/categories" },
+  ];
+
+  const categoryChartData = categoryStats.map((category) => ({
+    name: category.name,
+    beneficiaries: category.beneficiaries,
+    color: category.color,
+  }));
+
+  const quickActions = [
+    { label: "Register beneficiary", description: "Add a new beneficiary record", href: "/admin/beneficiaries", icon: Users },
+    { label: "Open reports", description: "Generate and print reports", href: "/admin/reports", icon: FileText },
+    { label: "Manage officers", description: "Accounts, roles & approvals", href: "/admin/officers", icon: ShieldCheck },
+    { label: "Programs & services", description: "Categories and assignments", href: "/admin/categories", icon: ClipboardCheck },
+  ];
+
   return (
-    <div className="mx-auto max-w-[1500px] space-y-5">
+    <div className="space-y-7">
       <h1 className="sr-only">Administrator dashboard</h1>
 
-      <section className="relative isolate overflow-hidden rounded-[26px] border border-[#D9E5F5] bg-white px-5 py-5 shadow-[0_22px_48px_-32px_rgba(7,28,58,0.5)] sm:px-7 sm:py-6">
-        <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-52 overflow-hidden sm:block" aria-hidden="true">
-          <span className="absolute -right-5 top-0 h-full w-14 -skew-x-[25deg] bg-[#0645AD]/10" />
-          <span className="absolute right-12 top-0 h-full w-8 -skew-x-[25deg] bg-[#E31837]/15" />
-          <span className="absolute right-24 top-0 h-full w-5 -skew-x-[25deg] bg-[#FFD21F]/50" />
-        </div>
-        <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+      <div className="relative overflow-hidden rounded-[28px] border border-[#1b4d88] bg-[linear-gradient(135deg,#061a38_0%,#0b4599_58%,#0b68c5_100%)] px-6 py-7 text-white shadow-[0_28px_70px_-28px_rgba(7,28,58,0.65)] sm:px-8 sm:py-9">
+        <span className="pointer-events-none absolute -right-24 -top-28 h-80 w-80 rounded-full bg-[#ffd21f]/20 blur-3xl" />
+        <span className="pointer-events-none absolute bottom-[-70px] left-1/3 h-52 w-52 rounded-full bg-cyan-300/10 blur-3xl" />
+        <div className="relative flex flex-wrap items-end justify-between gap-5">
           <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-white bg-white p-1.5 shadow-sm">
-              <Image src="/images/new mswd.png" width={400} height={400} alt="DSWD logo" className="h-full w-full object-contain" />
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/60 bg-white p-1.5 shadow-lg">
+              <Image src="/images/new mswd.png" width={400} height={400} alt="MSWD logo" className="h-full w-full object-contain" />
             </div>
             <div>
-              <p className="text-sm font-semibold capitalize text-[#0645AD]">{greeting}, {user.name.split(" ")[0]}!</p>
-              <h2 className="mt-1 text-xl font-bold text-[#12335F] sm:text-2xl">MSWD Dashboard</h2>
-              <p className="mt-1 text-xs text-[#536E92] sm:text-sm">Here&apos;s the overview of programs and services in {municipality}.</p>
+              <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-[#ffd21f]">
+                <Sparkles className="h-4 w-4" /> MSWD command center
+              </div>
+              <h2 className="mt-2 text-3xl font-black tracking-tight text-white sm:text-4xl">{greeting}, {user.name.split(" ")[0]}</h2>
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-blue-100">
+                Full oversight of {municipality} — programs, beneficiaries, assistance, and staff operations.
+              </p>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2 text-xs font-medium text-[#405B80] sm:self-end sm:pb-1">
-            <CalendarDays className="h-4 w-4 text-[#0645AD]" />
-            <time>{currentDate}</time>
+          <div className="flex flex-col items-start gap-3 sm:items-end">
+            <div className="rounded-2xl border border-white/20 bg-white/10 px-4 py-3 backdrop-blur">
+              <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-blue-100"><CalendarDays className="h-3.5 w-3.5 text-[#ffd21f]" /> Today</p>
+              <p className="mt-1 text-sm font-semibold text-white">{currentDate}</p>
+            </div>
+            <div className="flex flex-wrap gap-2 text-[11px] font-semibold">
+              <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-white backdrop-blur">{beneficiaries.toLocaleString()} beneficiaries</span>
+              <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-white backdrop-blur">{assistanceRecords.toLocaleString()} assistance</span>
+              <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-white backdrop-blur">{activeOfficers} officers</span>
+              {pendingApprovals > 0 && (
+                <Link href="/admin/officers" className="rounded-full border border-[#ffd21f]/50 bg-[#ffd21f]/20 px-3 py-1.5 text-[#ffe9a8] backdrop-blur transition hover:bg-[#ffd21f]/30">
+                  {pendingApprovals} pending approval{pendingApprovals === 1 ? "" : "s"}
+                </Link>
+              )}
+            </div>
           </div>
         </div>
-      </section>
+      </div>
 
-      <AdminDashboardAnalytics beneficiaries={beneficiaries} assistanceRecords={assistanceRecords} categories={categoryStats} periodLabel={periodLabel} />
+      <AdminDashboardAnalytics metrics={metrics} trend={trend} assistanceTypes={assistanceTypes} />
 
-      <section className="dashboard-panel rounded-2xl border border-[#D9E5F5] bg-white p-4 shadow-[0_20px_42px_-30px_rgba(7,28,58,0.45)] sm:p-5">
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <section className="dashboard-panel rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_20px_45px_-30px_rgba(9,44,92,0.45)] sm:p-6">
+        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-lg font-bold text-[#173B70]">Programs &amp; Services</h2>
-            <span className="mt-2 block h-1 w-12 rounded-full bg-[#FFD21F]" />
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0B4599]">Programs &amp; services</p>
+            <h2 className="mt-1 text-lg font-bold text-[#0B1C3A]">Category overview</h2>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <form method="get" className="flex items-center gap-2">
@@ -198,101 +296,111 @@ export default async function AdminDashboardPage({
                 <option value="week">This week</option>
                 <option value="month">This month</option>
               </select>
-              <button type="submit" className="h-9 rounded-lg bg-[#0645AD] px-3 text-xs font-semibold text-white hover:bg-[#073783]">Apply</button>
+              <button type="submit" className="h-9 rounded-lg bg-[#0645AD] px-3 text-xs font-semibold text-white transition hover:bg-[#073783]">Apply</button>
             </form>
-            <Link href="/admin/categories" className="inline-flex items-center gap-1 text-xs font-semibold text-[#0645AD] hover:underline">Manage programs <ArrowRight className="h-3.5 w-3.5" /></Link>
+            <Link href="/admin/categories" className="inline-flex items-center gap-1 text-xs font-semibold text-[#0645AD] transition hover:gap-2">Manage programs <ArrowRight className="h-3.5 w-3.5" /></Link>
           </div>
         </div>
-        {categories.length > 0 ? (
-          <div className="space-y-3">
-            {categories.map((category, index) => {
-              const appearance = categoryAppearance(category.name, index);
-              const Icon = appearance.icon;
+        {categoryStats.length > 0 ? (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {categoryStats.map((category) => {
+              const Icon = category.icon;
               return (
                 <Link
                   key={category.id}
                   href={`/admin/beneficiaries?categoryId=${encodeURIComponent(category.id)}`}
-                  className="group flex min-h-[112px] items-start gap-3 rounded-xl border border-[#D9E5F5] border-l-4 p-4 transition hover:-translate-y-0.5 hover:bg-[#F8FAFE] hover:shadow-[0_14px_28px_-20px_rgba(7,28,58,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0645AD]"
-                  aria-label={`View ${category.name} beneficiaries`}
-                  style={{ borderTopColor: appearance.color }}
+                  className="group relative flex min-h-40 flex-col overflow-hidden rounded-2xl border border-[#DCE7F5] bg-white p-5 shadow-[0_18px_45px_-28px_rgba(7,28,58,0.65)] transition duration-200 hover:-translate-y-1 hover:border-[#0B68C5] hover:shadow-[0_24px_48px_-26px_rgba(7,28,58,0.55)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#C9A93F]/35"
                 >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#F2F6FC]" style={{ color: appearance.color }}>
-                    <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold text-[#173B70]">{category.name}</span>
-                    <span className="mt-1 line-clamp-2 block text-xs leading-relaxed text-[#6480A9]">
+                  <span className="absolute right-0 top-0 h-24 w-24 rounded-full opacity-10 blur-2xl transition group-hover:opacity-20" style={{ backgroundColor: category.color }} />
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-xl" style={{ backgroundColor: `${category.color}1A`, color: category.color }}>
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    <ChevronRight className="h-5 w-5 text-[#8CA2BF] transition group-hover:translate-x-1 group-hover:text-[#A88724]" />
+                  </div>
+                  <div className="mt-4">
+                    <h3 className="text-base font-bold text-[#071C3A]">{category.name}</h3>
+                    <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-[#6480A9]">
                       {conciseDescription(category.description, "View beneficiaries enrolled in this program.")}
-                    </span>
-                    <span className="mt-2 block text-[11px] font-medium text-[#405B80]">
-                      {(categoryCountMap.get(category.id) ?? 0).toLocaleString()} beneficiaries
-                    </span>
-                  </span>
-                  <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-[#8CA2BF] transition group-hover:translate-x-0.5 group-hover:text-[#0645AD]" />
+                    </p>
+                  </div>
+                  <div className="mt-auto flex items-center gap-4 pt-4 text-xs font-semibold text-[#405B80]">
+                    <span className="inline-flex items-center gap-1.5"><Users className="h-3.5 w-3.5" style={{ color: category.color }} />{category.beneficiaries.toLocaleString()} beneficiaries</span>
+                    <span className="inline-flex items-center gap-1.5"><HandHeart className="h-3.5 w-3.5" style={{ color: category.color }} />{category.assistance.toLocaleString()} assistance</span>
+                  </div>
                 </Link>
               );
             })}
           </div>
         ) : (
-          <p className="rounded-md border border-dashed border-[#D9E5F5] p-5 text-center text-sm text-[#6480A9]">
+          <p className="rounded-xl border border-dashed border-[#B8C9DF] p-6 text-center text-sm text-[#6480A9]">
             No programs are configured yet. Add a category to get started.
           </p>
         )}
       </section>
 
-      <section className="grid gap-4">
-        <div className="dashboard-panel rounded-2xl border border-[#D9E5F5] bg-white p-4 shadow-[0_20px_42px_-30px_rgba(7,28,58,0.45)] sm:p-5">
-          <div className="mb-3">
-            <h2 className="text-base font-bold text-[#173B70]">Beneficiary Distribution</h2>
-            <p className="mt-1 text-xs text-[#6480A9]">Registered beneficiaries by program category{period === "week" ? " this week" : period === "month" ? " this month" : ""}</p>
+      <div className="grid gap-5 xl:grid-cols-5">
+        <section className="dashboard-panel rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_20px_45px_-30px_rgba(9,44,92,0.45)] sm:p-6 xl:col-span-2">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0B4599]">Distribution</p>
+          <h2 className="mt-1 text-lg font-bold text-[#0B1C3A]">Beneficiaries by program</h2>
+          <p className="mt-1 text-xs text-[#6480A9]">{periodLabel.toLowerCase()} registrations across categories</p>
+          <div className="mt-4">
+            <BeneficiaryDistributionChart categories={categoryChartData} />
           </div>
-          <BeneficiaryDistributionChart categories={categoryStats} />
-        </div>
-      </section>
+        </section>
 
-      <section className="grid min-w-0 gap-4 xl:grid-cols-2">
-        <div className="space-y-4">
-          <div className="dashboard-panel rounded-2xl border border-[#D9E5F5] bg-white p-4 shadow-[0_20px_42px_-30px_rgba(7,28,58,0.45)] sm:p-5">
-            <h2 className="text-base font-bold text-[#173B70]">Quick Actions</h2>
-            <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
-              {quickActions.map(({ label, href, icon: Icon }) => (
-                <Link
-                  key={label}
-                  href={href}
-                  className="flex items-center justify-between gap-3 rounded-md border border-[#D9E5F5] px-3 py-2.5 text-xs font-semibold text-[#405B80] transition hover:border-[#9CB6DA] hover:bg-[#F4F7FC] hover:text-[#0645AD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0645AD]"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Icon className="h-4 w-4 text-[#0645AD]" aria-hidden="true" />
-                    {label}
-                  </span>
-                  <ChevronRight className="h-4 w-4 text-[#8CA2BF]" />
-                </Link>
-              ))}
+        <section className="dashboard-panel rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_20px_45px_-30px_rgba(9,44,92,0.45)] sm:p-6 xl:col-span-3">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0B4599]">Activity feed</p>
+              <h2 className="mt-1 text-lg font-bold text-[#0B1C3A]">Recent system activity</h2>
             </div>
+            <Link href="/admin/notifications" className="text-xs font-semibold text-[#0645AD] transition hover:underline">View all</Link>
           </div>
+          {recentActivity.length > 0 ? (
+            <ul className="mt-4 space-y-3">
+              {recentActivity.map((activity) => (
+                <li key={activity.id} className="flex gap-3 rounded-xl border border-[#EEF2F8] bg-[#FAFBFD] px-4 py-3 transition hover:border-[#DCE7F5] hover:bg-white">
+                  <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#0645AD]" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold text-[#173B70]">{activity.action}</p>
+                    <p className="mt-0.5 text-[11px] text-[#6480A9]">
+                      {activity.module} · {activity.user?.name ?? "System"} · {formatDate(activity.createdAt)}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-4 rounded-xl border border-dashed border-[#D9E5F5] p-6 text-center text-xs text-[#6480A9]">
+              No recent activities have been recorded.
+            </p>
+          )}
+        </section>
+      </div>
 
-          <div className="rounded-lg border border-[#D9E5F5] bg-white p-4 shadow-[0_2px_8px_rgba(6,59,145,0.04)] sm:p-5">
-            <h2 className="text-base font-bold text-[#173B70]">Recent Activities</h2>
-            {recentActivity.length > 0 ? (
-              <ul className="mt-3 space-y-3">
-                {recentActivity.map((activity) => (
-                  <li key={activity.id} className="flex gap-2.5 border-b border-[#EEF2F8] pb-3 last:border-0 last:pb-0">
-                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#0645AD]" />
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-[#173B70]">{activity.action}</p>
-                      <p className="mt-0.5 text-[11px] text-[#6480A9]">
-                        {activity.module} · {activity.user?.name ?? "System"} · {formatDate(activity.createdAt)}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-3 rounded-md border border-dashed border-[#D9E5F5] p-4 text-xs text-[#6480A9]">
-                No recent activities have been recorded.
-              </p>
-            )}
-          </div>
+      <section aria-label="Quick actions">
+        <div className="mb-4">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0B4599]">Shortcuts</p>
+          <h2 className="mt-1 text-lg font-bold text-[#0B1C3A]">Quick actions</h2>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {quickActions.map(({ label, description, href, icon: Icon }) => (
+            <Link
+              key={label}
+              href={href}
+              className="dashboard-shine group flex items-center gap-4 rounded-2xl border border-[#DCE7F5] bg-white p-5 shadow-[0_18px_45px_-28px_rgba(7,28,58,0.6)] transition duration-200 hover:-translate-y-1 hover:border-[#0B68C5] hover:shadow-[0_24px_48px_-26px_rgba(7,28,58,0.55)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#C9A93F]/35"
+            >
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#071C3A] text-[#F2D36B] shadow-lg transition group-hover:scale-105">
+                <Icon className="h-5 w-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-bold text-[#071C3A]">{label}</span>
+                <span className="mt-0.5 block truncate text-xs text-[#6480A9]">{description}</span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-[#8CA2BF] transition group-hover:translate-x-1 group-hover:text-[#A88724]" />
+            </Link>
+          ))}
         </div>
       </section>
     </div>
