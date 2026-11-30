@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { AdminDashboardAnalytics, type DashboardMetric } from "@/components/admin/admin-dashboard-analytics";
 import { DashboardActivity } from "@/components/dashboard/dashboard-activity";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
@@ -17,7 +16,6 @@ const manilaDate = new Intl.DateTimeFormat("sv-SE", {
   day: "2-digit",
 });
 const monthLabel = new Intl.DateTimeFormat("en-PH", { month: "short", timeZone: "UTC" });
-const periods = { all: "All time", week: "This week", month: "This month" };
 const outcomeColors = {
   PROVIDED: "#2dcdb0",
   REFERRED: "#609af3",
@@ -33,47 +31,30 @@ function localMidnight(date: Date) {
   return new Date(`${calendarDay(date)}T00:00:00+08:00`);
 }
 
-export default async function AdminDashboardPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ period?: string }>;
-}) {
+export default async function AdminDashboardPage() {
   const user = await requireAdmin();
-  const { period: requestedPeriod } = await searchParams;
-  const period = requestedPeriod === "week" || requestedPeriod === "month" ? requestedPeriod : "all";
-  const periodLabel = periods[period];
   const now = new Date();
   const today = new Date(`${manilaDate.format(now)}T00:00:00Z`);
   const year = today.getUTCFullYear();
   const month = today.getUTCMonth();
   const monthStart = (offset: number) => new Date(Date.UTC(year, month + offset, 1));
-  const weekStart = new Date(today);
-  weekStart.setUTCDate(today.getUTCDate() - (today.getUTCDay() + 6) % 7);
-  const weekEnd = new Date(weekStart);
-  weekEnd.setUTCDate(weekStart.getUTCDate() + 7);
-  const start = period === "week" ? weekStart : monthStart(0);
-  const end = period === "week" ? weekEnd : monthStart(1);
-  const timestampRange = period === "all" ? undefined : { gte: localMidnight(start), lt: localMidnight(end) };
-  // Assistance visit dates are PostgreSQL DATE values represented as UTC midnight.
-  const visitRange = period === "all" ? undefined : { gte: start, lt: end };
 
   const categories = (await db.category.findMany({
     orderBy: { name: "asc" },
     select: { id: true, name: true },
   })).filter(({ name }) => !isPwdCategory(name));
   const categoryScope = { in: categories.map(({ id }) => id) };
-  const assistanceScope = { beneficiary: { categoryId: categoryScope }, visitDate: visitRange };
   const trendStart = monthStart(-5);
   const trendEnd = monthStart(1);
 
   const [beneficiaries, serviceGroups, officerGroups, auditLog, trendRegistrations, trendVisits] =
     await Promise.all([
       db.beneficiary.count({
-        where: { categoryId: categoryScope, registrationDate: timestampRange },
+        where: { categoryId: categoryScope },
       }),
       db.beneficiaryAssistance.groupBy({
         by: ["type", "outcome"],
-        where: assistanceScope,
+        where: { beneficiary: { categoryId: categoryScope } },
         _count: { _all: true },
       }),
       db.user.groupBy({
@@ -82,7 +63,6 @@ export default async function AdminDashboardPage({
         _count: { _all: true },
       }),
       db.auditLog.findMany({
-        where: { createdAt: timestampRange },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         take: 8,
         select: { id: true, action: true, module: true, createdAt: true, user: { select: { name: true } } },
@@ -137,8 +117,8 @@ export default async function AdminDashboardPage({
   }));
 
   const metrics: DashboardMetric[] = [
-    { label: "Beneficiary registrations", value: beneficiaries, hint: `${periodLabel} registered records`, icon: "beneficiaries", href: "/admin/beneficiaries" },
-    { label: "Assistance records", value: assistanceRecords, hint: `${periodLabel} service transactions`, icon: "assistance", href: "/admin/assistance" },
+    { label: "Beneficiary registrations", value: beneficiaries, hint: "All-time registrations", icon: "beneficiaries", href: "/admin/beneficiaries" },
+    { label: "Assistance records", value: assistanceRecords, hint: "All-time service transactions", icon: "assistance", href: "/admin/assistance" },
     { label: "Assistance provided", value: assistanceProvided, hint: "Successful outcomes recorded", icon: "provided", href: "/admin/assistance" },
     { label: "Active officers", value: activeOfficers, hint: "Staff with system access", icon: "officers", href: "/admin/officers" },
     { label: "Pending approvals", value: pendingApprovals, hint: "Officer accounts awaiting review", icon: "pending", href: "/admin/officers" },
@@ -149,24 +129,12 @@ export default async function AdminDashboardPage({
     <div className="space-y-6">
       <DashboardHeader title="Administrator dashboard" name={user.name} initialTime={now.toISOString()} href="/admin/categories" action="Manage categories" />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <form method="get" className="flex flex-wrap items-center gap-2">
-          <label htmlFor="dashboard-period" className="text-sm font-semibold text-[#0B1A3E]">Reporting period</label>
-          <select id="dashboard-period" name="period" defaultValue={period} className="min-h-10 rounded-xl border border-[#D3E4F1] bg-white px-3 text-sm text-[#0B1A3E]">
-            {Object.entries(periods).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-          <button type="submit" className="min-h-10 rounded-xl bg-[#123E67] px-4 text-sm font-semibold text-white hover:bg-[#0A2340]">Apply</button>
-        </form>
-        <Link href="/admin/reports" className="inline-flex min-h-10 items-center rounded-xl border border-[#D3E4F1] bg-white px-4 text-sm font-semibold text-[#123E67] hover:bg-[#F0F7FE]">Open reports</Link>
-      </div>
-
       <AdminDashboardAnalytics
-        key={period}
         metrics={metrics}
         trend={trend}
         assistanceTypes={assistanceTypes}
         assistanceOutcomes={outcomes}
-        periodLabel={`${periodLabel} ? ${assistanceRecords.toLocaleString("en-PH")} records`}
+        periodLabel={`All time ? ${assistanceRecords.toLocaleString("en-PH")} records`}
       />
 
       <DashboardActivity events={events} />
