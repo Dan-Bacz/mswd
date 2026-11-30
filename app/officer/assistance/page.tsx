@@ -27,6 +27,7 @@ export default async function OfficerAssistancePage({
       include: {
         beneficiary: { include: { category: true } },
         providedBy: { select: { name: true } },
+        caseDocuments: { select: { id: true, documentKey: true, originalName: true }, orderBy: { uploadedAt: "asc" } },
       },
       orderBy: [{ visitDate: "desc" }, { createdAt: "desc" }],
     }),

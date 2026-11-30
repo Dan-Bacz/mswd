@@ -1,0 +1,28 @@
+.metricCard {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 35%), 0 8px 14px -8px rgb(12 35 61 / 65%);
+}
+
+.metricCard::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: radial-gradient(ellipse at 100% 0%, rgb(255 255 255 / 26%), transparent 68%);
+  content: "";
+}
+
+.metricIcon {
+  border: 1px solid rgb(255 255 255 / 28%);
+  background: linear-gradient(145deg, rgb(255 255 255 / 27%), rgb(255 255 255 / 6%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 27%), 0 4px 0 rgb(0 0 0 / 20%), 0 7px 12px -6px rgb(0 0 0 / 60%);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .metricCard {
+    transition: transform 180ms ease, box-shadow 180ms ease;
+  }
+
+  .metricCard:hover {
+    transform: translateY(-3px);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%), 0 13px 18px -9px rgb(12 35 61 / 60%);
+  }
+}

@@ -22,7 +22,8 @@ import {
   X,
 } from "lucide-react";
 import { saveAssistanceAction, type AssistanceActionState } from "@/app/actions/assistance";
-import { ASSISTANCE_CASE_STEPS } from "@/lib/assistance-workflow";
+import { ASSISTANCE_CASE_STEPS, assistanceDocuments, validIdRequirement } from "@/lib/assistance-workflow";
+import styles from "./assistance-management.module.css";
 import {
   ASSISTANCE_OUTCOME_LABELS,
   ASSISTANCE_OUTCOME_VALUES,
@@ -41,7 +42,10 @@ type AssistanceRecord = Omit<Prisma.BeneficiaryAssistanceGetPayload<{
     beneficiary: { include: { category: true } };
     providedBy: { select: { name: true } };
   };
-}>, "financialAmount"> & { financialAmount: Prisma.Decimal | string | null };
+}>, "financialAmount"> & {
+  financialAmount: Prisma.Decimal | string | null;
+  caseDocuments?: { id: string; documentKey: string; originalName: string }[];
+};
 
 type OfficerOption = { id: string; name: string };
 type Outcome = (typeof ASSISTANCE_OUTCOME_VALUES)[number];
@@ -90,6 +94,11 @@ function assistanceTypeLabel(record: AssistanceRecord) {
   return record.type === "OTHER"
     ? `Other: ${record.otherType ?? "Unspecified"}`
     : ASSISTANCE_TYPE_LABELS[record.type];
+}
+
+function caseStatusLabel(record: AssistanceRecord) {
+  if (record.workflowStep === null) return ASSISTANCE_OUTCOME_LABELS[record.outcome];
+  return record.workflowStep === 4 ? "Completed" : "Pending";
 }
 
 function outcomeClass(outcome: Outcome) {
@@ -146,7 +155,23 @@ export function AssistanceManagement({
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [selectedRecord, setSelectedRecord] = useState<AssistanceRecord | null>(null);
+  const detailCloseButton = useRef<HTMLButtonElement>(null);
   const [proofRecord, setProofRecord] = useState<AssistanceRecord | null>(null);
+  const detailsOpen = selectedRecord !== null;
+
+  useEffect(() => {
+    if (!detailsOpen) return;
+    const previousFocus = document.activeElement;
+    detailCloseButton.current?.focus();
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setSelectedRecord(null);
+    }
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      window.removeEventListener("keydown", closeOnEscape);
+      if (previousFocus instanceof HTMLElement) previousFocus.focus();
+    };
+  }, [detailsOpen]);
   const [notice, setNotice] = useState("");
   const processedSaveKey = useRef(0);
 
@@ -313,24 +338,26 @@ export function AssistanceManagement({
         </div>
       )}
 
-      <section aria-label="Assistance summary" className={`grid gap-4 sm:grid-cols-2 ${isAdmin ? "xl:grid-cols-5" : "xl:grid-cols-4"}`}>
+      <section aria-label="Assistance summary" className={`grid gap-3 ${isAdmin ? "sm:grid-cols-2 xl:grid-cols-5" : "grid-cols-2 xl:grid-cols-4"}`}>
         {[
-          { label: "Total Assistance Records", value: records.length, icon: ClipboardList, tint: "bg-[#EEF4FF] text-[#0645AD]" },
+          { label: isAdmin ? "Total Assistance Records" : "Total records", value: records.length, icon: ClipboardList, tint: "bg-[#EEF4FF] text-[#0645AD]", gradient: "from-[#0B3562] to-[#176DAD]", edge: "border-[#08284D]" },
           isAdmin
-            ? { label: "Assistance Recorded Today", value: recordsToday, icon: CalendarDays, tint: "bg-amber-50 text-amber-700" }
-            : { label: "Pending cases", value: pendingCount, icon: History, tint: "bg-orange-50 text-orange-700" },
-          { label: "Assistance Provided", value: providedCount, icon: BadgeCheck, tint: "bg-emerald-50 text-emerald-700" },
-          { label: "Total Beneficiaries Assisted", value: beneficiariesAssisted, icon: Users, tint: "bg-violet-50 text-violet-700" },
-          ...(isAdmin ? [{ label: "For Follow-up", value: followUpCount, icon: History, tint: "bg-orange-50 text-orange-700" }] : []),
-        ].map(({ label, value, icon: Icon, tint }) => (
-          <article key={label} className="rounded-2xl border border-[#E1E8F1] bg-white p-5 shadow-[0_2px_10px_rgba(11,26,62,0.04)]">
+            ? { label: "Assistance Recorded Today", value: recordsToday, icon: CalendarDays, tint: "bg-amber-50 text-amber-700", gradient: "", edge: "" }
+            : { label: "Pending cases", value: pendingCount, icon: History, tint: "bg-orange-50 text-orange-700", gradient: "from-[#723313] to-[#A14C1F]", edge: "border-[#58280E]" },
+          { label: "Assistance provided", value: providedCount, icon: BadgeCheck, tint: "bg-emerald-50 text-emerald-700", gradient: "from-[#0A453D] to-[#207B6D]", edge: "border-[#08372F]" },
+          { label: isAdmin ? "Total Beneficiaries Assisted" : "People assisted", value: beneficiariesAssisted, icon: Users, tint: "bg-violet-50 text-violet-700", gradient: "from-[#382458] to-[#704698]", edge: "border-[#30204D]" },
+          ...(isAdmin ? [{ label: "For Follow-up", value: followUpCount, icon: History, tint: "bg-orange-50 text-orange-700", gradient: "", edge: "" }] : []),
+        ].map(({ label, value, icon: Icon, tint, gradient, edge }) => (
+          <article key={label} className={isAdmin
+            ? "rounded-2xl border border-[#E1E8F1] bg-white p-5 shadow-[0_2px_10px_rgba(11,26,62,0.04)]"
+            : `${styles.metricCard} relative isolate min-w-0 overflow-hidden rounded-2xl border-b-4 bg-linear-to-br px-3.5 py-3 text-white sm:px-4 ${gradient} ${edge}`}>
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-medium text-[#6480A9]">{label}</p>
-                <p className="mt-2 text-2xl font-bold text-[#0B1A3E]">{value.toLocaleString()}</p>
+              <div className="min-w-0">
+                <p className={`text-xs font-semibold ${isAdmin ? "text-[#6480A9]" : "text-white/90"}`}>{label}</p>
+                <p className={`mt-1 text-2xl font-bold tabular-nums ${isAdmin ? "text-[#0B1A3E]" : "text-white"}`}>{value.toLocaleString()}</p>
               </div>
-              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tint}`}>
-                <Icon className="h-5 w-5" aria-hidden="true" />
+              <span className={`grid shrink-0 place-items-center rounded-xl ${isAdmin ? `size-10 ${tint}` : `${styles.metricIcon} size-8 sm:size-10`}`}>
+                <Icon className="size-4 sm:size-5" aria-hidden="true" />
               </span>
             </div>
           </article>
@@ -338,13 +365,13 @@ export function AssistanceManagement({
       </section>
 
       <section className="overflow-hidden rounded-2xl border border-[#E1E8F1] bg-white shadow-[0_2px_10px_rgba(11,26,62,0.04)]">
-        <div className="flex flex-col gap-3 border-b border-[#E8EDF4] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <div className={`flex flex-col gap-3 border-b border-[#E8EDF4] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${isAdmin ? "" : "bg-linear-to-r from-[#F2F7FE] to-[#EBF8F4]"}`}>
           <div>
             <h2 className="flex items-center gap-2 text-lg font-bold text-[#0B1A3E]">
               <ClipboardList className="h-5 w-5 text-[#0645AD]" aria-hidden="true" />
               Assistance records
             </h2>
-            <p className="mt-1 text-xs text-[#7184A0]">Office visits and recorded outcomes, saved in the shared assistance registry.</p>
+            {isAdmin && <p className="mt-1 text-xs text-[#7184A0]">Office visits and recorded outcomes, saved in the shared assistance registry.</p>}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {isAdmin && (
@@ -363,7 +390,7 @@ export function AssistanceManagement({
           </div>
         </div>
 
-        <div className="grid gap-3 border-b border-[#E8EDF4] bg-[#FAFBFD] p-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <div className={`grid gap-3 border-b border-[#E8EDF4] bg-[#FAFBFD] p-4 sm:grid-cols-2 lg:grid-cols-3 ${!isAdmin && showCategory ? "xl:grid-cols-7" : "xl:grid-cols-6"}`}>
           <label className="relative block xl:col-span-2">
             <span className="sr-only">Search beneficiary or reference</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8293AA]" aria-hidden="true" />
@@ -417,6 +444,45 @@ export function AssistanceManagement({
                 : "Try adjusting your search or filters to find a saved assistance transaction."}
             </p>
           </div>
+        ) : !isAdmin ? (
+          <div className="overflow-x-auto">
+            <table className="w-full divide-y divide-[#E8EDF4] text-left">
+              <thead className="bg-[#EEF5FA]">
+                <tr>
+                  {["Beneficiary", "Assistance", "Status", "View record"].map((label) => (
+                    <th scope="col" key={label} className="px-2 py-3 text-[10px] font-bold uppercase tracking-wide text-[#405B80] sm:px-4">
+                      <span className={label === "View record" ? "sr-only" : undefined}>{label}</span>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EEF1F5]">
+                {filteredRecords.map((record) => (
+                  <tr key={record.id} className="hover:bg-[#F5FAFC]">
+                    <td className="px-2 py-3 sm:px-4">
+                      <p className="wrap-anywhere text-sm font-semibold text-[#0B1A3E]">{fullName(record.beneficiary)}</p>
+                      <p className="mt-0.5 wrap-anywhere text-xs text-[#536A86]">{record.beneficiary.beneficiaryNumber}</p>
+                    </td>
+                    <td className="wrap-anywhere px-2 py-3 text-xs font-semibold text-[#405B80] sm:px-4 sm:text-sm">
+                      {assistanceTypeLabel(record)}
+                      <p className="mt-0.5 text-xs font-normal text-[#536A86]">{formatDate(record.visitDate)}</p>
+                    </td>
+                    <td className="px-2 py-3 sm:px-4">
+                      <span className={`inline-flex rounded-full px-2 py-1 text-[10px] font-semibold ${outcomeClass(record.outcome)}`}>{caseStatusLabel(record)}</span>
+                      {record.workflowStep !== null && record.workflowStep < 4 && (
+                        <p className="mt-1 text-xs text-[#405B80]">{ASSISTANCE_CASE_STEPS[record.workflowStep]}</p>
+                      )}
+                    </td>
+                    <td className="px-2 py-3 text-right sm:px-4">
+                      <button type="button" onClick={() => openDetails(record)} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#B7D9D3] bg-[#ECF8F5] px-2.5 text-xs font-bold text-[#135D51] hover:bg-[#D8F0E8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#135D51]">
+                        <Eye className="hidden size-4 sm:block" aria-hidden="true" />View<span className="sr-only"> {record.referenceNumber}</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-[1050px] divide-y divide-[#E8EDF4] text-left">
@@ -449,7 +515,7 @@ export function AssistanceManagement({
                     <td className="whitespace-nowrap px-4 py-3 text-sm text-[#405B80]">{formatDate(record.visitDate)}</td>
                     <td className="px-4 py-3">
                       <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-semibold ${outcomeClass(record.outcome)}`}>
-                        {record.workflowStep === null ? ASSISTANCE_OUTCOME_LABELS[record.outcome] : record.workflowStep === 4 ? "Completed" : "Pending"}
+                        {caseStatusLabel(record)}
                       </span>
                       {record.workflowStep !== null && record.workflowStep < 4 && (
                         <p className="mt-1 text-xs text-[#405B80]">{ASSISTANCE_CASE_STEPS[record.workflowStep]}</p>
@@ -463,11 +529,7 @@ export function AssistanceManagement({
                         <button type="button" onClick={() => openDetails(record)} title="View details" aria-label={`View details for ${record.referenceNumber}`} className="rounded-lg p-2 text-[#405B80] hover:bg-[#EEF4FF] hover:text-[#0645AD]"><Eye className="h-4 w-4" aria-hidden="true" /></button>
                         {record.workflowStep === null ? (
                           <button type="button" onClick={() => openEditForm(record)} title="Edit record" aria-label={`Edit ${record.referenceNumber}`} className="rounded-lg p-2 text-[#405B80] hover:bg-amber-50 hover:text-amber-700"><Pencil className="h-4 w-4" aria-hidden="true" /></button>
-                        ) : !isAdmin && (
-                          <Link href={`/officer/assistance/${encodeURIComponent(record.id)}`} className="rounded-lg bg-teal-50 px-2.5 py-2 text-xs font-bold text-teal-800 hover:bg-teal-100">
-                            {record.workflowStep === 4 ? "View receipt" : "Continue case"}
-                          </Link>
-                        )}
+                        ) : null}
                         {(record.workflowStep === null || record.workflowStep === 4) && <button type="button" onClick={() => printRecord(record)} title="Print proof" aria-label={`Print ${record.referenceNumber}`} className="rounded-lg p-2 text-[#405B80] hover:bg-slate-100"><Printer className="h-4 w-4" aria-hidden="true" /></button>}
                         <button type="button" onClick={() => setSelectedRecord(record)} title="View details and history" aria-label={`View history for ${record.referenceNumber}`} className="rounded-lg p-2 text-[#405B80] hover:bg-violet-50 hover:text-violet-700"><History className="h-4 w-4" aria-hidden="true" /></button>
                       </div>
@@ -760,12 +822,12 @@ export function AssistanceManagement({
       {selectedRecord && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#071329]/65 p-4 backdrop-blur-[2px]">
           <section role="dialog" aria-modal="true" aria-labelledby="assistance-detail-title" className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
-            <header className="sticky top-0 flex items-start justify-between gap-4 border-b border-[#E4EAF3] bg-white px-5 py-4">
+            <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-white/10 bg-linear-to-r from-[#0C2948] to-[#146458] px-5 py-4 text-white">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#A88724]">{selectedRecord.referenceNumber}</p>
-                <h2 id="assistance-detail-title" className="mt-1 text-xl font-bold text-[#0B1A3E]">Assistance record details</h2>
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#F5CF75]">{selectedRecord.referenceNumber}</p>
+                <h2 id="assistance-detail-title" className="mt-1 text-xl font-bold">Assistance record details</h2>
               </div>
-              <button type="button" onClick={() => setSelectedRecord(null)} aria-label="Close record details" className="rounded-full p-2 text-slate-500 hover:bg-slate-100"><X className="h-5 w-5" /></button>
+              <button ref={detailCloseButton} type="button" onClick={() => setSelectedRecord(null)} aria-label="Close record details" className="rounded-full p-2 text-white hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white"><X className="h-5 w-5" aria-hidden="true" /></button>
             </header>
             <div className="space-y-5 p-5">
               <div className="grid gap-4 sm:grid-cols-2">
@@ -774,7 +836,8 @@ export function AssistanceManagement({
                 <Detail label="Category" value={selectedRecord.beneficiary.category.name} />
                 <Detail label="Assistance type" value={assistanceTypeLabel(selectedRecord)} />
                 <Detail label="Date of visit" value={formatDate(selectedRecord.visitDate)} />
-                <Detail label="Outcome" value={ASSISTANCE_OUTCOME_LABELS[selectedRecord.outcome]} />
+                <Detail label="Status" value={caseStatusLabel(selectedRecord)} />
+                {selectedRecord.workflowStep !== null && selectedRecord.workflowStep < 4 && <Detail label="Next step" value={ASSISTANCE_CASE_STEPS[selectedRecord.workflowStep]} />}
                 <Detail label="Date provided" value={formatDate(selectedRecord.providedAt)} />
                 <Detail label="Recording officer" value={selectedRecord.providedBy.name} />
                 <Detail label="Purpose or reason" value={selectedRecord.purpose} />
@@ -782,15 +845,32 @@ export function AssistanceManagement({
                 {selectedRecord.outcome === "PROVIDED" && <Detail label="Service delivered" value={selectedRecord.providedDescription ?? "—"} />}
                 {selectedRecord.financialAmount !== null && <Detail label="Financial amount" value={formatPeso(Number(selectedRecord.financialAmount))} />}
                 {selectedRecord.financialType && <Detail label="Financial assistance type" value={selectedRecord.financialType} />}
-                {selectedRecord.medicineQuantity !== null && <Detail label="Medicine quantity" value={String(selectedRecord.medicineQuantity)} />}
+                {selectedRecord.transactionDetails && <Detail label="Transaction reference or details" value={selectedRecord.transactionDetails} />}
+                {(selectedRecord.medicineQuantity ?? selectedRecord.medicineCount) !== null && <Detail label="Medicine quantity" value={String(selectedRecord.medicineQuantity ?? selectedRecord.medicineCount)} />}
                 {selectedRecord.itemQuantity !== null && <Detail label="Items or goods quantity" value={String(selectedRecord.itemQuantity)} />}
-                {selectedRecord.doctorName && <Detail label="Doctor / pharmacist" value={selectedRecord.doctorName} />}
+                {(selectedRecord.doctorName || selectedRecord.providerName) && <Detail label="Doctor / pharmacist" value={selectedRecord.doctorName || selectedRecord.providerName || ""} />}
                 {selectedRecord.notProvidedReason && <Detail label="Reason not provided" value={selectedRecord.notProvidedReason} />}
                 {selectedRecord.referralDetails && <Detail label="Referral details" value={selectedRecord.referralDetails} />}
                 {selectedRecord.followUpReason && <Detail label="Follow-up reason" value={selectedRecord.followUpReason} />}
                 {selectedRecord.followUpNotes && <Detail label="Follow-up details" value={selectedRecord.followUpNotes} />}
                 {selectedRecord.internalRemarks && <Detail label="Internal remarks" value={selectedRecord.internalRemarks} />}
               </div>
+              {selectedRecord.caseDocuments && selectedRecord.caseDocuments.length > 0 && (
+                <section className="rounded-xl border border-[#D7E6EF] bg-[#F5FAFC] p-4">
+                  <h3 className="mb-2 text-sm font-bold text-[#0B1A3E]">Saved documents</h3>
+                  <ul className="space-y-2">
+                    {selectedRecord.caseDocuments.map((document) => {
+                      const label = [...assistanceDocuments(selectedRecord.type), validIdRequirement].find((requirement) => requirement.key === document.documentKey)?.label;
+                      return (
+                        <li key={document.id} className="wrap-anywhere text-xs text-[#405B80]">
+                          {label && <span className="mr-2 font-semibold">{label}</span>}
+                          <Link href={`/api/assistance/${encodeURIComponent(selectedRecord.id)}/documents/${encodeURIComponent(document.id)}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#0B5383] underline underline-offset-2">{document.originalName}<span className="sr-only"> (opens in a new tab or downloads)</span></Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              )}
               <div className="border-t border-[#E8EDF4] pt-4">
                 <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-[#0B1A3E]"><History className="h-4 w-4" /> Beneficiary assistance history</h3>
                 <div className="space-y-2">
@@ -804,6 +884,11 @@ export function AssistanceManagement({
               </div>
             </div>
             <footer className="flex flex-wrap justify-end gap-2 border-t border-[#E4EAF3] bg-[#FAFBFD] px-5 py-4">
+              {!isAdmin && selectedRecord.workflowStep !== null && (
+                <Link href={`/officer/assistance/${encodeURIComponent(selectedRecord.id)}`} className="inline-flex min-h-10 items-center rounded-lg bg-[#115A51] px-4 text-sm font-bold text-white hover:bg-[#0C4842]">
+                  {selectedRecord.workflowStep === 4 ? "View receipt" : "Continue case"}
+                </Link>
+              )}
               {(selectedRecord.workflowStep === null || selectedRecord.workflowStep === 4) && <button type="button" onClick={() => printRecord(selectedRecord)} className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#DCE3EE] px-4 text-sm font-semibold text-[#405B80] hover:bg-white"><Printer className="h-4 w-4" />Print proof</button>}
               {selectedRecord.workflowStep === null && <button type="button" onClick={() => openEditForm(selectedRecord)} className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#0B1A3E] px-4 text-sm font-semibold text-white hover:bg-[#172B4D]"><Pencil className="h-4 w-4" />Edit record</button>}
             </footer>
