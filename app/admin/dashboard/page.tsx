@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { AdminDashboardAnalytics, type DashboardMetric } from "@/components/admin/admin-dashboard-analytics";
-import { AssistanceChart } from "@/components/dashboard/assistance-chart";
 import { DashboardActivity } from "@/components/dashboard/dashboard-activity";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
-import { categoryColors, PieChart } from "@/components/dashboard/pie-chart";
+import { categoryColors } from "@/components/dashboard/pie-chart";
 import { ASSISTANCE_OUTCOME_LABELS, ASSISTANCE_OUTCOME_VALUES, ASSISTANCE_TYPE_LABELS } from "@/lib/assistance";
 import { requireAdmin } from "@/lib/auth/permissions";
 import { db } from "@/lib/db";
@@ -67,16 +66,11 @@ export default async function AdminDashboardPage({
   const trendStart = monthStart(-5);
   const trendEnd = monthStart(1);
 
-  const [registrationGroups, categoryAssistance, serviceGroups, officerGroups, auditLog, trendRegistrations, trendVisits] =
+  const [beneficiaries, serviceGroups, officerGroups, auditLog, trendRegistrations, trendVisits] =
     await Promise.all([
-      db.beneficiary.groupBy({
-        by: ["categoryId"],
+      db.beneficiary.count({
         where: { categoryId: categoryScope, registrationDate: timestampRange },
-        _count: { _all: true },
       }),
-      Promise.all(categories.map(({ id }) => db.beneficiaryAssistance.count({
-        where: { beneficiary: { categoryId: id }, visitDate: visitRange },
-      }))),
       db.beneficiaryAssistance.groupBy({
         by: ["type", "outcome"],
         where: assistanceScope,
@@ -103,10 +97,6 @@ export default async function AdminDashboardPage({
       }),
     ]);
 
-  const registrationsByCategory = new Map(registrationGroups.map(({ categoryId, _count }) => [categoryId, _count._all]));
-  const beneficiaryData = categories.map((category) => ({ ...category, count: registrationsByCategory.get(category.id) ?? 0 }));
-  const assistanceData = categories.map((category, index) => ({ ...category, count: categoryAssistance[index] }));
-  const beneficiaries = registrationGroups.reduce((total, group) => total + group._count._all, 0);
   const assistanceRecords = serviceGroups.reduce((total, group) => total + group._count._all, 0);
   const outcomes = ASSISTANCE_OUTCOME_VALUES.map((outcome) => ({
     outcome,
@@ -169,11 +159,6 @@ export default async function AdminDashboardPage({
         </form>
         <Link href="/admin/reports" className="inline-flex min-h-10 items-center rounded-xl border border-[#D3E4F1] bg-white px-4 text-sm font-semibold text-[#123E67] hover:bg-[#F0F7FE]">Open reports</Link>
       </div>
-
-      <section aria-label="Category overview" className="grid items-start gap-5 xl:grid-cols-2">
-        <PieChart title="Beneficiaries by category" totalLabel="beneficiaries" categories={beneficiaryData} emptyMessage="No categories configured." />
-        <AssistanceChart categories={assistanceData} href="/admin/assistance" emptyMessage="No categories configured." />
-      </section>
 
       <AdminDashboardAnalytics
         key={period}
