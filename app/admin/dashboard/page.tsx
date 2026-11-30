@@ -4,7 +4,7 @@ import { AssistanceChart } from "@/components/dashboard/assistance-chart";
 import { DashboardActivity } from "@/components/dashboard/dashboard-activity";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { categoryColors, PieChart } from "@/components/dashboard/pie-chart";
-import { ASSISTANCE_OUTCOME_LABELS, ASSISTANCE_TYPE_LABELS } from "@/lib/assistance";
+import { ASSISTANCE_OUTCOME_LABELS, ASSISTANCE_OUTCOME_VALUES, ASSISTANCE_TYPE_LABELS } from "@/lib/assistance";
 import { requireAdmin } from "@/lib/auth/permissions";
 import { db } from "@/lib/db";
 import { isPwdCategory } from "@/lib/utils";
@@ -19,6 +19,12 @@ const manilaDate = new Intl.DateTimeFormat("sv-SE", {
 });
 const monthLabel = new Intl.DateTimeFormat("en-PH", { month: "short", timeZone: "UTC" });
 const periods = { all: "All time", week: "This week", month: "This month" };
+const outcomeColors = {
+  PROVIDED: "#2dcdb0",
+  REFERRED: "#609af3",
+  FOLLOW_UP: "#f2ba57",
+  NOT_PROVIDED: "#ed829d",
+};
 
 function calendarDay(date: Date) {
   return date.toISOString().slice(0, 10);
@@ -102,12 +108,13 @@ export default async function AdminDashboardPage({
   const assistanceData = categories.map((category, index) => ({ ...category, count: categoryAssistance[index] }));
   const beneficiaries = registrationGroups.reduce((total, group) => total + group._count._all, 0);
   const assistanceRecords = serviceGroups.reduce((total, group) => total + group._count._all, 0);
-  const outcomes = Object.entries(ASSISTANCE_OUTCOME_LABELS).map(([outcome, label]) => ({
+  const outcomes = ASSISTANCE_OUTCOME_VALUES.map((outcome) => ({
     outcome,
-    label,
-    count: serviceGroups.reduce((total, group) => total + (group.outcome === outcome ? group._count._all : 0), 0),
+    label: ASSISTANCE_OUTCOME_LABELS[outcome],
+    color: outcomeColors[outcome],
+    value: serviceGroups.reduce((total, group) => total + (group.outcome === outcome ? group._count._all : 0), 0),
   }));
-  const assistanceProvided = outcomes.find(({ outcome }) => outcome === "PROVIDED")?.count ?? 0;
+  const assistanceProvided = outcomes.find(({ outcome }) => outcome === "PROVIDED")?.value ?? 0;
   const activeOfficers = officerGroups.find(({ status }) => status === "ACTIVE")?._count._all ?? 0;
   const pendingApprovals = officerGroups.find(({ status }) => status === "PENDING_APPROVAL")?._count._all ?? 0;
 
@@ -168,24 +175,16 @@ export default async function AdminDashboardPage({
         <AssistanceChart categories={assistanceData} href="/admin/assistance" emptyMessage="No categories configured." />
       </section>
 
+      <AdminDashboardAnalytics
+        key={period}
+        metrics={metrics}
+        trend={trend}
+        assistanceTypes={assistanceTypes}
+        assistanceOutcomes={outcomes}
+        periodLabel={`${periodLabel} ? ${assistanceRecords.toLocaleString("en-PH")} records`}
+      />
+
       <DashboardActivity events={events} />
-
-      <AdminDashboardAnalytics metrics={metrics} trend={trend} assistanceTypes={assistanceTypes} periodLabel={periodLabel} />
-
-      <section aria-labelledby="assistance-outcomes" className="overflow-hidden rounded-[28px] border border-[#DCE7F5] bg-white shadow-sm">
-        <header className="border-b border-[#E6EDF6] bg-linear-to-r from-[#F2F7FC] to-[#F0FAF7] px-5 py-4 sm:px-6">
-          <h2 id="assistance-outcomes" className="text-lg font-bold text-[#0B1A3E]">Assistance outcomes</h2>
-          <p className="mt-1 text-sm text-[#4D6482]">{periodLabel} ? {assistanceRecords.toLocaleString("en-PH")} records</p>
-        </header>
-        <dl className="grid grid-cols-2 gap-4 p-5 sm:grid-cols-4 sm:p-6">
-          {outcomes.map(({ outcome, label, count }) => (
-            <div key={outcome} className="rounded-xl bg-[#F0F7FE] px-4 py-3">
-              <dt className="text-sm font-semibold text-[#36567B]">{label}</dt>
-              <dd className="mt-1 text-2xl font-bold tabular-nums text-[#0B1A3E]">{count.toLocaleString("en-PH")}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
     </div>
   );
 }

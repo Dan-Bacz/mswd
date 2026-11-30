@@ -1,171 +1,204 @@
-"use client";
-
 import Link from "next/link";
-import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import {
-  ArrowUpRight,
-  BarChart3,
-  ClipboardCheck,
-  Clock,
-  HandHeart,
-  Layers3,
-  ShieldCheck,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
+import type { CSSProperties } from "react";
+import { ArrowUpRight, ClipboardCheck, Clock, HandHeart, Layers3, ShieldCheck, Users } from "lucide-react";
+import styles from "./admin-dashboard-analytics.module.css";
+
+const metricDesign = {
+  beneficiaries: { Icon: Users, base: "#122b60", accent: "#588ff5" },
+  assistance: { Icon: ClipboardCheck, base: "#35205f", accent: "#af84f7" },
+  provided: { Icon: HandHeart, base: "#0a413b", accent: "#4dd7b7" },
+  officers: { Icon: ShieldCheck, base: "#193c59", accent: "#5fcaf0" },
+  pending: { Icon: Clock, base: "#573518", accent: "#f3b75d" },
+  programs: { Icon: Layers3, base: "#542443", accent: "#f18bbb" },
+};
 
 export type DashboardMetric = {
   label: string;
   value: number;
   hint: string;
-  icon: keyof typeof metricIcons;
+  icon: keyof typeof metricDesign;
   href: string;
 };
 
-export type DashboardTrendPoint = {
-  label: string;
-  beneficiaries: number;
-  assistance: number;
-};
+type TrendPoint = { label: string; beneficiaries: number; assistance: number };
+type BarDatum = { label: string; value: number; color: string };
 
-export type DashboardTypeSlice = {
-  label: string;
-  value: number;
-  color: string;
-};
+const number = new Intl.NumberFormat("en-PH");
+const compactNumber = new Intl.NumberFormat("en-PH", { notation: "compact", maximumFractionDigits: 1 });
+const series = [
+  { key: "beneficiaries", label: "Beneficiary registrations", color: "#4f86f7" },
+  { key: "assistance", label: "Assistance records", color: "#2dcdb0" },
+] as const;
 
-const metricIcons = {
-  beneficiaries: Users,
-  assistance: ClipboardCheck,
-  provided: HandHeart,
-  officers: ShieldCheck,
-  pending: Clock,
-  programs: Layers3,
-  reports: BarChart3,
-} satisfies Record<string, LucideIcon>;
-
-function MetricCard({ metric }: { metric: DashboardMetric }) {
-  const Icon = metricIcons[metric.icon];
+function MetricCard({ metric, index }: { metric: DashboardMetric; index: number }) {
+  const { Icon, base, accent } = metricDesign[metric.icon];
 
   return (
-    <Link
-      href={metric.href}
-      className="group flex items-start gap-3 rounded-[28px] border border-[#D3E4F1] bg-linear-to-b from-[#F0F7FE] to-white p-5 shadow-sm hover:border-[#93B8D6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#104982]"
+    <div
+      className={styles.metricEntrance}
+      style={{ "--base": base, "--accent": accent, "--delay": `${index * 55}ms` } as CSSProperties}
     >
-      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#DAF2EA] text-[#156658]">
-        <Icon className="size-5" aria-hidden="true" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-[#36567B]">{metric.label}</p>
-        <p className="mt-1 text-3xl font-extrabold tabular-nums text-[#0B1A3E]">{metric.value.toLocaleString("en-PH")}</p>
-        <p className="mt-1 text-xs text-[#4D6482]">{metric.hint}</p>
-      </div>
-      <ArrowUpRight className="size-4 text-[#3C766D]" aria-hidden="true" />
-    </Link>
+      <Link href={metric.href} className={styles.metric}>
+        <span className={styles.metricIcon}><Icon className="size-5" aria-hidden="true" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-white/90">{metric.label}</span>
+          <span className="mt-1 block wrap-break-word text-3xl font-extrabold tracking-tight tabular-nums">{number.format(metric.value)}</span>
+          <span className="mt-1 block text-xs leading-relaxed text-white/80">{metric.hint}</span>
+        </span>
+        <ArrowUpRight className="size-4 shrink-0 text-white/75" aria-hidden="true" />
+      </Link>
+    </div>
   );
 }
 
-const chartTooltipStyle = {
-  borderRadius: 14,
-  border: "1px solid #DCE7F5",
-  boxShadow: "0 18px 35px rgba(9,44,92,.14)",
-  fontSize: 12,
-};
+function MonthlyChart({ trend }: { trend: TrendPoint[] }) {
+  const maximum = Math.max(4, ...trend.flatMap((month) => [month.beneficiaries, month.assistance]));
+  const magnitude = 10 ** Math.floor(Math.log10(maximum));
+  const axisStep = maximum <= 10 ? 1 : magnitude;
+  const ceiling = Math.ceil(maximum / (axisStep * 2)) * axisStep * 2;
+
+  return (
+    <figure className={styles.panel}>
+      <figcaption className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h3 className="text-lg font-bold text-white">Registrations and assistance</h3>
+          <p className="mt-1 text-sm text-[#bbcee7]">Last six months</p>
+        </div>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-[#d5e4f7]">
+          {series.map(({ key, label, color }) => (
+            <li key={key} className="flex items-center gap-2">
+              <span className="size-2.5 rounded-sm" style={{ backgroundColor: color }} aria-hidden="true" />
+              {label}
+            </li>
+          ))}
+        </ul>
+      </figcaption>
+
+      <div className={styles.monthlyChart}>
+        <div className={styles.axis} aria-hidden="true">
+          {[ceiling, ceiling / 2, 0].map((tick) => <span key={tick}>{compactNumber.format(tick)}</span>)}
+        </div>
+        <div className={styles.plot}>
+          <ol className={styles.months} aria-label="Monthly record counts">
+            {trend.map((month, monthIndex) => (
+              <li key={month.label} className={styles.month}>
+                <div className={styles.columns}>
+                  {series.map(({ key, label, color }, seriesIndex) => {
+                    const count = month[key];
+                    const fullCount = `${label}: ${number.format(count)}`;
+                    return (
+                      <div
+                        key={key}
+                        className={styles.columnSlot}
+                        style={{
+                          "--size": `${count / ceiling * 100}%`,
+                          "--bar-color": color,
+                          "--delay": `${monthIndex * 65 + seriesIndex * 90}ms`,
+                        } as CSSProperties}
+                        title={fullCount}
+                      >
+                        <span className="sr-only">{fullCount}</span>
+                        <span className={styles.columnValue} aria-hidden="true">{compactNumber.format(count)}</span>
+                        {count > 0 && <span className={styles.column} aria-hidden="true" />}
+                      </div>
+                    );
+                  })}
+                </div>
+                <span className={styles.monthLabel}>{month.label}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+      <details className="mt-4 border-t border-white/15 pt-3 text-sm text-[#d5e4f7]">
+        <summary className="w-fit cursor-pointer font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">View monthly counts</summary>
+        <table className="mt-3 w-full text-left text-xs tabular-nums sm:text-sm">
+          <thead>
+            <tr>
+              <th scope="col" className="pb-2 pr-2">Month</th>
+              <th scope="col" className="pb-2 text-right">Registrations</th>
+              <th scope="col" className="pb-2 pl-2 text-right">Assistance</th>
+            </tr>
+          </thead>
+          <tbody>
+            {trend.map((month) => (
+              <tr key={month.label} className="border-t border-white/10">
+                <th scope="row" className="py-2 pr-2 font-medium">{month.label}</th>
+                <td className="text-right">{number.format(month.beneficiaries)}</td>
+                <td className="pl-2 text-right">{number.format(month.assistance)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </figure>
+  );
+}
+
+function AssistanceBars({ title, period, data }: { title: string; period: string; data: BarDatum[] }) {
+  const maximum = Math.max(1, ...data.map(({ value }) => value));
+
+  return (
+    <figure className={styles.panel}>
+      <figcaption>
+        <h3 className="text-lg font-bold text-white">{title}</h3>
+        <p className="mt-1 text-sm text-[#bbcee7]">{period}</p>
+      </figcaption>
+      {data.length ? (
+        <ul className="mt-5 space-y-4">
+          {data.map(({ label, value, color }, index) => (
+            <li key={label}>
+              <div className="mb-2 flex items-baseline justify-between gap-3 text-sm">
+                <span className="text-[#e3ecfa]">{label}</span>
+                <span className="shrink-0 font-bold tabular-nums text-white">{number.format(value)}</span>
+              </div>
+              <div className={styles.track} aria-hidden="true">
+                {value > 0 && (
+                  <span
+                    className={styles.horizontalBar}
+                    style={{
+                      "--size": `${value / maximum * 100}%`,
+                      "--bar-color": color,
+                      "--delay": `${index * 45}ms`,
+                    } as CSSProperties}
+                  />
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-5 rounded-xl border border-dashed border-white/20 px-4 py-6 text-sm text-[#bbcee7]">
+          No assistance records in this period.
+        </p>
+      )}
+    </figure>
+  );
+}
 
 export function AdminDashboardAnalytics({
   metrics,
   trend,
   assistanceTypes,
+  assistanceOutcomes,
   periodLabel,
 }: {
   metrics: DashboardMetric[];
-  trend: DashboardTrendPoint[];
-  assistanceTypes: DashboardTypeSlice[];
+  trend: TrendPoint[];
+  assistanceTypes: BarDatum[];
+  assistanceOutcomes: BarDatum[];
   periodLabel: string;
 }) {
   return (
     <section className="space-y-5" aria-labelledby="admin-analytics">
       <h2 id="admin-analytics" className="text-xl font-bold text-[#0B1A3E]">Admin analytics</h2>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {metrics.map((metric) => (
-          <MetricCard key={metric.label} metric={metric} />
-        ))}
+        {metrics.map((metric, index) => <MetricCard key={metric.label} metric={metric} index={index} />)}
       </div>
-
-      <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
-        <article className="min-w-0 rounded-[28px] border border-[#DCE7F5] bg-white p-5 shadow-sm sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h3 className="text-lg font-bold text-[#0B1A3E]">Registrations and assistance</h3>
-              <p className="mt-1 text-xs text-[#4D6482]">Last six months</p>
-            </div>
-            <div className="flex items-center gap-4 text-xs font-semibold text-slate-500">
-              <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#0B68C5]" /> Beneficiaries</span>
-              <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#C9A93F]" /> Assistance</span>
-            </div>
-          </div>
-          <div className="mt-5 h-[280px] min-w-0">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={trend} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="adminTrendBeneficiaries" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#0B68C5" stopOpacity={0.32} />
-                    <stop offset="100%" stopColor="#0B68C5" stopOpacity={0.02} />
-                  </linearGradient>
-                  <linearGradient id="adminTrendAssistance" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#C9A93F" stopOpacity={0.32} />
-                    <stop offset="100%" stopColor="#C9A93F" stopOpacity={0.02} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid vertical={false} stroke="#E6EDF7" />
-                <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#6480A9" }} axisLine={false} tickLine={false} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#6480A9" }} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={chartTooltipStyle} />
-                <Area type="monotone" dataKey="beneficiaries" name="Beneficiaries" stroke="#0B68C5" strokeWidth={2.5} fill="url(#adminTrendBeneficiaries)" animationDuration={900} />
-                <Area type="monotone" dataKey="assistance" name="Assistance" stroke="#C9A93F" strokeWidth={2.5} fill="url(#adminTrendAssistance)" animationDuration={900} animationBegin={150} />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </article>
-
-        <article className="min-w-0 rounded-[28px] border border-[#DCE7F5] bg-white p-5 shadow-sm sm:p-6">
-          <div>
-            <h3 className="text-lg font-bold text-[#0B1A3E]">Assistance by type</h3>
-            <p className="mt-1 text-xs text-[#4D6482]">{periodLabel}</p>
-          </div>
-          <div className="mt-5 h-[280px] min-w-0">
-            {assistanceTypes.length ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={assistanceTypes} layout="vertical" margin={{ top: 4, right: 12, left: 4, bottom: 0 }}>
-                  <CartesianGrid horizontal={false} stroke="#E6EDF7" />
-                  <XAxis type="number" allowDecimals={false} hide />
-                  <YAxis type="category" dataKey="label" width={118} tick={{ fontSize: 10, fill: "#405B80" }} axisLine={false} tickLine={false} />
-                  <Tooltip contentStyle={chartTooltipStyle} cursor={{ fill: "#F5F8FC" }} />
-                  <Bar dataKey="value" name="Records" radius={[0, 8, 8, 0]} barSize={18} animationDuration={900}>
-                    {assistanceTypes.map((entry) => (
-                      <Cell key={entry.label} fill={entry.color} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-slate-200 text-sm text-slate-500">
-                No assistance records in this period.
-              </div>
-            )}
-          </div>
-        </article>
+      <MonthlyChart trend={trend} />
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <AssistanceBars title="Assistance by type" period={periodLabel} data={assistanceTypes} />
+        <AssistanceBars title="Assistance outcomes" period={periodLabel} data={assistanceOutcomes} />
       </div>
     </section>
   );

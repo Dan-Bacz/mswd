@@ -1,0 +1,249 @@
+.metricEntrance {
+  min-width: 0;
+  perspective: 900px;
+  animation: enter 650ms cubic-bezier(.2, .75, .25, 1) var(--delay) both;
+}
+
+.metric {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  height: 100%;
+  align-items: flex-start;
+  gap: .8rem;
+  overflow: hidden;
+  padding: 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--accent), transparent 45%);
+  border-radius: 1.5rem;
+  color: white;
+  background:
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--accent), transparent 65%), transparent 70%),
+    linear-gradient(135deg, var(--base), color-mix(in srgb, var(--base), #050e22 48%));
+  box-shadow: inset 0 1px rgb(255 255 255 / 22%), 0 5px 0 var(--base), 0 15px 25px -14px var(--base);
+  transition: transform 250ms ease, box-shadow 250ms ease;
+}
+
+.metric::before {
+  position: absolute;
+  z-index: -1;
+  inset: -3.6rem -1.3rem auto auto;
+  width: 9rem;
+  aspect-ratio: 1;
+  border: 1.25rem solid rgb(255 255 255 / 8%);
+  border-radius: 50%;
+  content: "";
+}
+
+.metric:focus-visible {
+  outline: 2px solid #1950a0;
+  outline-offset: 4px;
+}
+
+.metricIcon {
+  display: grid;
+  width: 2.6rem;
+  aspect-ratio: 1;
+  place-items: center;
+  flex: none;
+  border: 1px solid rgb(255 255 255 / 22%);
+  border-radius: .8rem;
+  color: color-mix(in srgb, var(--accent), white 38%);
+  background: linear-gradient(145deg, rgb(255 255 255 / 23%), rgb(255 255 255 / 8%));
+  box-shadow: 0 6px 10px rgb(0 0 0 / 20%);
+}
+
+.panel {
+  container-type: inline-size;
+  min-width: 0;
+  padding: clamp(1rem, 2.5vw, 1.6rem);
+  border: 1px solid #284868;
+  border-radius: 1.75rem;
+  background:
+    radial-gradient(ellipse at right top, #254b70 0%, transparent 62%),
+    linear-gradient(145deg, #102640, #0c1b34);
+  box-shadow: inset 0 1px rgb(255 255 255 / 9%), 0 20px 36px -28px #071a35;
+}
+
+.monthlyChart {
+  --plot-height: 10rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: .5rem;
+  margin-top: 2.6rem;
+}
+
+.axis {
+  display: flex;
+  height: var(--plot-height);
+  flex-direction: column;
+  justify-content: space-between;
+  color: #bbcee7;
+  font-size: .65rem;
+  line-height: 1;
+  text-align: right;
+}
+
+.plot {
+  background: linear-gradient(rgb(205 227 255 / 16%) 1px, transparent 1px) 0 0 / 100% calc(var(--plot-height) / 2);
+}
+
+.months {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  background: linear-gradient(transparent var(--plot-height), #10233e var(--plot-height));
+}
+
+.month {
+  min-width: 0;
+  text-align: center;
+}
+
+.columns {
+  display: flex;
+  height: var(--plot-height);
+  align-items: stretch;
+  justify-content: center;
+  gap: clamp(3px, 1vw, 12px);
+  padding-inline: 2px;
+}
+
+.columnSlot {
+  position: relative;
+  width: 38%;
+  max-width: 2.5rem;
+}
+
+.column,
+.horizontalBar {
+  position: absolute;
+  display: block;
+  background: linear-gradient(110deg, color-mix(in srgb, var(--bar-color), white 27%), var(--bar-color) 55%, color-mix(in srgb, var(--bar-color), #0b1831 20%));
+  box-shadow: 0 5px 13px rgb(0 0 0 / 22%);
+}
+
+.column {
+  --depth: clamp(2px, .65vw, 5px);
+  right: var(--depth);
+  bottom: 0;
+  left: 0;
+  height: var(--size);
+  transform-origin: bottom;
+  animation: rise 880ms cubic-bezier(.19, 1, .22, 1) var(--delay) both;
+}
+
+.column::before,
+.column::after,
+.horizontalBar::after {
+  position: absolute;
+  content: "";
+}
+
+.column::before {
+  inset: calc(-1 * var(--depth)) 0 auto;
+  height: var(--depth);
+  background: color-mix(in srgb, var(--bar-color), white 46%);
+  transform: skewX(-45deg);
+  transform-origin: bottom;
+}
+
+.column::after {
+  inset: 0 calc(-1 * var(--depth)) 0 auto;
+  width: var(--depth);
+  background: color-mix(in srgb, var(--bar-color), #071a35 36%);
+  transform: skewY(-45deg);
+  transform-origin: left;
+}
+
+.columnValue {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--size) + 7px);
+  left: 0;
+  color: #e3edfa;
+  font-size: clamp(.55rem, 1.3vw, .7rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  animation: fade 450ms ease calc(var(--delay) + 260ms) both;
+}
+
+.monthLabel {
+  display: block;
+  border-top: 1px solid #526884;
+  padding-top: .5rem;
+  color: #d4e2f3;
+  font-size: .7rem;
+  font-weight: 600;
+}
+
+.track {
+  position: relative;
+  height: .75rem;
+  margin-right: 4px;
+  border-radius: .375rem;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), rgb(255 255 255 / 12%) calc(25% - 1px) 25%), rgb(0 0 0 / 24%);
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 18%);
+}
+
+.horizontalBar {
+  inset: 0 auto 0 0;
+  width: var(--size);
+  border-radius: .375rem 2px 2px .375rem;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--bar-color), white 42%) 0 24%, var(--bar-color) 26% 72%, color-mix(in srgb, var(--bar-color), #0c1b34 30%) 75%);
+  transform-origin: left;
+  animation: extend 780ms cubic-bezier(.19, 1, .22, 1) var(--delay) both;
+}
+
+.horizontalBar::after {
+  inset: 1px -4px 1px auto;
+  width: 4px;
+  border-radius: 0 2px 2px 0;
+  background: color-mix(in srgb, var(--bar-color), #0c1b34 36%);
+  transform: skewY(-20deg);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .metric:hover {
+    transform: translateY(-5px) rotateX(3deg);
+    box-shadow: inset 0 1px rgb(255 255 255 / 24%), 0 8px 0 var(--base), 0 22px 28px -16px var(--base);
+  }
+}
+
+@keyframes enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes rise {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes extend {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .metricEntrance,
+  .column,
+  .columnValue,
+  .horizontalBar {
+    animation: none;
+  }
+
+  .metric {
+    transition: none;
+  }
+}
+
+@container (max-width: 32rem) {
+  .columnValue {
+    display: none;
+  }
+}
