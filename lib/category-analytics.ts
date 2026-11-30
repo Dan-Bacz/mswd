@@ -1,6 +1,8 @@
 import { db } from "@/lib/db";
 import { officerCategoryColor } from "@/lib/officer-category-colors";
 
+export const categoryNameOrder = { name: "asc" } as const;
+
 export const categoryAnalyticsSelect = {
   id: true,
   name: true,

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Check, ChevronDown, FolderTree, SlidersHorizontal } from "lucide-react";
 import { CategoryAnalyticsCard } from "@/components/dashboard/category-analytics-card";
-import { categoryAnalyticsSelect, categorySortOptions, getCategoryAnalytics, sortCategoryAnalytics } from "@/lib/category-analytics";
+import { categoryAnalyticsSelect, categoryNameOrder, categorySortOptions, getCategoryAnalytics, sortCategoryAnalytics } from "@/lib/category-analytics";
 import { db } from "@/lib/db";
 import { CreateCategoryDialog } from "@/components/admin/create-category-dialog";
 import { isPwdCategory } from "@/lib/utils";
@@ -16,7 +16,7 @@ export default async function CategoriesPage({
   const { sort } = await searchParams;
   const currentSort = categorySortOptions.find((option) => option.id === sort) ?? categorySortOptions[0];
   const allCategories = await db.category.findMany({
-    orderBy: { name: "asc" },
+    orderBy: categoryNameOrder,
     select: categoryAnalyticsSelect,
   });
   const categoryCards = await getCategoryAnalytics(allCategories.filter((category) => !isPwdCategory(category.name)));
