@@ -653,14 +653,14 @@ export function ReportBuilder({
           </div>
           <ReportDisclosure enabled={officerMode} title={`Registration totals by ${periodLabels[period].toLowerCase()}`}>
           <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-            <table className="w-full min-w-[440px] text-left text-sm">
+            <table className="w-full min-w-[520px] table-auto text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase text-slate-600">
-                <tr><th className="px-4 py-3">{periodLabels[period]}</th><th className="px-4 py-3 text-right">New beneficiaries</th></tr>
+                <tr><th className="whitespace-nowrap px-4 py-3">{periodLabels[period]}</th><th className="whitespace-nowrap px-4 py-3 text-right">New beneficiaries</th></tr>
               </thead>
               <tbody>
                 {membershipSummary.length ? membershipSummary.map((row) => (
                   <tr key={row.key} className="border-t border-slate-100">
-                    <td className="px-4 py-3">{row.label}</td><td className="px-4 py-3 text-right font-semibold">{row.count}</td>
+                    <td className="whitespace-nowrap px-4 py-3">{row.label}</td><td className="whitespace-nowrap px-4 py-3 text-right font-semibold">{row.count}</td>
                   </tr>
                 )) : <EmptyRow columns={2} />}
               </tbody>
@@ -668,20 +668,20 @@ export function ReportBuilder({
           </div>
           </ReportDisclosure>
           <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-            <table className="w-full min-w-[720px] text-left text-sm">
+            <table className="w-full min-w-[980px] table-auto text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase text-slate-600">
                 <tr>
-                  <th className="px-4 py-3">Member ID</th><th className="px-4 py-3">Name</th>
-                  <th className="px-4 py-3">Membership date</th><th className="px-4 py-3">Category</th>
-                  <th className="px-4 py-3">Barangay</th><th className="px-4 py-3">Status</th>
+                  <th className="whitespace-nowrap px-4 py-3">Member ID</th><th className="min-w-56 px-4 py-3">Name</th>
+                  <th className="whitespace-nowrap px-4 py-3">Membership date</th><th className="min-w-48 px-4 py-3">Category</th>
+                  <th className="min-w-40 px-4 py-3">Barangay</th><th className="whitespace-nowrap px-4 py-3">Status</th>
                 </tr>
               </thead>
               <tbody>
                 {reportBeneficiaries.length ? reportBeneficiaries.map((row) => (
-                  <tr key={row.beneficiaryNumber} className="border-t border-slate-100">
-                    <td className="px-4 py-3">{row.beneficiaryNumber}</td><td className="px-4 py-3">{row.fullName}</td>
-                    <td className="px-4 py-3">{displayDate(row.registrationDate)}</td><td className="px-4 py-3">{row.categoryName}</td>
-                    <td className="px-4 py-3">{row.barangay || "—"}</td><td className="px-4 py-3">{row.status}</td>
+                  <tr key={row.beneficiaryNumber} className="border-t border-slate-100 align-top odd:bg-slate-50/40">
+                    <td className="whitespace-nowrap px-4 py-3">{row.beneficiaryNumber}</td><td className="min-w-56 px-4 py-3 font-medium break-words">{row.fullName}</td>
+                    <td className="whitespace-nowrap px-4 py-3">{displayDate(row.registrationDate)}</td><td className="min-w-48 px-4 py-3 break-words">{row.categoryName}</td>
+                    <td className="min-w-40 px-4 py-3 break-words">{row.barangay || "—"}</td><td className="whitespace-nowrap px-4 py-3">{row.status}</td>
                   </tr>
                 )) : <EmptyRow columns={6} />}
               </tbody>
@@ -706,18 +706,18 @@ export function ReportBuilder({
           </div>
           <ReportDisclosure enabled={officerMode} title={`Assistance totals by ${periodLabels[period].toLowerCase()}`}>
           <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-            <table className="w-full min-w-[600px] text-left text-sm">
+            <table className="w-full min-w-[680px] table-auto text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase text-slate-600">
                 <tr>
-                  <th className="px-4 py-3">{periodLabels[period]}</th><th className="px-4 py-3">Assistance type</th>
-                  <th className="px-4 py-3 text-right">Applications / records</th>
+                  <th className="whitespace-nowrap px-4 py-3">{periodLabels[period]}</th><th className="min-w-56 px-4 py-3">Assistance type</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-right">Applications / records</th>
                 </tr>
               </thead>
               <tbody>
                 {assistanceSummary.length ? assistanceSummary.map((row) => (
                   <tr key={`${row.key}-${row.typeLabel}`} className="border-t border-slate-100">
-                    <td className="px-4 py-3">{row.label}</td><td className="px-4 py-3">{row.typeLabel}</td>
-                    <td className="px-4 py-3 text-right font-semibold">{row.count}</td>
+                    <td className="whitespace-nowrap px-4 py-3">{row.label}</td><td className="min-w-56 px-4 py-3 break-words">{row.typeLabel}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right font-semibold">{row.count}</td>
                   </tr>
                 )) : <EmptyRow columns={3} />}
               </tbody>
@@ -726,25 +726,25 @@ export function ReportBuilder({
           </ReportDisclosure>
           {officerMode ? <OfficerAssistanceTable rows={filteredAssistance} /> :
           <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-            <table className="w-full min-w-[780px] text-left text-sm">
+            <table className="w-full min-w-[1500px] table-auto text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase text-slate-600">
                 <tr>
-                  <th className="px-4 py-3">Reference</th><th className="px-4 py-3">Date visited / provided</th>
-                  <th className="px-4 py-3">Assistance type</th><th className="px-4 py-3">Beneficiary / category</th>
-                  <th className="px-4 py-3">Assigned staff</th><th className="px-4 py-3">Details</th>
-                  <th className="px-4 py-3">Amount</th><th className="px-4 py-3">Outcome</th>
+                  <th className="whitespace-nowrap px-4 py-3">Reference</th><th className="whitespace-nowrap px-4 py-3">Date visited / provided</th>
+                  <th className="min-w-52 px-4 py-3">Assistance type</th><th className="min-w-64 px-4 py-3">Beneficiary / category</th>
+                  <th className="min-w-48 px-4 py-3">Assigned staff</th><th className="min-w-[28rem] px-4 py-3">Details</th>
+                  <th className="whitespace-nowrap px-4 py-3">Amount</th><th className="min-w-36 px-4 py-3">Outcome</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredAssistance.length ? filteredAssistance.map((row) => (
-                  <tr key={row.referenceNumber} className="border-t border-slate-100">
-                    <td className="px-4 py-3">{row.referenceNumber}</td><td className="px-4 py-3">{displayDate(row.providedAt || row.visitDate)}</td>
-                    <td className="px-4 py-3">{row.type === "OTHER" && row.otherType ? row.otherType : ASSISTANCE_TYPE_LABELS[row.type]}</td>
-                    <td className="px-4 py-3"><span className="font-semibold">{row.beneficiaryName}</span><span className="block text-xs text-slate-500">{row.beneficiaryNumber} · {row.categoryName}</span></td>
-                    <td className="px-4 py-3">{row.staffName}</td>
-                    <td className="max-w-72 px-4 py-3 text-xs text-slate-600">{assistanceDetail(row)}</td>
-                    <td className="px-4 py-3">{row.financialAmount === null ? "—" : `₱${row.financialAmount.toLocaleString("en-PH", { minimumFractionDigits: 2 })}`}</td>
-                    <td className="px-4 py-3">{ASSISTANCE_OUTCOME_LABELS[row.outcome]}</td>
+                  <tr key={row.referenceNumber} className="border-t border-slate-100 align-top odd:bg-slate-50/40">
+                    <td className="whitespace-nowrap px-4 py-3 font-medium">{row.referenceNumber}</td><td className="whitespace-nowrap px-4 py-3">{displayDate(row.providedAt || row.visitDate)}</td>
+                    <td className="min-w-52 px-4 py-3 break-words">{row.type === "OTHER" && row.otherType ? row.otherType : ASSISTANCE_TYPE_LABELS[row.type]}</td>
+                    <td className="min-w-64 px-4 py-3 break-words"><span className="font-semibold">{row.beneficiaryName}</span><span className="block text-xs text-slate-500">{row.beneficiaryNumber} · {row.categoryName}</span></td>
+                    <td className="min-w-48 px-4 py-3 break-words">{row.staffName}</td>
+                    <td className="max-w-[28rem] whitespace-normal break-words px-4 py-3 text-xs leading-5 text-slate-600">{assistanceDetail(row)}</td>
+                    <td className="whitespace-nowrap px-4 py-3">{row.financialAmount === null ? "—" : `₱${row.financialAmount.toLocaleString("en-PH", { minimumFractionDigits: 2 })}`}</td>
+                    <td className="min-w-36 px-4 py-3 break-words">{ASSISTANCE_OUTCOME_LABELS[row.outcome]}</td>
                   </tr>
                 )) : <EmptyRow columns={8} />}
               </tbody>
