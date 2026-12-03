@@ -406,15 +406,15 @@ export function ReportBuilder({
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-7">
       <header className="relative isolate overflow-hidden rounded-[2rem] border border-[#1b4d88] bg-[linear-gradient(135deg,#061a38_0%,#0b4599_58%,#0b68c5_100%)] px-6 py-7 text-white shadow-[0_28px_70px_-28px_rgba(7,28,58,0.65)] sm:px-8 sm:py-9">
         <div className="pointer-events-none absolute -right-16 -top-24 h-80 w-80 rounded-full bg-[#ffd21f]/20 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-36 left-1/3 h-72 w-72 rounded-full bg-cyan-300/10 blur-3xl" />
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
             {!officerMode && <p className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-[#ffd21f]"><Sparkles className="h-3.5 w-3.5" /> MSWD intelligence center</p>}
-            <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Reports &amp; analytics</h1>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-blue-100">{officerMode ? "Review beneficiary registrations and assistance records in your assigned categories." : "A clear operational view of beneficiary reach and assistance delivery across the municipal office."}</p>
+            <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">{officerMode ? "Reports & analytics" : "Admin reports"}</h1>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-blue-100">{officerMode ? "Review beneficiary registrations and assistance records in your assigned categories." : "Create clear, printable reports for beneficiary registrations and assistance delivery."}</p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row lg:flex-col lg:items-end">
             {!officerMode && reportMode === "assistance" && <button
@@ -464,10 +464,12 @@ export function ReportBuilder({
             <span className="inline-flex items-center gap-2"><CalendarRange className="size-4" aria-hidden="true" />{displayDate(dateRange.startDate)} to {displayDate(dateRange.endDate)}</span>
             <span className="inline-flex items-center gap-2"><FolderTree className="size-4" aria-hidden="true" />{categoryFilter === "ALL" ? "All assigned categories" : categoryFilter}</span>
           </div>
-        ) : <div className="relative mt-7 grid gap-3 border-t border-slate-200 pt-5 text-xs text-slate-500 sm:grid-cols-3"><span className="inline-flex items-center gap-2"><CalendarRange className="h-4 w-4 text-[#A88724]" /> {dateRange.startDate} – {dateRange.endDate}</span><span className="inline-flex items-center gap-2"><ClipboardList className="h-4 w-4 text-[#A88724]" /> {selectedTypeLabel}</span><span className="inline-flex items-center gap-2 sm:justify-end"><ArrowUpRight className="h-4 w-4 text-[#A88724]" /> Live database report</span></div>}
+        ) : <div className="relative mt-7 grid gap-3 border-t border-white/20 pt-5 text-xs text-blue-100 sm:grid-cols-3"><span className="inline-flex items-center gap-2"><CalendarRange className="h-4 w-4 text-[#FFD21F]" /> {dateRange.startDate} – {dateRange.endDate}</span><span className="inline-flex items-center gap-2"><ClipboardList className="h-4 w-4 text-[#FFD21F]" /> {reportMode === "programs" ? "Beneficiary report" : selectedTypeLabel}</span><span className="inline-flex items-center gap-2 sm:justify-end"><ArrowUpRight className="h-4 w-4 text-[#FFD21F]" /> Live database report</span></div>}
       </header>
 
-      <nav className="print:hidden grid gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_16px_40px_-30px_rgba(9,44,92,0.7)] sm:grid-cols-2" aria-label="Report sections">
+      <div className="print:hidden">
+        <div className="mb-3 flex items-end justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0B4599]">Report library</p><h2 className="mt-1 text-xl font-bold text-[#0B1A3E]">Choose what you want to review</h2></div><span className="hidden text-xs font-medium text-slate-500 sm:block">Select one report to focus the page</span></div>
+      <nav className="grid gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_16px_40px_-30px_rgba(9,44,92,0.7)] sm:grid-cols-2" aria-label="Report sections">
         {([
           ["programs", officerMode ? "Beneficiary registrations" : "Beneficiary Report", "Beneficiary registrations by category or program"],
           ["assistance", officerMode ? "Assistance records" : "Assistance Report", "Assistance transactions and outcomes"],
@@ -479,6 +481,7 @@ export function ReportBuilder({
           </button>
         ))}
       </nav>
+      </div>
 
       {officerMode ? (
         <form method="get" className="overflow-hidden rounded-2xl border border-[#D7E6F4] bg-white shadow-sm print:hidden">
@@ -589,6 +592,7 @@ export function ReportBuilder({
         </>
       )}
 
+      <div className="flex items-end justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0B4599]">At a glance</p><h2 className="mt-1 text-xl font-bold text-[#0B1A3E]">{reportMode === "programs" ? "Beneficiary report snapshot" : "Assistance report snapshot"}</h2></div><span className="rounded-full bg-[#EAF3FF] px-3 py-1.5 text-xs font-bold text-[#0B4599]">{reportMode === "programs" ? reportBeneficiaries.length : filteredAssistance.length} records</span></div>
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Report summary">
         {reportMode === "programs" ? (
           <>
@@ -624,7 +628,7 @@ export function ReportBuilder({
 
       <div className={officerMode ? "space-y-6 print:hidden" : "report-print-document space-y-10"}>
         {!officerMode && <div className="hidden print:block">
-          <h1 className="text-2xl font-bold">Mahayag MSWD Reports{qualifier}</h1>
+          <h1 className="text-2xl font-bold">Mahayag MSWD {reportMode === "programs" ? "Beneficiary Report" : "Assistance Report"}{qualifier}</h1>
           <p className="mt-1 text-sm">Reporting period: {dateRange.startDate} to {dateRange.endDate}</p>
           <p className="text-sm">Assistance type: {selectedTypeLabel} · {uniqueBeneficiaryCount} unique beneficiaries · {filteredAssistance.length} transactions · ₱{selectedAssistanceTotal.toLocaleString("en-PH", { minimumFractionDigits: 2 })} recorded financial assistance</p>
           <p className="text-sm">Generated: {generatedAt}</p>
