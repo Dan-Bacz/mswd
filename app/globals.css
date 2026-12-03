@@ -444,6 +444,20 @@ button {
     visibility: visible !important;
   }
 
+  body:has(.report-print-document) *:not(:has(.report-print-document), .report-print-document, .report-print-document *) {
+    display: none !important;
+  }
+
+  html:has(.report-print-document),
+  body:has(.report-print-document),
+  body:has(.report-print-document) :is(.app-shell, .app-content, .app-main) {
+    display: block;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+  }
+
   .report-print-document {
     page: report-landscape;
     position: static;
