@@ -128,8 +128,8 @@ function BeneficiaryDocuments({ beneficiaryId, documents, intakeHref, intakeLabe
                 <p className="text-sm font-bold text-[#102748]">{intakeLabel}</p>
                 <p className="mt-0.5 text-xs text-[#4D6482]">Saved intake responses</p>
               </div>
-              <Link href={intakeHref} target="_blank" rel="noopener noreferrer" className={linkClass}>
-                View intake form <ArrowUpRight className="size-3.5" aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span>
+              <Link href={intakeHref} className={linkClass}>
+                View intake form <ArrowUpRight className="size-3.5" aria-hidden="true" />
               </Link>
             </li>
           )}
