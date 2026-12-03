@@ -37,6 +37,7 @@ export default function LoginPage() {
         <div className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-[#FFD21F] via-white/80 to-[#E31837]" />
         <div className="pointer-events-none absolute -bottom-40 -right-24 -z-10 h-[420px] w-[420px] rounded-full border border-white/15" />
         <div className="pointer-events-none absolute -bottom-32 -right-16 -z-10 h-[310px] w-[310px] rounded-full border border-white/15" />
+        <span className="login-floating-dave" aria-hidden="true">Dave</span>
 
         <div className="flex items-center gap-4">
           <div className="flex h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/60 bg-white p-1.5 shadow-xl shadow-[#09264a]/35 sm:h-[88px] sm:w-[88px]">
