@@ -63,7 +63,7 @@ function MonthlyChart({ trend, period }: { trend: TrendPoint[]; period: Analytic
       <figcaption className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h3 className="text-lg font-bold text-white">Registrations and assistance</h3>
-          <p className="mt-1 text-sm text-[#bbcee7]">{period === "day" ? "Daily view" : period === "week" ? "Weekly view" : "Monthly view"}</p>
+          <p className="mt-1 text-sm text-[#bbcee7]">{period === "day" ? "Today only" : period === "week" ? "Sunday–Friday only" : "Current month and previous five months"}</p>
         </div>
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-[#d5e4f7]">
           {series.map(({ key, label, color }) => (

@@ -34,8 +34,7 @@ function localMidnight(date: Date) {
 
 function startOfWeek(date: Date) {
   const day = date.getUTCDay();
-  const daysSinceMonday = day === 0 ? 6 : day - 1;
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() - daysSinceMonday));
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() - day));
 }
 
 export default async function AdminDashboardPage({
@@ -60,14 +59,14 @@ export default async function AdminDashboardPage({
   const categoryScope = { in: categories.map(({ id }) => id) };
   const weekStart = startOfWeek(today);
   const trendStart = period === "day"
-    ? new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - 13))
+    ? today
     : period === "week"
-      ? new Date(Date.UTC(weekStart.getUTCFullYear(), weekStart.getUTCMonth(), weekStart.getUTCDate() - 49))
+      ? weekStart
       : monthStart(-5);
   const trendEnd = period === "day"
     ? new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + 1))
     : period === "week"
-      ? new Date(Date.UTC(weekStart.getUTCFullYear(), weekStart.getUTCMonth(), weekStart.getUTCDate() + 7))
+      ? new Date(Date.UTC(weekStart.getUTCFullYear(), weekStart.getUTCMonth(), weekStart.getUTCDate() + 6))
       : monthStart(1);
   const registrationRange = { gte: localMidnight(trendStart), lt: localMidnight(trendEnd) };
   const visitRange = { gte: trendStart, lt: trendEnd };
@@ -112,11 +111,11 @@ export default async function AdminDashboardPage({
   const assistanceProvided = outcomes.find(({ outcome }) => outcome === "PROVIDED")?.value ?? 0;
   const activeOfficers = officerGroups.find(({ status }) => status === "ACTIVE")?._count._all ?? 0;
   const pendingApprovals = officerGroups.find(({ status }) => status === "PENDING_APPROVAL")?._count._all ?? 0;
-  const periodName = period === "day" ? "last 14 days" : period === "week" ? "last 8 weeks" : "last 6 months";
+  const periodName = period === "day" ? "today" : period === "week" ? "this Sunday–Friday week" : "the last 6 months";
 
   const registrationDates = trendRegistrations.map(({ registrationDate }) => manilaDate.format(registrationDate).slice(0, 10));
   const visitDates = trendVisits.map(({ visitDate }) => calendarDay(visitDate));
-  const bucketCount = period === "day" ? 14 : period === "week" ? 8 : 6;
+  const bucketCount = period === "day" || period === "week" ? 1 : 6;
   const trend = Array.from({ length: bucketCount }, (_, index) => {
     const date = period === "day"
       ? new Date(Date.UTC(trendStart.getUTCFullYear(), trendStart.getUTCMonth(), trendStart.getUTCDate() + index))
@@ -175,7 +174,7 @@ export default async function AdminDashboardPage({
         assistanceTypes={assistanceTypes}
         assistanceOutcomes={outcomes}
         period={period}
-        periodLabel={`${period === "day" ? "Last 14 days" : period === "week" ? "Last 8 weeks" : "Last 6 months"} · ${assistanceRecords.toLocaleString("en-PH")} assistance records`}
+        periodLabel={`${period === "day" ? "Today" : period === "week" ? "This Sunday–Friday week" : "Last 6 months"} · ${assistanceRecords.toLocaleString("en-PH")} assistance records`}
       />
 
       <DashboardActivity events={events} />
