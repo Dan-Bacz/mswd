@@ -22,6 +22,7 @@ export type DashboardMetric = {
 
 type TrendPoint = { label: string; beneficiaries: number; assistance: number };
 type BarDatum = { label: string; value: number; color: string };
+export type AnalyticsPeriod = "day" | "week" | "month";
 
 const number = new Intl.NumberFormat("en-PH");
 const compactNumber = new Intl.NumberFormat("en-PH", { notation: "compact", maximumFractionDigits: 1 });
@@ -51,7 +52,7 @@ function MetricCard({ metric, index }: { metric: DashboardMetric; index: number 
   );
 }
 
-function MonthlyChart({ trend }: { trend: TrendPoint[] }) {
+function MonthlyChart({ trend, period }: { trend: TrendPoint[]; period: AnalyticsPeriod }) {
   const maximum = Math.max(4, ...trend.flatMap((month) => [month.beneficiaries, month.assistance]));
   const magnitude = 10 ** Math.floor(Math.log10(maximum));
   const axisStep = maximum <= 10 ? 1 : magnitude;
@@ -62,7 +63,7 @@ function MonthlyChart({ trend }: { trend: TrendPoint[] }) {
       <figcaption className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h3 className="text-lg font-bold text-white">Registrations and assistance</h3>
-          <p className="mt-1 text-sm text-[#bbcee7]">Last six months</p>
+          <p className="mt-1 text-sm text-[#bbcee7]">{period === "day" ? "Daily view" : period === "week" ? "Weekly view" : "Monthly view"}</p>
         </div>
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-[#d5e4f7]">
           {series.map(({ key, label, color }) => (
@@ -79,7 +80,7 @@ function MonthlyChart({ trend }: { trend: TrendPoint[] }) {
           {[ceiling, ceiling / 2, 0].map((tick) => <span key={tick}>{compactNumber.format(tick)}</span>)}
         </div>
         <div className={styles.plot}>
-          <ol className={styles.months} aria-label="Monthly record counts">
+          <ol className={styles.months} aria-label={`${period} record counts`}>
             {trend.map((month, monthIndex) => (
               <li key={month.label} className={styles.month}>
                 <div className={styles.columns}>
@@ -111,11 +112,11 @@ function MonthlyChart({ trend }: { trend: TrendPoint[] }) {
         </div>
       </div>
       <details className="mt-4 border-t border-white/15 pt-3 text-sm text-[#d5e4f7]">
-        <summary className="w-fit cursor-pointer font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">View monthly counts</summary>
+        <summary className="w-fit cursor-pointer font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">View {period} counts</summary>
         <table className="mt-3 w-full text-left text-xs tabular-nums sm:text-sm">
           <thead>
             <tr>
-              <th scope="col" className="pb-2 pr-2">Month</th>
+              <th scope="col" className="pb-2 pr-2">{period === "day" ? "Day" : period === "week" ? "Week" : "Month"}</th>
               <th scope="col" className="pb-2 text-right">Registrations</th>
               <th scope="col" className="pb-2 pl-2 text-right">Assistance</th>
             </tr>
@@ -181,12 +182,14 @@ export function AdminDashboardAnalytics({
   trend,
   assistanceTypes,
   assistanceOutcomes,
+  period,
   periodLabel,
 }: {
   metrics: DashboardMetric[];
   trend: TrendPoint[];
   assistanceTypes: BarDatum[];
   assistanceOutcomes: BarDatum[];
+  period: AnalyticsPeriod;
   periodLabel: string;
 }) {
   return (
@@ -195,7 +198,14 @@ export function AdminDashboardAnalytics({
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {metrics.map((metric, index) => <MetricCard key={metric.label} metric={metric} index={index} />)}
       </div>
-      <MonthlyChart trend={trend} />
+      <nav aria-label="Analytics period" className="flex flex-wrap gap-2">
+        {[{ id: "day", label: "By day" }, { id: "week", label: "By week" }, { id: "month", label: "By month" }].map((option) => (
+          <Link key={option.id} href={`/admin/dashboard?period=${option.id}`} aria-current={period === option.id ? "page" : undefined} className="rounded-lg border border-[#B8C9DF] px-4 py-2 text-sm font-semibold text-[#0B4599] hover:bg-[#EEF6FF] aria-[current=page]:border-[#0B4599] aria-[current=page]:bg-[#0B4599] aria-[current=page]:text-white">
+            {option.label}
+          </Link>
+        ))}
+      </nav>
+      <MonthlyChart trend={trend} period={period} />
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <AssistanceBars title="Assistance by type" period={periodLabel} data={assistanceTypes} />
         <AssistanceBars title="Assistance outcomes" period={periodLabel} data={assistanceOutcomes} />
