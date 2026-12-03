@@ -8,11 +8,14 @@ export const dynamic = "force-dynamic";
 export default async function ReportsPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ startDate?: string; endDate?: string }>;
+  searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   await requireAdmin();
   const params = await searchParams;
-  const dateRange = getReportDateRange(params?.startDate, params?.endDate);
+  const dateRange = getReportDateRange(
+    typeof params?.startDate === "string" ? params.startDate : undefined,
+    typeof params?.endDate === "string" ? params.endDate : undefined,
+  );
   const data = await getReportData(dateRange);
   const staff = await db.user.findMany({
     where: { role: { name: "OFFICER" } },
@@ -27,6 +30,7 @@ export default async function ReportsPage({
       assistance={data.assistance}
       assistanceTypes={data.assistanceTypes}
       staffOptions={staff}
+      initialFilters={params}
       generatedAt={new Intl.DateTimeFormat("en-PH", {
         dateStyle: "medium",
         timeStyle: "short",

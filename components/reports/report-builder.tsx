@@ -229,7 +229,9 @@ export function ReportBuilder({
   officerMode?: boolean;
 }) {
   const [period, setPeriod] = useState<Period>(typeof initialFilters?.group === "string" && isPeriod(initialFilters.group) ? initialFilters.group : "month");
-  const [reportMode, setReportMode] = useState<ReportMode>(officerMode && initialFilters?.report !== "programs" ? "assistance" : "programs");
+  const [reportMode, setReportMode] = useState<ReportMode>(officerMode
+    ? initialFilters?.report === "programs" ? "programs" : "assistance"
+    : initialFilters?.report === "assistance" ? "assistance" : "programs");
   const [assistanceType, setAssistanceType] = useState<string>(assistanceTypes.find((type) => type === initialFilters?.type) ?? "ALL");
   const [typeModalOpen, setTypeModalOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -415,7 +417,7 @@ export function ReportBuilder({
             <p className="mt-3 max-w-2xl text-sm leading-6 text-blue-100">{officerMode ? "Review beneficiary registrations and assistance records in your assigned categories." : "A clear operational view of beneficiary reach and assistance delivery across the municipal office."}</p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row lg:flex-col lg:items-end">
-            {!officerMode && <button
+            {!officerMode && reportMode === "assistance" && <button
               type="button"
               className="print:hidden inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-white/30 bg-white px-5 text-sm font-bold text-[#0b4599] shadow-xl transition hover:-translate-y-0.5 hover:bg-[#fff9df] focus:outline-none focus:ring-4 focus:ring-[#ffd21f]/40"
               onClick={() => setTypeModalOpen(true)}
@@ -426,7 +428,7 @@ export function ReportBuilder({
             </button>}
             <button type="button" onClick={() => window.print()} className="print:hidden inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#E3F2FF] px-4 text-sm font-bold text-[#0B4599] shadow-md hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
               {officerMode ? <Printer className="size-4" aria-hidden="true" /> : <FileDown className="size-4" aria-hidden="true" />}
-              {officerMode ? reportMode === "programs" ? "Print beneficiary list" : "Print assistance records" : "Print / Save PDF"}
+              {officerMode ? reportMode === "programs" ? "Print beneficiary list" : "Print assistance records" : reportMode === "programs" ? "Print beneficiary report" : "Print assistance report"}
             </button>
           </div>
         </div>
@@ -465,13 +467,11 @@ export function ReportBuilder({
         ) : <div className="relative mt-7 grid gap-3 border-t border-slate-200 pt-5 text-xs text-slate-500 sm:grid-cols-3"><span className="inline-flex items-center gap-2"><CalendarRange className="h-4 w-4 text-[#A88724]" /> {dateRange.startDate} – {dateRange.endDate}</span><span className="inline-flex items-center gap-2"><ClipboardList className="h-4 w-4 text-[#A88724]" /> {selectedTypeLabel}</span><span className="inline-flex items-center gap-2 sm:justify-end"><ArrowUpRight className="h-4 w-4 text-[#A88724]" /> Live database report</span></div>}
       </header>
 
-      <nav className={`print:hidden grid gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_16px_40px_-30px_rgba(9,44,92,0.7)] ${officerMode ? "sm:grid-cols-2" : "sm:grid-cols-3"}`} aria-label="Report sections">
+      <nav className="print:hidden grid gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_16px_40px_-30px_rgba(9,44,92,0.7)] sm:grid-cols-2" aria-label="Report sections">
         {([
-          ["programs", officerMode ? "Beneficiary registrations" : "Programs and Services", "Beneficiary registrations by category or program"],
-          ["assistance", officerMode ? "Assistance records" : "Type of Assistance", "Assistance transactions and outcomes"],
-          ["staff", "Staff", "Beneficiaries and assistance handled by staff"],
+          ["programs", officerMode ? "Beneficiary registrations" : "Beneficiary Report", "Beneficiary registrations by category or program"],
+          ["assistance", officerMode ? "Assistance records" : "Assistance Report", "Assistance transactions and outcomes"],
         ] as const)
-          .filter(([value]) => !officerMode || value !== "staff")
           .map(([value, label, description]) => (
           <button key={value} type="button" onClick={() => setReportMode(value)} className={`rounded-xl px-4 py-3 text-left transition focus:outline-none focus:ring-4 focus:ring-blue-100 ${reportMode === value ? "bg-[#0b4599] text-white shadow-md" : "text-[#0b1a3e] hover:bg-blue-50"}`} aria-pressed={reportMode === value}>
             <span className="block text-sm font-bold">{label}</span>
@@ -541,6 +541,11 @@ export function ReportBuilder({
       ) : (
         <>
         <form method="get" className="print:hidden flex flex-wrap items-end gap-4 rounded-[1.5rem] border border-slate-200 bg-white p-5 shadow-[0_20px_50px_-35px_rgba(9,44,92,0.7)]">
+          <input type="hidden" name="report" value={reportMode} />
+          <input type="hidden" name="category" value={categoryFilter} />
+          <input type="hidden" name="sort" value={categorySort} />
+          <input type="hidden" name="type" value={assistanceType} />
+          <input type="hidden" name="group" value={period} />
           <div className="w-full border-b border-slate-100 pb-3"><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0b4599]">Report controls</p><p className="mt-1 text-sm text-slate-500">Choose a reporting window and the time grouping used in the summaries.</p></div>
           <label className="grid gap-1 text-sm font-medium text-slate-700">
             <span className="text-xs font-bold uppercase tracking-wide text-slate-500">From</span>
@@ -572,18 +577,20 @@ export function ReportBuilder({
 
         <section className="print:hidden rounded-[1.5rem] border border-slate-200 bg-white p-5 shadow-[0_20px_50px_-35px_rgba(9,44,92,0.7)]" aria-label="Report filters">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4"><div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0b4599]">Explore the data</p><h2 className="mt-1 text-lg font-bold text-[#0b1a3e]">{reportMode === "programs" ? "Filter programs and services" : reportMode === "staff" ? "Filter staff activity" : "Filter assistance records"}</h2></div><span className="rounded-full bg-[#eef6ff] px-3 py-1.5 text-xs font-bold text-[#0b4599]">{reportMode === "programs" ? filteredBeneficiaries.length : filteredAssistance.length} matching records</span></div>
-          <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(240px,1.5fr)_minmax(170px,0.7fr)_minmax(170px,0.7fr)]">
+            <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(240px,1.5fr)_minmax(170px,0.7fr)_minmax(170px,0.7fr)_minmax(170px,0.7fr)]">
             <label className="grid gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">Search reports<input value={search} onChange={(event) => setSearch(event.currentTarget.value)} placeholder={reportMode === "programs" ? "Beneficiary, ID, category, barangay..." : "Beneficiary, staff, reference, provider..."} className="h-11 rounded-xl border border-slate-300 bg-slate-50 px-4 text-sm font-medium normal-case tracking-normal outline-none focus:border-[#0B68C5] focus:bg-white focus:ring-4 focus:ring-blue-100" /></label>
             <label className="grid gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">Category<select value={categoryFilter} onChange={(event) => setCategoryFilter(event.currentTarget.value)} className="h-11 rounded-xl border border-slate-300 bg-slate-50 px-3 text-sm font-medium normal-case tracking-normal outline-none focus:border-[#0B68C5] focus:bg-white focus:ring-4 focus:ring-blue-100"><option value="ALL">All categories</option>{reportCategories.map((category) => <option key={category} value={category}>{category}</option>)}</select></label>
               {!officerMode && <label className="grid gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">Staff<select value={staffFilter} onChange={(event) => setStaffFilter(event.currentTarget.value)} className="h-11 rounded-xl border border-slate-300 bg-slate-50 px-3 text-sm font-medium normal-case tracking-normal outline-none focus:border-[#0B68C5] focus:bg-white focus:ring-4 focus:ring-blue-100"><option value="ALL">All staff</option>{reportStaff.map((staff) => <option key={staff.id} value={staff.id}>{staff.name}</option>)}</select></label>}
+              <label className="grid gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">Sort by category<select value={categorySort} onChange={(event) => setCategorySort(event.currentTarget.value as CategorySort)} className="h-11 rounded-xl border border-slate-300 bg-slate-50 px-3 text-sm font-medium normal-case tracking-normal outline-none focus:border-[#0B68C5] focus:bg-white focus:ring-4 focus:ring-blue-100"><option value="recent">Most recent</option><option value="category-asc">Category A–Z</option><option value="category-desc">Category Z–A</option></select></label>
+              {reportMode === "assistance" && <label className="grid gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">Assistance type<select value={assistanceType} onChange={(event) => setAssistanceType(event.currentTarget.value)} className="h-11 rounded-xl border border-slate-300 bg-slate-50 px-3 text-sm font-medium normal-case tracking-normal outline-none focus:border-[#0B68C5] focus:bg-white focus:ring-4 focus:ring-blue-100"><option value="ALL">All assistance types</option>{assistanceTypes.map((value) => <option key={value} value={value}>{ASSISTANCE_TYPE_LABELS[value]}</option>)}</select></label>}
             <div className="ml-auto flex flex-wrap gap-2 text-sm"><span className="rounded-lg bg-blue-50 px-3 py-2 font-semibold text-blue-800">{filteredAssistance.length} transactions</span><span className="rounded-lg bg-emerald-50 px-3 py-2 font-semibold text-emerald-800">₱{selectedAssistanceTotal.toLocaleString("en-PH", { minimumFractionDigits: 2 })} total amount</span></div>
           </div>
         </section>
         </>
       )}
 
-      <section className={`grid gap-3 xl:grid-cols-4 ${officerMode ? "grid-cols-2" : "sm:grid-cols-2"}`} aria-label="Report summary">
-        {officerMode && reportMode === "programs" ? (
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Report summary">
+        {reportMode === "programs" ? (
           <>
             <ReportKpi icon={<ClipboardList />} label="New registrations" value={reportBeneficiaries.length.toLocaleString()} note="Within the reporting period" tone="blue" officerMode />
             <ReportKpi icon={<UsersRound />} label="Active registrations" value={reportBeneficiaries.filter((row) => row.status === "ACTIVE").length.toLocaleString()} note="Currently active" tone="violet" officerMode />
@@ -602,7 +609,7 @@ export function ReportBuilder({
 
       {officerMode && <CategoryActivity rows={categoryActivity} registrations={reportMode === "programs"} />}
 
-      {(!officerMode || reportMode === "assistance") && <ReportDisclosure enabled={officerMode} title="Medicine, goods, and services breakdown"><section className={officerMode ? "bg-white px-4 pb-4 sm:px-5" : "rounded-[1.5rem] border border-slate-200 bg-white p-5 shadow-[0_20px_50px_-35px_rgba(9,44,92,0.65)] sm:p-6"} aria-label="Assistance type summary">
+      {reportMode === "assistance" && <ReportDisclosure enabled={officerMode} title="Medicine, goods, and services breakdown"><section className={officerMode ? "bg-white px-4 pb-4 sm:px-5" : "rounded-[1.5rem] border border-slate-200 bg-white p-5 shadow-[0_20px_50px_-35px_rgba(9,44,92,0.65)] sm:p-6"} aria-label="Assistance type summary">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div><h2 className="text-base font-bold text-[#0B1A3E]">{selectedTypeLabel} summary</h2><p className="mt-1 text-xs text-slate-500">Reporting period: {dateRange.startDate} to {dateRange.endDate}</p></div>
             <div className="text-sm font-semibold text-[#173B70]">{(assistanceType === "MEDICAL_ASSISTANCE" || assistanceType === "ALL") && <p>Medicine quantity recorded: {medicineQuantityTotal.toLocaleString()}</p>}{(assistanceType !== "MEDICAL_ASSISTANCE") && <p>Items / goods quantity recorded: {itemQuantityTotal.toLocaleString()}</p>}</div>
@@ -623,7 +630,7 @@ export function ReportBuilder({
           <p className="text-sm">Generated: {generatedAt}</p>
         </div>}
 
-        {(!officerMode || reportMode === "programs") && <section aria-labelledby="membership-report-heading" className="space-y-3">
+        {reportMode === "programs" && <section aria-labelledby="membership-report-heading" className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 id="membership-report-heading" className="text-xl font-bold text-slate-900">Beneficiary membership report</h2>
@@ -678,7 +685,7 @@ export function ReportBuilder({
           </div>
         </section>}
 
-        {(!officerMode || reportMode === "assistance") && <section aria-labelledby="assistance-report-heading" className="space-y-3">
+        {reportMode === "assistance" && <section aria-labelledby="assistance-report-heading" className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 id="assistance-report-heading" className="text-xl font-bold text-slate-900">Assistance activity report</h2>
