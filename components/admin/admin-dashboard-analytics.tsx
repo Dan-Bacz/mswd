@@ -183,6 +183,7 @@ export function AdminDashboardAnalytics({
   assistanceTypes,
   assistanceOutcomes,
   period,
+  selectedDate,
   periodLabel,
 }: {
   metrics: DashboardMetric[];
@@ -190,6 +191,7 @@ export function AdminDashboardAnalytics({
   assistanceTypes: BarDatum[];
   assistanceOutcomes: BarDatum[];
   period: AnalyticsPeriod;
+  selectedDate: string;
   periodLabel: string;
 }) {
   return (
@@ -205,6 +207,14 @@ export function AdminDashboardAnalytics({
           </Link>
         ))}
       </nav>
+      <form action="/admin/dashboard" method="get" className="flex flex-wrap items-end gap-3 rounded-xl border border-[#DCE7F5] bg-[#F7FAFE] p-3">
+        <input type="hidden" name="period" value={period} />
+        <label className="grid gap-1 text-xs font-semibold uppercase tracking-wide text-[#405B80]">
+          {period === "day" ? "Choose day" : period === "week" ? "Choose a date in the week" : "Choose month"}
+          <input name="date" type={period === "month" ? "month" : "date"} value={selectedDate} required className="h-10 rounded-lg border border-[#B8C9DF] bg-white px-3 text-sm font-medium normal-case tracking-normal text-[#0B1A3E]" />
+        </label>
+        <button type="submit" className="h-10 rounded-lg bg-[#0B1A3E] px-4 text-sm font-semibold text-white hover:bg-[#172B4D]">Apply</button>
+      </form>
       <MonthlyChart trend={trend} period={period} />
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <AssistanceBars title="Assistance by type" period={periodLabel} data={assistanceTypes} />

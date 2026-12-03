@@ -16,6 +16,7 @@ const manilaDate = new Intl.DateTimeFormat("sv-SE", {
   day: "2-digit",
 });
 const monthLabel = new Intl.DateTimeFormat("en-PH", { month: "short", timeZone: "UTC" });
+const monthYearLabel = new Intl.DateTimeFormat("en-PH", { month: "long", year: "numeric", timeZone: "UTC" });
 const dayLabel = new Intl.DateTimeFormat("en-PH", { month: "short", day: "numeric", timeZone: "UTC" });
 const outcomeColors = {
   PROVIDED: "#2dcdb0",
@@ -37,37 +38,50 @@ function startOfWeek(date: Date) {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() - day));
 }
 
+function parseSelectedDate(value: string | undefined, period: AnalyticsPeriod, fallback: Date) {
+  const match = period === "month" ? /^(\d{4})-(\d{2})$/.exec(value ?? "") : /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? "");
+  if (!match) return fallback;
+  const year = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  const day = period === "month" ? 1 : Number(match[3]);
+  const date = new Date(Date.UTC(year, month, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month || date.getUTCDate() !== day) return fallback;
+  return date;
+}
+
 export default async function AdminDashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ period?: string | string[] }>;
+  searchParams: Promise<{ period?: string | string[]; date?: string | string[] }>;
 }) {
   const user = await requireAdmin();
-  const { period: requestedPeriod } = await searchParams;
+  const { period: requestedPeriod, date: requestedDate } = await searchParams;
   const periodValue = Array.isArray(requestedPeriod) ? requestedPeriod[0] : requestedPeriod;
   const period: AnalyticsPeriod = periodValue === "day" || periodValue === "week" || periodValue === "month" ? periodValue : "month";
+  const dateValue = Array.isArray(requestedDate) ? requestedDate[0] : requestedDate;
   const now = new Date();
   const today = new Date(`${manilaDate.format(now)}T00:00:00Z`);
-  const year = today.getUTCFullYear();
-  const month = today.getUTCMonth();
-  const monthStart = (offset: number) => new Date(Date.UTC(year, month + offset, 1));
 
   const categories = (await db.category.findMany({
     orderBy: { name: "asc" },
     select: { id: true, name: true },
   })).filter(({ name }) => !isPwdCategory(name));
   const categoryScope = { in: categories.map(({ id }) => id) };
-  const weekStart = startOfWeek(today);
+  const selectedDateValue = parseSelectedDate(dateValue, period, today);
+  const selectedDate = period === "month"
+    ? `${selectedDateValue.getUTCFullYear()}-${String(selectedDateValue.getUTCMonth() + 1).padStart(2, "0")}`
+    : calendarDay(selectedDateValue);
+  const weekStart = startOfWeek(selectedDateValue);
   const trendStart = period === "day"
-    ? today
+    ? selectedDateValue
     : period === "week"
       ? weekStart
-      : monthStart(-5);
+      : new Date(Date.UTC(selectedDateValue.getUTCFullYear(), selectedDateValue.getUTCMonth(), 1));
   const trendEnd = period === "day"
-    ? new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + 1))
+    ? new Date(Date.UTC(selectedDateValue.getUTCFullYear(), selectedDateValue.getUTCMonth(), selectedDateValue.getUTCDate() + 1))
     : period === "week"
       ? new Date(Date.UTC(weekStart.getUTCFullYear(), weekStart.getUTCMonth(), weekStart.getUTCDate() + 6))
-      : monthStart(1);
+      : new Date(Date.UTC(selectedDateValue.getUTCFullYear(), selectedDateValue.getUTCMonth() + 1, 1));
   const registrationRange = { gte: localMidnight(trendStart), lt: localMidnight(trendEnd) };
   const visitRange = { gte: trendStart, lt: trendEnd };
 
@@ -121,19 +135,15 @@ export default async function AdminDashboardPage({
       ? new Date(Date.UTC(trendStart.getUTCFullYear(), trendStart.getUTCMonth(), trendStart.getUTCDate() + index))
       : period === "week"
         ? new Date(Date.UTC(trendStart.getUTCFullYear(), trendStart.getUTCMonth(), trendStart.getUTCDate() + index * 7))
-        : monthStart(index - 5);
+        : trendStart;
     const key = period === "day"
       ? calendarDay(date)
-      : period === "week"
-        ? `${calendarDay(date)}:${calendarDay(new Date(date.getTime() + 6 * 86400000))}`
-        : calendarDay(date).slice(0, 7);
+      : period === "week" ? calendarDay(date) : calendarDay(date).slice(0, 7);
     const matches = (value: string) => period === "day"
       ? value === key
-      : period === "week"
-        ? value >= calendarDay(date) && value <= calendarDay(new Date(date.getTime() + 6 * 86400000))
-        : value.slice(0, 7) === key;
+      : period === "week" ? value === key : value.slice(0, 7) === key;
     return {
-      label: period === "day" ? dayLabel.format(date) : period === "week" ? `Week of ${dayLabel.format(date)}` : monthLabel.format(date),
+      label: period === "day" || period === "week" ? dayLabel.format(date) : monthYearLabel.format(date),
       beneficiaries: registrationDates.filter(matches).length,
       assistance: visitDates.filter(matches).length,
     };
@@ -174,6 +184,7 @@ export default async function AdminDashboardPage({
         assistanceTypes={assistanceTypes}
         assistanceOutcomes={outcomes}
         period={period}
+        selectedDate={selectedDate}
         periodLabel={`${period === "day" ? "Today" : period === "week" ? "This Sunday–Friday week" : "Last 6 months"} · ${assistanceRecords.toLocaleString("en-PH")} assistance records`}
       />
 
