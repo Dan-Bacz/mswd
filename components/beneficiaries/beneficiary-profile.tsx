@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowUpRight, CalendarDays, ClipboardList, FileText, IdCard, MapPin, Pencil, Save, ShieldCheck, UserCircle2 } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, CalendarDays, ClipboardList, FileText, IdCard, MapPin, Pencil, Printer, Save, ShieldCheck, UserCircle2 } from "lucide-react";
 import { updateBeneficiaryAction, updateBeneficiaryIntakeAction, type BeneficiaryActionState } from "@/app/actions/mswd";
 import { MAHAYAG_BARANGAYS } from "@/lib/locations";
 import { VawcIntakeProfile } from "@/components/beneficiaries/vawc-intake-profile";
@@ -60,7 +60,8 @@ export function BeneficiaryProfile({
         <header className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-lg font-bold text-[#102748]">Beneficiary intake form</h1>
           <div className="flex flex-wrap gap-2">
-            <Link href={backHref} className="inline-flex min-h-10 items-center rounded-lg border border-[#D4E3F0] bg-white px-4 text-sm font-semibold text-[#0B4599] hover:bg-[#ECF5FF]">Cancel</Link>
+            <Link href={backHref} className="inline-flex min-h-10 items-center rounded-lg border border-[#D4E3F0] bg-white px-4 text-sm font-semibold text-[#0B4599] hover:bg-[#ECF5FF]">Back to profile</Link>
+            {!canEdit && <button type="button" onClick={() => window.print()} className="print:hidden inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#0B4599] px-4 text-sm font-semibold text-white hover:bg-[#073783]"><Printer className="size-4" aria-hidden="true" />Print intake form</button>}
             {canEdit && <button form="beneficiary-intake-editor" type="submit" disabled={pending} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#0B4599] px-4 text-sm font-semibold text-white hover:bg-[#073783] disabled:opacity-60">
               <Save className="size-4" aria-hidden="true" />{pending ? "Saving..." : "Save changes"}
             </button>}

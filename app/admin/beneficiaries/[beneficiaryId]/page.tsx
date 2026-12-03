@@ -60,7 +60,7 @@ export default async function AdminBeneficiaryProfilePage({ params }: { params: 
       canEdit
       backHref="/admin/beneficiaries"
       officerDocuments={beneficiary.documents.map(({ uploadedAt, ...document }) => ({ ...document, uploadedAt: uploadedAt.toISOString() }))}
-      intakeHref={general || solo ? `/beneficiary-intake/${encodeURIComponent(beneficiary.id)}` : undefined}
+      intakeHref={general || solo ? `/admin/beneficiaries/${encodeURIComponent(beneficiary.id)}/intake` : undefined}
     />
   );
 }
