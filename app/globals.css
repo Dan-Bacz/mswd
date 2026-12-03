@@ -342,6 +342,11 @@ button {
     margin: 18mm;
   }
 
+  @page report-landscape {
+    size: letter landscape;
+    margin: 12mm;
+  }
+
   body {
     background: #fff !important;
     color: #111 !important;
@@ -440,6 +445,7 @@ button {
   }
 
   .report-print-document {
+    page: report-landscape;
     position: absolute;
     inset: 0;
     display: block !important;
@@ -467,5 +473,9 @@ button {
 
   .report-print-document thead {
     display: table-header-group;
+  }
+
+  .report-print-document tr {
+    break-inside: avoid;
   }
 }

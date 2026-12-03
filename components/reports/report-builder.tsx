@@ -2,7 +2,6 @@
 
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import * as XLSX from "xlsx";
-import { Dialog } from "@/components/ui/dialog";
 import { ArrowUpRight, BarChart3, CalendarRange, ChevronDown, ClipboardList, FileDown, FolderTree, MapPin, Printer, SlidersHorizontal, Sparkles, UsersRound, WalletCards } from "lucide-react";
 import { MunicipalDocumentHeader } from "@/components/ui/municipal-document-header";
 import {
@@ -233,7 +232,7 @@ export function ReportBuilder({
     ? initialFilters?.report === "programs" ? "programs" : "assistance"
     : initialFilters?.report === "assistance" ? "assistance" : "programs");
   const [assistanceType, setAssistanceType] = useState<string>(assistanceTypes.find((type) => type === initialFilters?.type) ?? "ALL");
-  const [typeModalOpen, setTypeModalOpen] = useState(false);
+  const [selectedAssistanceRow, setSelectedAssistanceRow] = useState<AssistanceReportRow | null>(null);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState(categoryOptions?.find((category) => category === initialFilters?.category) ?? "ALL");
   const [categorySort, setCategorySort] = useState<CategorySort>(initialFilters?.sort === "category-asc" || initialFilters?.sort === "category-desc" ? initialFilters.sort : "recent");
@@ -417,48 +416,12 @@ export function ReportBuilder({
             <p className="mt-3 max-w-2xl text-sm leading-6 text-blue-100">{officerMode ? "Review beneficiary registrations and assistance records in your assigned categories." : "Create clear, printable reports for beneficiary registrations and assistance delivery."}</p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row lg:flex-col lg:items-end">
-            {!officerMode && reportMode === "assistance" && <button
-              type="button"
-              className="print:hidden inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-white/30 bg-white px-5 text-sm font-bold text-[#0b4599] shadow-xl transition hover:-translate-y-0.5 hover:bg-[#fff9df] focus:outline-none focus:ring-4 focus:ring-[#ffd21f]/40"
-              onClick={() => setTypeModalOpen(true)}
-              aria-label="Select Type of Assistance"
-            >
-              <ClipboardList className="h-5 w-5" />
-              {assistanceType === "ALL" ? "All Types of Assistance" : ASSISTANCE_TYPE_LABELS[assistanceType as keyof typeof ASSISTANCE_TYPE_LABELS]}
-            </button>}
             <button type="button" onClick={() => window.print()} className="print:hidden inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#E3F2FF] px-4 text-sm font-bold text-[#0B4599] shadow-md hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
               {officerMode ? <Printer className="size-4" aria-hidden="true" /> : <FileDown className="size-4" aria-hidden="true" />}
               {officerMode ? reportMode === "programs" ? "Print beneficiary list" : "Print assistance records" : reportMode === "programs" ? "Print beneficiary report" : "Print assistance report"}
             </button>
           </div>
         </div>
-        <Dialog open={typeModalOpen} onOpenChange={setTypeModalOpen}>
-          <Dialog.Title>Choose assistance type</Dialog.Title>
-          <p className="-mt-2 max-w-sm text-sm leading-5 text-slate-500">Select one category to update the report summary, charts, and totals.</p>
-          <div className="mt-5 grid gap-2">
-            <button
-              type="button"
-              aria-pressed={assistanceType === "ALL"}
-              className={`rounded-xl border px-4 py-3 text-left text-sm font-bold transition focus:outline-none focus:ring-4 focus:ring-blue-100 ${assistanceType === "ALL" ? "border-[#0b4599] bg-[#0b4599] text-white shadow-md" : "border-slate-200 bg-white text-[#0b1a3e] hover:border-[#0b68c5] hover:bg-blue-50"}`}
-              onClick={() => { setAssistanceType("ALL"); setTypeModalOpen(false); }}
-            >
-              <span className="block">All types of assistance</span>
-              <span className={`mt-1 block text-xs font-medium ${assistanceType === "ALL" ? "text-blue-100" : "text-slate-500"}`}>Include every assistance category</span>
-            </button>
-            {assistanceTypes.map((value) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={assistanceType === value}
-                className={`rounded-xl border px-4 py-3 text-left text-sm font-bold transition focus:outline-none focus:ring-4 focus:ring-blue-100 ${assistanceType === value ? "border-[#0b4599] bg-[#0b4599] text-white shadow-md" : "border-slate-200 bg-white text-[#0b1a3e] hover:border-[#0b68c5] hover:bg-blue-50"}`}
-                onClick={() => { setAssistanceType(value); setTypeModalOpen(false); }}
-              >
-                <span className="block">{ASSISTANCE_TYPE_LABELS[value]}</span>
-                <span className={`mt-1 block text-xs font-medium ${assistanceType === value ? "text-blue-100" : "text-slate-500"}`}>Filter this report by this service</span>
-              </button>
-            ))}
-          </div>
-        </Dialog>
         {officerMode ? (
           <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 border-t border-white/20 pt-4 text-xs font-medium text-blue-100">
             <span className="inline-flex items-center gap-2"><CalendarRange className="size-4" aria-hidden="true" />{displayDate(dateRange.startDate)} to {displayDate(dateRange.endDate)}</span>
@@ -628,10 +591,13 @@ export function ReportBuilder({
 
       <div className={officerMode ? "space-y-6 print:hidden" : "report-print-document space-y-10"}>
         {!officerMode && <div className="hidden print:block">
-          <h1 className="text-2xl font-bold">Mahayag MSWD {reportMode === "programs" ? "Beneficiary Report" : "Assistance Report"}{qualifier}</h1>
-          <p className="mt-1 text-sm">Reporting period: {dateRange.startDate} to {dateRange.endDate}</p>
-          {reportMode === "assistance" ? <p className="text-sm">Assistance type: {selectedTypeLabel} · {uniqueBeneficiaryCount} unique beneficiaries · {filteredAssistance.length} transactions · ₱{selectedAssistanceTotal.toLocaleString("en-PH", { minimumFractionDigits: 2 })} recorded financial assistance</p> : <p className="text-sm">{reportBeneficiaries.length} beneficiary registrations · {categoryActivity.length} categories represented</p>}
-          <p className="text-sm">Generated: {generatedAt}</p>
+          <MunicipalDocumentHeader />
+          <div className="mt-5 border-b border-slate-300 pb-3 text-center">
+            <h1 className="text-xl font-bold uppercase tracking-wide">{reportMode === "programs" ? "Beneficiary Report" : "Assistance Report"}{qualifier}</h1>
+            <p className="mt-1 text-sm">Reporting period: {dateRange.startDate} to {dateRange.endDate}</p>
+            {reportMode === "assistance" ? <p className="text-sm">Assistance type: {selectedTypeLabel} · {uniqueBeneficiaryCount} unique beneficiaries · {filteredAssistance.length} transactions · ₱{selectedAssistanceTotal.toLocaleString("en-PH", { minimumFractionDigits: 2 })} recorded financial assistance</p> : <p className="text-sm">{reportBeneficiaries.length} beneficiary registrations · {categoryActivity.length} categories represented</p>}
+            <p className="text-sm">Generated: {generatedAt}</p>
+          </div>
         </div>}
 
         {reportMode === "programs" && <section aria-labelledby="membership-report-heading" className="space-y-3">
@@ -726,32 +692,66 @@ export function ReportBuilder({
           </ReportDisclosure>
           {officerMode ? <OfficerAssistanceTable rows={filteredAssistance} /> :
           <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-            <table className="w-full min-w-[1500px] table-auto text-left text-sm">
+            <table className="w-full min-w-[900px] table-auto text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase text-slate-600">
                 <tr>
-                  <th className="whitespace-nowrap px-4 py-3">Reference</th><th className="whitespace-nowrap px-4 py-3">Date visited / provided</th>
-                  <th className="min-w-52 px-4 py-3">Assistance type</th><th className="min-w-64 px-4 py-3">Beneficiary / category</th>
-                  <th className="min-w-48 px-4 py-3">Assigned staff</th><th className="min-w-[28rem] px-4 py-3">Details</th>
-                  <th className="whitespace-nowrap px-4 py-3">Amount</th><th className="min-w-36 px-4 py-3">Outcome</th>
+                  <th className="whitespace-nowrap px-4 py-3">Reference</th><th className="whitespace-nowrap px-4 py-3">Date</th>
+                  <th className="min-w-64 px-4 py-3">Beneficiary / category</th><th className="min-w-52 px-4 py-3">Assistance type</th>
+                  <th className="min-w-36 px-4 py-3">Outcome</th><th className="whitespace-nowrap px-4 py-3 text-right">Action</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredAssistance.length ? filteredAssistance.map((row) => (
                   <tr key={row.referenceNumber} className="border-t border-slate-100 align-top odd:bg-slate-50/40">
                     <td className="whitespace-nowrap px-4 py-3 font-medium">{row.referenceNumber}</td><td className="whitespace-nowrap px-4 py-3">{displayDate(row.providedAt || row.visitDate)}</td>
-                    <td className="min-w-52 px-4 py-3 break-words">{row.type === "OTHER" && row.otherType ? row.otherType : ASSISTANCE_TYPE_LABELS[row.type]}</td>
                     <td className="min-w-64 px-4 py-3 break-words"><span className="font-semibold">{row.beneficiaryName}</span><span className="block text-xs text-slate-500">{row.beneficiaryNumber} · {row.categoryName}</span></td>
-                    <td className="min-w-48 px-4 py-3 break-words">{row.staffName}</td>
-                    <td className="max-w-[28rem] whitespace-normal break-words px-4 py-3 text-xs leading-5 text-slate-600">{assistanceDetail(row)}</td>
-                    <td className="whitespace-nowrap px-4 py-3">{row.financialAmount === null ? "—" : `₱${row.financialAmount.toLocaleString("en-PH", { minimumFractionDigits: 2 })}`}</td>
+                    <td className="min-w-52 px-4 py-3 break-words">{row.type === "OTHER" && row.otherType ? row.otherType : ASSISTANCE_TYPE_LABELS[row.type]}</td>
                     <td className="min-w-36 px-4 py-3 break-words">{ASSISTANCE_OUTCOME_LABELS[row.outcome]}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right"><button type="button" onClick={() => setSelectedAssistanceRow(row)} className="inline-flex items-center rounded-lg border border-[#BBDDD5] bg-[#E8F8F2] px-3 py-2 text-xs font-bold text-[#125B4D] transition hover:bg-[#D5F0E7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B4599]">View details</button></td>
                   </tr>
-                )) : <EmptyRow columns={8} />}
+                )) : <EmptyRow columns={6} />}
               </tbody>
             </table>
           </div>}
         </section>}
       </div>
+      {selectedAssistanceRow && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#071329]/65 p-4" role="dialog" aria-modal="true" aria-labelledby="assistance-detail-title">
+          <section className="max-h-[min(90dvh,52rem)] w-full max-w-3xl overflow-y-auto rounded-2xl border border-white/80 bg-white p-5 shadow-2xl sm:p-7">
+            <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0B4599]">Assistance record</p>
+                <h2 id="assistance-detail-title" className="mt-1 text-xl font-bold text-[#0B1A3E]">{selectedAssistanceRow.beneficiaryName}</h2>
+                <p className="mt-1 text-sm text-slate-500">{selectedAssistanceRow.referenceNumber} · {selectedAssistanceRow.categoryName}</p>
+              </div>
+              <button type="button" onClick={() => setSelectedAssistanceRow(null)} aria-label="Close assistance details" className="rounded-lg px-3 py-2 text-2xl leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-700">×</button>
+            </div>
+            <dl className="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2">
+              <DetailItem label="Assistance type" value={selectedAssistanceRow.type === "OTHER" && selectedAssistanceRow.otherType ? selectedAssistanceRow.otherType : ASSISTANCE_TYPE_LABELS[selectedAssistanceRow.type]} />
+              <DetailItem label="Outcome" value={ASSISTANCE_OUTCOME_LABELS[selectedAssistanceRow.outcome]} />
+              <DetailItem label="Visit date" value={displayDate(selectedAssistanceRow.visitDate)} />
+              <DetailItem label="Date provided" value={selectedAssistanceRow.providedAt ? displayDate(selectedAssistanceRow.providedAt) : "Not recorded"} />
+              <DetailItem label="Beneficiary ID" value={selectedAssistanceRow.beneficiaryNumber} />
+              <DetailItem label="Assigned staff" value={selectedAssistanceRow.staffName || "Not assigned"} />
+              <DetailItem label="Financial amount" value={selectedAssistanceRow.financialAmount === null ? "Not recorded" : `₱${selectedAssistanceRow.financialAmount.toLocaleString("en-PH", { minimumFractionDigits: 2 })}`} />
+              <DetailItem label="Financial type" value={selectedAssistanceRow.financialType || "Not recorded"} />
+              <DetailItem label="Provider" value={selectedAssistanceRow.providerName || "Not recorded"} />
+              <DetailItem label="Doctor" value={selectedAssistanceRow.doctorName || "Not recorded"} />
+              <DetailItem label="Purpose" value={selectedAssistanceRow.purpose || "Not recorded"} wide />
+              <DetailItem label="Requested details" value={selectedAssistanceRow.requestedDescription || "Not recorded"} wide />
+              <DetailItem label="Provided details" value={selectedAssistanceRow.providedDescription || "Not recorded"} wide />
+              <DetailItem label="Transaction details" value={selectedAssistanceRow.transactionDetails || "Not recorded"} wide />
+              <DetailItem label="Referral details" value={selectedAssistanceRow.referralDetails || "Not recorded"} wide />
+              <DetailItem label="Follow-up" value={[selectedAssistanceRow.followUpReason, selectedAssistanceRow.followUpNotes].filter(Boolean).join(" — ") || "Not recorded"} wide />
+              <DetailItem label="Internal remarks" value={selectedAssistanceRow.internalRemarks || "Not recorded"} wide />
+              {selectedAssistanceRow.outcome !== "PROVIDED" && <DetailItem label="Not provided reason" value={selectedAssistanceRow.notProvidedReason || "Not recorded"} wide />}
+            </dl>
+            <div className="mt-6 flex justify-end border-t border-slate-200 pt-4">
+              <button type="button" onClick={() => setSelectedAssistanceRow(null)} className="rounded-lg bg-[#0B4599] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#073783]">Close details</button>
+            </div>
+          </section>
+        </div>
+      )}
       {officerMode && (
         <article className="officer-report-print hidden">
           <MunicipalDocumentHeader />
@@ -810,6 +810,15 @@ export function ReportBuilder({
           </table>}
         </article>
       )}
+    </div>
+  );
+}
+
+function DetailItem({ label, value, wide = false }: { label: string; value: string; wide?: boolean }) {
+  return (
+    <div className={wide ? "sm:col-span-2" : ""}>
+      <dt className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{label}</dt>
+      <dd className="mt-1 whitespace-pre-wrap break-words rounded-lg bg-slate-50 px-3 py-2 text-sm leading-5 text-slate-700">{value}</dd>
     </div>
   );
 }
