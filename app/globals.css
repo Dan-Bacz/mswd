@@ -311,20 +311,6 @@ button {
   animation: login-splash-loader 1.1s ease-in-out infinite;
 }
 
-.login-floating-dave {
-  position: absolute;
-  right: clamp(1.5rem, 7vw, 6rem);
-  bottom: 22%;
-  color: rgba(255, 255, 255, 0.12);
-  font-size: clamp(3rem, 9vw, 7rem);
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  line-height: 1;
-  pointer-events: none;
-  user-select: none;
-  animation: login-name-float 5s ease-in-out infinite;
-}
-
 @keyframes login-splash-glow {
   from { transform: scale(0.9); opacity: 0.65; }
   to { transform: scale(1.1); opacity: 1; }
@@ -340,11 +326,6 @@ button {
   to { transform: translateX(245%); }
 }
 
-@keyframes login-name-float {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(0, -14px, 0); }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .login-splash,
   .login-splash-glow,
@@ -352,10 +333,6 @@ button {
   .login-splash-loader::after {
     animation: none;
     transition: none;
-  }
-
-  .login-floating-dave {
-    animation: none;
   }
 }
 
