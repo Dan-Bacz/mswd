@@ -42,7 +42,7 @@ export default async function CategoriesPage({
                 {categorySortOptions.map((option) => (
                   <Link
                     key={option.id}
-                    href={option.id === "name" ? "/admin/categories" : `/admin/categories?sort=${option.id}`}
+                    href={option.id === "category" ? "/admin/categories" : `/admin/categories?sort=${option.id}`}
                     aria-current={option.id === currentSort.id ? "page" : undefined}
                     className="flex items-center justify-between gap-2 rounded-lg px-2 py-2 text-sm text-[#071C3A] hover:bg-[#EEF6FF] focus-visible:outline-2 focus-visible:outline-[#0B4599] aria-[current=page]:bg-[#EDF5FE] aria-[current=page]:font-semibold"
                   >
