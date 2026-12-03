@@ -592,7 +592,7 @@ export function ReportBuilder({
       <div className={officerMode ? "space-y-6 print:hidden" : "report-print-document space-y-10 print:space-y-4"}>
         {!officerMode && <div className="hidden print:block">
           <MunicipalDocumentHeader />
-          <div className="mt-5 border-b border-slate-300 pb-3 text-center">
+          <div className="mt-5 border-b border-slate-300 pb-3 text-center print:mt-2 print:pb-2">
             <h1 className="text-xl font-bold uppercase tracking-wide">{reportMode === "programs" ? "Beneficiary Report" : "Assistance Report"}{qualifier}</h1>
             <p className="mt-1 text-sm">Reporting period: {dateRange.startDate} to {dateRange.endDate}</p>
             {reportMode === "assistance" ? <p className="text-sm">Assistance type: {selectedTypeLabel} · {uniqueBeneficiaryCount} unique beneficiaries · {filteredAssistance.length} transactions · ₱{selectedAssistanceTotal.toLocaleString("en-PH", { minimumFractionDigits: 2 })} recorded financial assistance</p> : <p className="text-sm">{reportBeneficiaries.length} beneficiary registrations · {categoryActivity.length} categories represented</p>}

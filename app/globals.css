@@ -344,7 +344,7 @@ button {
 
   @page report-landscape {
     size: legal landscape;
-    margin: 10mm;
+    margin: 8mm;
   }
 
   body {
@@ -446,8 +446,7 @@ button {
 
   .report-print-document {
     page: report-landscape;
-    position: absolute;
-    inset: 0;
+    position: static;
     display: block !important;
     width: 100%;
     max-width: none !important;
@@ -459,7 +458,7 @@ button {
   }
 
   .report-print-document section {
-    break-inside: avoid-page;
+    break-inside: auto;
   }
 
   .report-print-document table {
@@ -502,6 +501,28 @@ button {
   }
 
   .report-print-document tr {
-    break-inside: avoid;
+    break-inside: auto;
+  }
+
+  .report-print-document > .hidden.print\:block {
+    margin: 0 0 4mm !important;
+  }
+
+  .report-print-document > .hidden.print\:block > div:first-child {
+    margin-top: 0 !important;
+  }
+
+  .report-print-document > .hidden.print\:block > div:last-child {
+    margin-top: 2mm !important;
+    padding-bottom: 2mm !important;
+  }
+
+  .report-print-document table tr {
+    page-break-inside: auto;
+  }
+
+  .report-print-document td,
+  .report-print-document th {
+    page-break-inside: auto;
   }
 }
