@@ -343,8 +343,8 @@ button {
   }
 
   @page report-landscape {
-    size: letter landscape;
-    margin: 12mm;
+    size: legal landscape;
+    margin: 10mm;
   }
 
   body {
@@ -478,6 +478,10 @@ button {
     overflow-wrap: anywhere;
     word-break: break-word;
     vertical-align: top;
+  }
+
+  .report-print-document table table {
+    table-layout: fixed;
   }
 
   .report-print-document thead {

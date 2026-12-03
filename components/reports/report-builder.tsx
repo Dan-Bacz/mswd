@@ -671,7 +671,7 @@ export function ReportBuilder({
             </div>
           </div>
           <ReportDisclosure enabled={officerMode} title={`Assistance totals by ${periodLabels[period].toLowerCase()}`}>
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+          <div className="print:hidden overflow-x-auto rounded-xl border border-slate-200 bg-white">
             <table className="w-full min-w-[680px] table-auto text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase text-slate-600">
                 <tr>
@@ -691,7 +691,7 @@ export function ReportBuilder({
           </div>
           </ReportDisclosure>
           {officerMode ? <OfficerAssistanceTable rows={filteredAssistance} /> :
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+          <div className="print:hidden overflow-x-auto rounded-xl border border-slate-200 bg-white">
             <table className="w-full min-w-[900px] table-auto text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase text-slate-600">
                 <tr>
@@ -710,6 +710,31 @@ export function ReportBuilder({
                     <td className="print:hidden whitespace-nowrap px-4 py-3 text-right"><button type="button" onClick={() => setSelectedAssistanceRow(row)} className="inline-flex items-center rounded-lg border border-[#BBDDD5] bg-[#E8F8F2] px-3 py-2 text-xs font-bold text-[#125B4D] transition hover:bg-[#D5F0E7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B4599]">View details</button></td>
                   </tr>
                 )) : <EmptyRow columns={6} />}
+              </tbody>
+            </table>
+          </div>}
+          {!officerMode && <div className="hidden print:block">
+            <table className="w-full table-fixed text-left text-[7pt] leading-tight">
+              <colgroup><col className="w-[12%]" /><col className="w-[18%]" /><col className="w-[34%]" /><col className="w-[20%]" /><col className="w-[16%]" /></colgroup>
+              <thead>
+                <tr>
+                  <th>Visit / reference</th>
+                  <th>Beneficiary / category</th>
+                  <th>Assistance and request details</th>
+                  <th>Outcome and follow-up</th>
+                  <th>Financial and processing details</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredAssistance.length ? filteredAssistance.map((row) => (
+                  <tr key={`print-${row.referenceNumber}`}>
+                    <td><strong>{displayDate(row.visitDate)}</strong><br />{row.referenceNumber}<br />Provided: {row.providedAt ? displayDate(row.providedAt) : "Not recorded"}</td>
+                    <td><strong>{row.beneficiaryName}</strong><br />{row.beneficiaryNumber}<br />{row.categoryName}<br />Staff: {row.staffName || "Not assigned"}</td>
+                    <td><strong>{row.type === "OTHER" && row.otherType ? row.otherType : ASSISTANCE_TYPE_LABELS[row.type]}</strong><br />Purpose: {row.purpose || "Not recorded"}<br />Requested: {row.requestedDescription || "Not recorded"}<br />Provided: {row.providedDescription || "Not recorded"}<br />Provider: {row.providerName || "Not recorded"}<br />Doctor: {row.doctorName || "Not recorded"}</td>
+                    <td><strong>{ASSISTANCE_OUTCOME_LABELS[row.outcome]}</strong><br />Reason: {row.notProvidedReason || "—"}<br />Referral: {row.referralDetails || "—"}<br />Follow-up: {[row.followUpReason, row.followUpNotes].filter(Boolean).join(" — ") || "—"}</td>
+                    <td>Amount: {row.financialAmount === null ? "Not recorded" : `₱${row.financialAmount.toLocaleString("en-PH", { minimumFractionDigits: 2 })}`}<br />Type: {row.financialType || "—"}<br />Transaction: {row.transactionDetails || "—"}<br />Remarks: {row.internalRemarks || "—"}</td>
+                  </tr>
+                )) : <EmptyRow columns={5} />}
               </tbody>
             </table>
           </div>}
