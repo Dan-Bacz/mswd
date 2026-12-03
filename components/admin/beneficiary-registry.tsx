@@ -268,22 +268,23 @@ export function BeneficiaryRegistry({
               : "Manage and register MSWD beneficiaries."}
           </p>
         </div>
-        {officerMode ? (
-          <Link href="/officer/dashboard" className={addClass}>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link href={officerMode ? "/officer/dashboard" : "/admin/dashboard"} className={addClass}>
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Back to dashboard
           </Link>
-        ) : dedicatedPageHref ? (
-          <Link href={dedicatedPageHref} className={addClass}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Add beneficiaries
-          </Link>
-        ) : (
-          <button type="button" onClick={() => setCategoryPickerOpen(true)} className={addClass}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Choose category to add
-          </button>
-        )}
+          {officerMode ? null : dedicatedPageHref ? (
+            <Link href={dedicatedPageHref} className={addClass}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add beneficiaries
+            </Link>
+          ) : (
+            <button type="button" onClick={() => setCategoryPickerOpen(true)} className={addClass}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Choose category to add
+            </button>
+          )}
+        </div>
       </header>
 
       <section aria-label="Beneficiary case status" className="grid gap-3 sm:grid-cols-2">
