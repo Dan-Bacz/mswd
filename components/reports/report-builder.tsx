@@ -589,7 +589,7 @@ export function ReportBuilder({
         </div>
       </section></ReportDisclosure>}
 
-      <div className={officerMode ? "space-y-6 print:hidden" : "report-print-document space-y-10"}>
+      <div className={officerMode ? "space-y-6 print:hidden" : "report-print-document space-y-10 print:space-y-4"}>
         {!officerMode && <div className="hidden print:block">
           <MunicipalDocumentHeader />
           <div className="mt-5 border-b border-slate-300 pb-3 text-center">
@@ -697,7 +697,7 @@ export function ReportBuilder({
                 <tr>
                   <th className="whitespace-nowrap px-4 py-3">Reference</th><th className="whitespace-nowrap px-4 py-3">Date</th>
                   <th className="min-w-64 px-4 py-3">Beneficiary / category</th><th className="min-w-52 px-4 py-3">Assistance type</th>
-                  <th className="min-w-36 px-4 py-3">Outcome</th><th className="whitespace-nowrap px-4 py-3 text-right">Action</th>
+                  <th className="min-w-36 px-4 py-3">Outcome</th><th className="print:hidden whitespace-nowrap px-4 py-3 text-right">Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -707,7 +707,7 @@ export function ReportBuilder({
                     <td className="min-w-64 px-4 py-3 break-words"><span className="font-semibold">{row.beneficiaryName}</span><span className="block text-xs text-slate-500">{row.beneficiaryNumber} · {row.categoryName}</span></td>
                     <td className="min-w-52 px-4 py-3 break-words">{row.type === "OTHER" && row.otherType ? row.otherType : ASSISTANCE_TYPE_LABELS[row.type]}</td>
                     <td className="min-w-36 px-4 py-3 break-words">{ASSISTANCE_OUTCOME_LABELS[row.outcome]}</td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right"><button type="button" onClick={() => setSelectedAssistanceRow(row)} className="inline-flex items-center rounded-lg border border-[#BBDDD5] bg-[#E8F8F2] px-3 py-2 text-xs font-bold text-[#125B4D] transition hover:bg-[#D5F0E7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B4599]">View details</button></td>
+                    <td className="print:hidden whitespace-nowrap px-4 py-3 text-right"><button type="button" onClick={() => setSelectedAssistanceRow(row)} className="inline-flex items-center rounded-lg border border-[#BBDDD5] bg-[#E8F8F2] px-3 py-2 text-xs font-bold text-[#125B4D] transition hover:bg-[#D5F0E7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B4599]">View details</button></td>
                   </tr>
                 )) : <EmptyRow columns={6} />}
               </tbody>
