@@ -320,22 +320,15 @@ export function BeneficiaryRegistry({
                 aria-expanded={categoryFilterOpen}
                 aria-controls="beneficiary-category-filter-options"
                 onClick={() => setCategoryFilterOpen((open) => !open)}
-                className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3 text-left text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1763AB] sm:min-w-56 ${officerMode ? "min-h-12 border-[#8AB3CF] bg-[#EAF4FF] py-1.5 hover:bg-[#DCEEFF]" : "h-11 border-[#DCE3EE] bg-white hover:border-[#C9A93F]"}`}
+                className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-[#8AB3CF] bg-[#EAF4FF] px-3 py-1.5 text-left text-sm transition hover:bg-[#DCEEFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1763AB] sm:min-w-56"
               >
-                {officerMode ? (
-                  <>
-                    <span className={`grid size-8 shrink-0 place-items-center rounded-lg bg-linear-to-br text-white ${selectedCategory ? categorySwatch(selectedCategory.id) : officerCategoryColor(0).header}`}>
-                      <SlidersHorizontal className="size-4" aria-hidden="true" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-xs font-medium text-[#365978]">Filter by category</span>
-                      <span className="block truncate font-bold text-[#102748]">{selectedCategory?.name ?? "All categories"}</span>
-                    </span>
-                  </>
-                ) : <span className="min-w-0">
-                  <span className="mr-2 text-xs text-[#6480A9]">Filter by</span>
-                  <span className="font-medium text-[#0B1A3E]">{selectedCategory?.name ?? "All beneficiaries"}</span>
-                </span>}
+                <span className={`grid size-8 shrink-0 place-items-center rounded-lg bg-linear-to-br text-white ${selectedCategory ? categorySwatch(selectedCategory.id) : officerCategoryColor(0).header}`}>
+                  <SlidersHorizontal className="size-4" aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs font-medium text-[#365978]">Filter by category</span>
+                  <span className="block truncate font-bold text-[#102748]">{selectedCategory?.name ?? "All categories"}</span>
+                </span>
                 <ChevronDown
                   className={`h-4 w-4 shrink-0 text-[#6480A9] transition-transform ${categoryFilterOpen ? "rotate-180" : ""}`}
                   aria-hidden="true"
@@ -365,15 +358,15 @@ export function BeneficiaryRegistry({
                       href={categoryFilterHref(category.id)}
                       aria-current={selectedCategoryId === category.id ? "page" : undefined}
                       onClick={() => setCategoryFilterOpen(false)}
-                      className={`${officerMode ? "flex items-center gap-2.5" : "block"} whitespace-normal break-words rounded-md px-3 py-2.5 text-sm transition ${
+                      className={`flex items-center gap-2.5 whitespace-normal break-words rounded-md px-3 py-2.5 text-sm transition ${
                         selectedCategoryId === category.id
                           ? "bg-[#F8F4E8] font-semibold text-[#0B1A3E]"
                           : "text-[#405B80] hover:bg-[#F4F7FB] hover:text-[#0B1A3E]"
                       }`}
                     >
-                      {officerMode && <span className={`size-3 shrink-0 rounded-full bg-linear-to-br ${categorySwatch(category.id)}`} aria-hidden="true" />}
+                      <span className={`size-3 shrink-0 rounded-full bg-linear-to-br ${categorySwatch(category.id)}`} aria-hidden="true" />
                       <span className="min-w-0 flex-1">{category.name}</span>
-                      {officerMode && selectedCategoryId === category.id && <Check className="size-4 shrink-0 text-[#1763AB]" aria-hidden="true" />}
+                      {selectedCategoryId === category.id && <Check className="size-4 shrink-0 text-[#1763AB]" aria-hidden="true" />}
                     </Link>
                   ))}
                 </nav>
@@ -402,7 +395,7 @@ export function BeneficiaryRegistry({
                   <th className="px-4 py-3 font-semibold">Beneficiary</th>
                   <th className="px-4 py-3 font-semibold">Program</th>
                   <th className="px-4 py-3 font-semibold">Barangay</th>
-                  {!officerMode && <th className="px-4 py-3 font-semibold">Assigned officer</th>}
+                  {!officerMode && <th className="px-4 py-3 font-semibold">Added by</th>}
                   <th className="px-4 py-3 font-semibold">Status</th>
                   <th className="px-4 py-3 font-semibold">Action</th>
                 </tr>
@@ -453,7 +446,7 @@ export function BeneficiaryRegistry({
 
       {categoryPickerOpen && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#071329]/65 p-4" role="dialog" aria-modal="true" aria-labelledby="category-picker-title">
-          <section className={`max-h-[85dvh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/80 p-5 shadow-2xl sm:p-7 ${officerMode ? "bg-linear-to-br from-[#F0F7FF] to-[#F5FCF8]" : "bg-white"}`}>
+          <section className="max-h-[85dvh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/80 bg-linear-to-br from-[#F0F7FF] to-[#F5FCF8] p-5 shadow-2xl sm:p-7">
             <div className="flex items-start justify-between gap-4">
               <div><p className="text-xs font-bold uppercase tracking-[0.2em] text-[#A88724]">Beneficiary registration</p><h2 id="category-picker-title" className="mt-1 text-xl font-bold text-[#0B1A3E]">Choose a category to add</h2><p className="mt-1 text-sm text-[#6480A9]">Select a category to open its correct beneficiary form.</p></div>
               <button type="button" onClick={() => setCategoryPickerOpen(false)} aria-label="Close category picker" className="rounded-full p-2 text-slate-500 hover:bg-slate-100"><X className="h-5 w-5" /></button>
@@ -464,16 +457,14 @@ export function BeneficiaryRegistry({
                   key={category.id}
                   href={categoryAddHref(category)}
                   onClick={() => setCategoryPickerOpen(false)}
-                  className={officerMode
-                    ? `group flex min-h-18 items-center gap-3 rounded-xl bg-linear-to-br px-4 py-3 text-sm font-semibold text-white shadow-sm hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1763AB] ${categorySwatch(category.id)}`
-                    : "rounded-xl border border-[#DCE3EE] px-4 py-4 text-sm font-semibold text-[#173B70] transition hover:border-[#0645AD] hover:bg-[#F4F7FB]"}
+                  className={`group flex min-h-18 items-center gap-3 rounded-xl bg-linear-to-br px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1763AB] ${categorySwatch(category.id)}`}
                 >
-                  {officerMode && <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-white/15"><UserPlus className="size-4" aria-hidden="true" /></span>}
+                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-white/15"><UserPlus className="size-4" aria-hidden="true" /></span>
                   <span className="min-w-0 flex-1 wrap-break-word">
                     <span className="block">{category.name}</span>
-                    <span className={`mt-1 block text-xs font-normal ${officerMode ? "text-white/90" : "text-[#6480A9]"}`}>Open category form</span>
+                    <span className="mt-1 block text-xs font-normal text-white/90">Open category form</span>
                   </span>
-                  {officerMode && <ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />}
+                  <ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />
                 </Link>
               ))}
             </div>
