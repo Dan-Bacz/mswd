@@ -65,14 +65,14 @@ export function NationalIdCapture({ onFilesReady, onIdentityFieldsChange }: { on
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
-      <div className="flex items-start gap-3"><ScanLine className="mt-0.5 h-5 w-5 text-[#073783]" /><div><h3 className="font-bold text-slate-900">National ID reference images</h3><p className="mt-1 text-xs leading-relaxed text-slate-600">Capture or upload both sides. The front image is read locally with OCR to pre-fill your name fields; the original images are saved for administrator identity review.</p></div></div>
+      <div className="flex items-start gap-3"><ScanLine className="mt-0.5 h-5 w-5 text-[#073783]" /><div><h3 className="font-bold text-slate-900">Valid ID reference images</h3><p className="mt-1 text-xs leading-relaxed text-slate-600">Capture or upload both sides of a valid government-issued ID. The front image is read locally with OCR to pre-fill your name fields; the original images are saved for administrator identity review.</p></div></div>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <label className="text-sm font-semibold text-slate-700">Front of National ID<input name="nationalIdFront" type="file" required accept="image/jpeg,image/png,image/webp" capture="environment" onChange={(event) => readFrontImage(event.currentTarget.files?.[0])} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs" /></label>
-        <label className="text-sm font-semibold text-slate-700">Back of National ID<input name="nationalIdBack" type="file" required accept="image/jpeg,image/png,image/webp" capture="environment" onChange={(event) => setBack(event.currentTarget.files?.[0])} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs" /></label>
+        <label className="text-sm font-semibold text-slate-700">Front of Valid ID<input name="nationalIdFront" type="file" required accept="image/jpeg,image/png,image/webp" capture="environment" onChange={(event) => readFrontImage(event.currentTarget.files?.[0])} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs" /></label>
+        <label className="text-sm font-semibold text-slate-700">Back of Valid ID<input name="nationalIdBack" type="file" required accept="image/jpeg,image/png,image/webp" capture="environment" onChange={(event) => setBack(event.currentTarget.files?.[0])} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs" /></label>
       </div>
       <p className="mt-3 inline-flex items-center gap-2 text-xs text-slate-600">{ocrStatus === "Reading the front image…" && <LoaderCircle className="h-3.5 w-3.5 animate-spin" />}{ocrStatus}</p>
       {ocrError && <p role="alert" className="mt-2 text-xs text-amber-700">{ocrError}</p>}
-      <p className="mt-2 text-[11px] text-slate-500">OCR suggestions are not proof of identity. Check every field against the original ID before submitting.</p>
+      <p className="mt-2 text-[11px] text-slate-500">OCR suggestions are not proof of identity. Check every field against the original valid ID before submitting.</p>
     </section>
   );
 }

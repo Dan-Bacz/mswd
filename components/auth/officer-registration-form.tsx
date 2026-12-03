@@ -33,7 +33,7 @@ export function OfficerRegistrationForm() {
   return (
     <form action={formAction} encType="multipart/form-data" onSubmit={(event) => { if (password !== confirmPassword || !idFilesReady || !photoSelected) event.preventDefault(); }} className="space-y-5">
       <ol className="grid gap-2 sm:grid-cols-3" aria-label="Registration steps">
-        {["Personal and ID", "Login information", "Profile image"].map((label, index) => {
+        {["Personal information and Valid ID", "Login information", "Profile image"].map((label, index) => {
           const number = index + 1;
           return <li key={label} className={`rounded-xl border px-3 py-2 text-center text-xs font-bold ${step === number ? "border-[#0B4599] bg-blue-50 text-[#073783]" : step > number ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-slate-200 bg-slate-50 text-slate-500"}`}>Step {number}<span className="mt-0.5 block font-medium">{label}</span></li>;
         })}
@@ -41,8 +41,8 @@ export function OfficerRegistrationForm() {
 
       <div className={step === 1 ? "space-y-5" : "hidden"}>
         <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
-          <h2 className="text-lg font-bold text-slate-900">Step 1: Personal information and National ID</h2>
-          <p className="mt-1 text-xs leading-relaxed text-slate-600">Capture or upload both sides of the National ID. Readable identity information will be used to pre-fill the name fields for review.</p>
+          <h2 className="text-lg font-bold text-slate-900">Step 1: Personal information and Valid ID</h2>
+          <p className="mt-1 text-xs leading-relaxed text-slate-600">Capture or upload both sides of a valid government-issued ID. Readable identity information will be used to pre-fill the name fields for review.</p>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <label className="text-sm font-semibold text-slate-700">First name<input name="firstName" value={firstName} onChange={(event) => setFirstName(event.target.value)} autoComplete="given-name" required placeholder="First name" className={`${inputClass} mt-2`} /></label>
             <label className="text-sm font-semibold text-slate-700">Middle name <span className="font-normal text-slate-400">(optional)</span><input name="middleName" value={middleName} onChange={(event) => setMiddleName(event.target.value)} autoComplete="additional-name" placeholder="Middle name" className={`${inputClass} mt-2`} /></label>
