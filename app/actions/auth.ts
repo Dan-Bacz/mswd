@@ -10,7 +10,6 @@ import {
   sendOfficerApprovalEmail,
   sendOfficerCategoryAssignmentEmail,
   sendOfficerDeactivationEmail,
-  sendOfficerDeletionEmail,
   sendOfficerRejectionEmail,
 } from "@/lib/email";
 import { createSession, clearSession } from "@/lib/auth/session";
@@ -979,97 +978,6 @@ export async function deleteOfficerAction(
   }
 
   return { ok: true, message: "Officer account deactivated, category access revoked, and email sent." };
-}
-
-export async function permanentlyDeleteOfficerAction(
-  _previousState: { ok: boolean; message: string } | null,
-  formData: FormData,
-) {
-  const admin = await requireAdmin();
-  const officerId = String(formData.get("officerId") ?? "").trim();
-
-  if (!officerId || officerId === admin.id) {
-    return { ok: false, message: "Select a valid officer account." };
-  }
-
-  const officer = await db.user.findUnique({
-    where: { id: officerId },
-    include: { role: true },
-  });
-
-  if (!officer || officer.role.name !== "OFFICER") {
-    return { ok: false, message: "Officer was not found." };
-  }
-  let transferredAssistanceCount = 0;
-  try {
-    transferredAssistanceCount = await db.$transaction(async (tx) => {
-      const assistance = await tx.beneficiaryAssistance.count({ where: { providedById: officer.id } });
-
-      // Preserve operational history by making the administrator the surviving owner
-      // of records that require a User relation before the officer is deleted.
-      await tx.beneficiaryAssistance.updateMany({
-        where: { providedById: officer.id },
-        data: { providedById: admin.id },
-      });
-      await tx.document.updateMany({
-        where: { uploaderId: officer.id },
-        data: { uploaderId: admin.id },
-      });
-      await tx.assignment.updateMany({
-        where: { officerId: officer.id },
-        data: { officerId: admin.id },
-      });
-      await tx.assignment.updateMany({
-        where: { assignedById: officer.id },
-        data: { assignedById: admin.id },
-      });
-      await tx.beneficiary.updateMany({
-        where: { assignedOfficerId: officer.id },
-        data: { assignedOfficerId: null },
-      });
-      await tx.household.updateMany({
-        where: { createdById: officer.id },
-        data: { createdById: null },
-      });
-      await tx.auditLog.updateMany({
-        where: { userId: officer.id },
-        data: { userId: admin.id },
-      });
-
-      await tx.auditLog.create({
-        data: {
-          userId: admin.id,
-          action: "DELETE",
-          module: "OFFICERS",
-          recordId: officer.id,
-          description: `Deleted officer account ${officer.name}; transferred ${assistance} assistance record(s) to the administrator.`,
-        },
-      });
-
-      await tx.user.delete({ where: { id: officer.id } });
-      return assistance;
-    });
-  } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") {
-      return { ok: false, message: "The account could not be deleted because a linked record could not be transferred to the administrator." };
-    }
-    throw error;
-  }
-
-  revalidatePath("/admin/officers");
-  revalidatePath("/admin/dashboard");
-  revalidatePath("/admin/categories");
-  revalidatePath("/admin/assistance");
-  revalidatePath("/officer/dashboard");
-
-  try {
-    await sendOfficerDeletionEmail({ name: officer.name, email: officer.email, assistanceCount: transferredAssistanceCount });
-  } catch (error) {
-    console.error("Officer account was deleted, but the deletion email could not be sent:", error);
-    return { ok: true, message: "Officer account permanently deleted, but the email could not be sent." };
-  }
-
-  return { ok: true, message: "Officer account permanently deleted and email sent." };
 }
 
 export async function setCategoryOfficersAction(

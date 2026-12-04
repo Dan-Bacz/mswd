@@ -1,11 +1,12 @@
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
-import { ArrowLeft, FileText, FolderTree, HandHeart, Users } from "lucide-react";
+import { ArrowLeft, CalendarDays, FileText, FolderTree, HandHeart, Mail, MapPin, Phone, UserRound, Users } from "lucide-react";
 import { db } from "@/lib/db";
 import { MetricCard } from "@/components/ui/metric-card";
 import { ApproveOfficerForm } from "@/components/admin/approve-officer-form";
 import { ResendApprovalEmailButton } from "@/components/admin/resend-approval-email-button";
-import { DeleteOfficerForm } from "@/components/admin/delete-officer-form";
+import { OfficerStatusForm } from "@/components/admin/officer-status-form";
 import { assignOfficerCategoriesAction } from "@/app/actions/auth";
 import { isPwdCategory } from "@/lib/utils";
 
@@ -38,6 +39,7 @@ export default async function OfficerManagePage({
       staffIdDocument: {
         select: { fileName: true, originalName: true, mimeType: true, size: true, uploadedAt: true, frontFileName: true, backFileName: true },
       },
+      profile: { select: { contactNumber: true, address: true, barangay: true, municipality: true, province: true, photoContent: true } },
       userCategories: { include: { category: true }, orderBy: { category: { name: "asc" } } },
     },
   });
@@ -57,17 +59,22 @@ export default async function OfficerManagePage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link
-          href="/admin/officers"
-          className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-sky-700 hover:text-sky-800"
-        >
-          <ArrowLeft className="h-4 w-4" /> Back to officers
-        </Link>
-        <h1 className="text-3xl font-bold text-slate-900">{officer.name}</h1>
-        <p className="mt-2 text-slate-600">{officer.position || "Position not recorded"}</p>
-        <p className="mt-1 text-sm text-slate-500">{officer.email}</p>
-      </div>
+      <Link href="/admin/officers" className="inline-flex items-center gap-1 text-sm font-semibold text-sky-700 hover:text-sky-800"><ArrowLeft className="h-4 w-4" /> Back to officers</Link>
+
+      <header className="relative isolate overflow-hidden rounded-[28px] bg-linear-to-br from-[#071C3A] via-[#103B70] to-[#1763AB] px-5 py-6 text-white shadow-[0_20px_45px_-28px_#071C3A] sm:px-8 sm:py-8">
+        <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-28 -z-10 size-80 rounded-full border-[34px] border-white/10" />
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+          <div className="relative grid size-24 shrink-0 place-items-center overflow-hidden rounded-[26px] border-2 border-white/25 bg-white/15 shadow-lg sm:size-28">
+            {officer.profile?.photoContent ? <Image src={`/api/admin/officers/${encodeURIComponent(officer.id)}/photo`} alt={`${officer.name} profile`} fill unoptimized className="object-cover" /> : <UserRound className="size-12 text-[#D8EBFF]" aria-hidden="true" />}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2"><p className="text-xs font-bold uppercase tracking-[0.2em] text-[#BFE0FF]">Officer profile</p><span className={`rounded-full px-3 py-1 text-xs font-bold ${officer.status === "ACTIVE" ? "bg-emerald-100 text-emerald-800" : officer.status === "PENDING_APPROVAL" ? "bg-amber-100 text-amber-900" : "bg-white/15 text-white"}`}>{officer.status === "PENDING_APPROVAL" ? "Pending approval" : officer.status === "ACTIVE" ? "Active" : "Inactive"}</span></div>
+            <h1 className="mt-2 wrap-break-word text-3xl font-black tracking-tight sm:text-4xl">{officer.name}</h1>
+            <p className="mt-1 text-sm text-[#D8EBFF]">{officer.position || "Position not recorded"} · Employee ID: {officer.employeeId || "Not recorded"}</p>
+            <p className="mt-2 flex items-center gap-2 text-sm text-[#D8EBFF]"><Mail className="size-4" aria-hidden="true" />{officer.email}</p>
+          </div>
+        </div>
+      </header>
 
       <section className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-2">
         <div>
@@ -87,6 +94,10 @@ export default async function OfficerManagePage({
               {new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Manila" }).format(officer.createdAt)}
             </span>
           </p>
+          <div className="mt-4 space-y-2 border-t border-slate-100 pt-4 text-sm text-slate-700">
+            <p className="flex items-start gap-2"><Phone className="mt-0.5 size-4 shrink-0 text-sky-700" aria-hidden="true" />{officer.profile?.contactNumber || "No contact number recorded"}</p>
+            <p className="flex items-start gap-2"><MapPin className="mt-0.5 size-4 shrink-0 text-sky-700" aria-hidden="true" />{[officer.profile?.address, officer.profile?.barangay, officer.profile?.municipality, officer.profile?.province].filter(Boolean).join(", ") || "No address recorded"}</p>
+          </div>
         </div>
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Staff ID document</p>
@@ -150,7 +161,7 @@ export default async function OfficerManagePage({
         <ResendApprovalEmailButton officerId={officer.id} />
       )}
 
-      <DeleteOfficerForm
+      <OfficerStatusForm
         officerId={officer.id}
         officerName={officer.name}
         isActive={officer.status === "ACTIVE"}
