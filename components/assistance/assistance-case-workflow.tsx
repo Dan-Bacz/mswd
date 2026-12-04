@@ -5,9 +5,13 @@ import { useActionState, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Camera, Check, CheckCircle2, ChevronDown, ClipboardList, FileCheck, FileText, FolderOpen, IdCard, Printer, Upload, WalletCards } from "lucide-react";
 import {
   completeAssistanceStep,
+  completeAdminAssistanceStep,
   releaseAssistanceCase,
+  releaseAdminAssistanceCase,
   startAssistanceCase,
+  startAdminAssistanceCase,
   uploadAssistanceDocument,
+  uploadAdminAssistanceDocument,
   type CaseActionState,
 } from "@/app/actions/assistance-workflow";
 import { ASSISTANCE_TYPE_LABELS, ASSISTANCE_TYPE_OPTIONS, type AssistanceType } from "@/lib/assistance";
@@ -57,13 +61,13 @@ function CaseSteps({ completed }: { completed: number }) {
   );
 }
 
-export function CaseHeader({ title, description, backHref, status, changeCategory = false }: { title: string; description: string; backHref: string; status?: string; changeCategory?: boolean }) {
+export function CaseHeader({ title, description, backHref, status, changeCategory = false, adminMode = false }: { title: string; description: string; backHref: string; status?: string; changeCategory?: boolean; adminMode?: boolean }) {
   return (
     <header className="relative isolate overflow-hidden rounded-[26px] bg-linear-to-br from-[#081F40] via-[#123F72] to-[#216BA3] px-5 py-6 text-white shadow-[0_18px_34px_-22px_#102d4d] sm:px-7">
       <span aria-hidden="true" className="pointer-events-none absolute -top-24 -right-12 -z-10 size-64 rounded-full border-[30px] border-white/10" />
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <Link href={backHref} className="inline-flex items-center gap-2 text-sm font-semibold text-[#D8EBFF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"><ArrowLeft className="size-4" aria-hidden="true" />Assistance registry</Link>
-        {changeCategory && <Link href="/officer/assistance/new" className="inline-flex items-center gap-2 text-sm font-semibold text-[#D8EBFF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"><FolderOpen className="size-4" aria-hidden="true" />Change category</Link>}
+        {changeCategory && <Link href={`${adminMode ? "/admin" : "/officer"}/assistance/new`} className="inline-flex items-center gap-2 text-sm font-semibold text-[#D8EBFF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"><FolderOpen className="size-4" aria-hidden="true" />Change category</Link>}
       </div>
       <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
@@ -76,7 +80,7 @@ export function CaseHeader({ title, description, backHref, status, changeCategor
   );
 }
 
-export function StartAssistanceCase({ categoryId, categoryName, caseId, beneficiaries, initialBeneficiaryId, today, backHref }: {
+export function StartAssistanceCase({ categoryId, categoryName, caseId, beneficiaries, initialBeneficiaryId, today, backHref, adminMode = false }: {
   categoryId: string;
   categoryName: string;
   caseId: string;
@@ -84,8 +88,9 @@ export function StartAssistanceCase({ categoryId, categoryName, caseId, benefici
   initialBeneficiaryId?: string;
   today: string;
   backHref: string;
+  adminMode?: boolean;
 }) {
-  const [state, action, pending] = useActionState(startAssistanceCase.bind(null, categoryId), initialState);
+  const [state, action, pending] = useActionState((adminMode ? startAdminAssistanceCase : startAssistanceCase).bind(null, categoryId), initialState);
   const [type, setType] = useState("");
   const [beneficiary, setBeneficiary] = useState(initialBeneficiaryId ?? "");
   const [visitDate, setVisitDate] = useState(today);
@@ -94,7 +99,7 @@ export function StartAssistanceCase({ categoryId, categoryName, caseId, benefici
   const [otherType, setOtherType] = useState("");
   return (
     <main className="mx-auto max-w-5xl space-y-5 pb-10">
-      <CaseHeader title="New assistance case" description={categoryName} backHref={backHref} changeCategory={!initialBeneficiaryId} />
+      <CaseHeader title="New assistance case" description={categoryName} backHref={backHref} changeCategory={!initialBeneficiaryId} adminMode={adminMode} />
       <CaseSteps completed={0} />
       <form action={action} className={panel}>
         <input name="caseId" type="hidden" value={caseId} />
@@ -139,8 +144,8 @@ export function StartAssistanceCase({ categoryId, categoryName, caseId, benefici
 type CaseDocument = { id: string; documentKey: string; originalName: string };
 type CaseRequirement = ReturnType<typeof assistanceDocuments>[number];
 
-function DocumentUpload({ caseId, requirement, document }: { caseId: string; requirement: CaseRequirement; document?: CaseDocument }) {
-  const [state, action, pending] = useActionState(uploadAssistanceDocument.bind(null, caseId, requirement.key), initialState);
+function DocumentUpload({ caseId, requirement, document, adminMode = false }: { caseId: string; requirement: CaseRequirement; document?: CaseDocument; adminMode?: boolean }) {
+  const [state, action, pending] = useActionState((adminMode ? uploadAdminAssistanceDocument : uploadAssistanceDocument).bind(null, caseId, requirement.key), initialState);
   const [camera, setCamera] = useState(false);
   return (
     <form action={action} className="space-y-3 rounded-xl border border-[#D7E6EF] bg-white p-4 shadow-sm">
@@ -178,15 +183,16 @@ function DocumentLink({ caseId, document }: { caseId: string; document: CaseDocu
   return <Link href={`/api/assistance/${encodeURIComponent(caseId)}/documents/${encodeURIComponent(document.id)}`} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full wrap-anywhere text-sm font-semibold text-[#0B5383] underline underline-offset-2">{document.originalName}<span className="sr-only"> (opens in a new tab or downloads)</span></Link>;
 }
 
-function DocumentStep({ id, step, type, documents, requiredDocumentKeys, backHref }: {
+function DocumentStep({ id, step, type, documents, requiredDocumentKeys, backHref, adminMode = false }: {
   id: string;
   step: 1 | 2;
   type: AssistanceType;
   documents: CaseDocument[];
   requiredDocumentKeys: string[];
   backHref: string;
+  adminMode?: boolean;
 }) {
-  const [state, action, pending] = useActionState(completeAssistanceStep.bind(null, id, step), initialState);
+  const [state, action, pending] = useActionState((adminMode ? completeAdminAssistanceStep : completeAssistanceStep).bind(null, id, step), initialState);
   const [required, setRequired] = useState(requiredDocumentKeys);
   const options = step === 1 ? assistanceDocuments(type) : [validIdRequirement];
   const saved = new Map(documents.map((entry) => [entry.documentKey, entry]));
@@ -204,7 +210,7 @@ function DocumentStep({ id, step, type, documents, requiredDocumentKeys, backHre
         {step === 1 && <p className="text-xs font-medium text-[#294761]">Mark any additional documents required for this case. The case stays pending until those files are saved.</p>}
         {options.map((requirement) => (
           <div key={requirement.key} className="space-y-2">
-            <DocumentUpload caseId={id} requirement={{ ...requirement, required: requirement.required || required.includes(requirement.key) }} document={saved.get(requirement.key)} />
+            <DocumentUpload caseId={id} requirement={{ ...requirement, required: requirement.required || required.includes(requirement.key) }} document={saved.get(requirement.key)} adminMode={adminMode} />
             {step === 1 && !requirement.required && (
               <label className="flex items-center gap-2 px-2 text-xs font-semibold text-[#294761]">
                 <input form="assistance-document-review" type="checkbox" name="requiredDocument" value={requirement.key} checked={required.includes(requirement.key)} onChange={(event) => {
@@ -234,8 +240,8 @@ function DocumentStep({ id, step, type, documents, requiredDocumentKeys, backHre
   );
 }
 
-function ReleaseStep({ id, type, today, visitDate, backHref }: { id: string; type: AssistanceType; today: string; visitDate: string; backHref: string }) {
-  const [state, action, pending] = useActionState(releaseAssistanceCase.bind(null, id), initialState);
+function ReleaseStep({ id, type, today, visitDate, backHref, adminMode = false }: { id: string; type: AssistanceType; today: string; visitDate: string; backHref: string; adminMode?: boolean }) {
+  const [state, action, pending] = useActionState((adminMode ? releaseAdminAssistanceCase : releaseAssistanceCase).bind(null, id), initialState);
   const cashRequired = type === "FINANCIAL_ASSISTANCE";
   const [method, setMethod] = useState(cashRequired ? "cash" : "");
   const [amount, setAmount] = useState("");
@@ -278,7 +284,7 @@ function ReleaseStep({ id, type, today, visitDate, backHref }: { id: string; typ
   );
 }
 
-export function AssistanceCaseProgress({ caseId, step, type, reference, beneficiaryName, purpose, description, documents, requiredDocumentKeys, backHref, today, visitDate, receipt }: {
+export function AssistanceCaseProgress({ caseId, step, type, reference, beneficiaryName, purpose, description, documents, requiredDocumentKeys, backHref, today, visitDate, receipt, adminMode = false }: {
   caseId: string;
   step: number;
   type: AssistanceType;
@@ -292,6 +298,7 @@ export function AssistanceCaseProgress({ caseId, step, type, reference, benefici
   today: string;
   visitDate: string;
   receipt?: ReactNode;
+  adminMode?: boolean;
 }) {
   return (
     <main className="mx-auto max-w-5xl space-y-5 pb-10">
@@ -299,8 +306,8 @@ export function AssistanceCaseProgress({ caseId, step, type, reference, benefici
       <CaseSteps completed={step} />
       <div className={`grid items-start gap-4 ${step < 4 ? "lg:grid-cols-[minmax(0,1fr)_16rem]" : ""}`}>
         <div className="min-w-0">
-          {(step === 1 || step === 2) && <DocumentStep key={step} id={caseId} step={step} type={type} documents={documents} requiredDocumentKeys={requiredDocumentKeys} backHref={backHref} />}
-          {step === 3 && <ReleaseStep id={caseId} type={type} today={today} visitDate={visitDate} backHref={backHref} />}
+          {(step === 1 || step === 2) && <DocumentStep key={step} id={caseId} step={step} type={type} documents={documents} requiredDocumentKeys={requiredDocumentKeys} backHref={backHref} adminMode={adminMode} />}
+          {step === 3 && <ReleaseStep id={caseId} type={type} today={today} visitDate={visitDate} backHref={backHref} adminMode={adminMode} />}
           {step === 4 && (
             <section className="space-y-4">
               <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#C7E3DC] bg-[#EDF9F4] px-4 py-4 text-[#124F49] sm:px-6">

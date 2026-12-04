@@ -5,7 +5,7 @@ import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { requireRole, type CurrentUser } from "@/lib/auth/permissions";
+import { requireAdmin, requireRole, type CurrentUser } from "@/lib/auth/permissions";
 import { ASSISTANCE_TYPE_VALUES } from "@/lib/assistance";
 import { assistanceDocuments, MAX_ASSISTANCE_DOCUMENT_BYTES, validIdRequirement } from "@/lib/assistance-workflow";
 import { db } from "@/lib/db";
@@ -31,16 +31,16 @@ function todayAtOffice() {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Manila" }).format(new Date());
 }
 
-function caseHref(id: string) {
-  return `/officer/assistance/${encodeURIComponent(id)}`;
+function caseHref(id: string, adminMode = false) {
+  return `${adminMode ? "/admin" : "/officer"}/assistance/${encodeURIComponent(id)}`;
 }
 
-function caseScope(user: CurrentUser, id: string) {
-  return { id, beneficiary: { categoryId: { in: user.categoryIds } } };
+function caseScope(user: CurrentUser, id: string, adminMode = false) {
+  return adminMode ? { id } : { id, beneficiary: { categoryId: { in: user.categoryIds } } };
 }
 
-function refreshCase(id: string) {
-  revalidatePath(caseHref(id));
+function refreshCase(id: string, adminMode = false) {
+  revalidatePath(caseHref(id, adminMode));
   revalidatePath("/officer/assistance");
   revalidatePath("/admin/assistance");
   revalidatePath("/officer/dashboard");
@@ -49,13 +49,14 @@ function refreshCase(id: string) {
   revalidatePath("/admin/reports");
 }
 
-export async function startAssistanceCase(
+async function startAssistanceCaseInternal(
   categoryId: string,
   _state: CaseActionState,
   data: FormData,
+  adminMode = false,
 ): Promise<CaseActionState> {
-  const user = await requireRole("OFFICER");
-  if (!user.categoryIds.includes(categoryId)) return { message: "Choose one of your assigned categories." };
+  const user = adminMode ? await requireAdmin() : await requireRole("OFFICER");
+  if (!adminMode && !user.categoryIds.includes(categoryId)) return { message: "Choose one of your assigned categories." };
 
   const request = requestSchema.safeParse(Object.fromEntries(
     ["caseId", "beneficiaryId", "type", "otherType", "visitDate", "purpose", "requestedDescription"]
@@ -96,13 +97,21 @@ export async function startAssistanceCase(
   } catch (error) {
     if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") throw error;
     const existing = await db.beneficiaryAssistance.findFirst({
-      where: { ...caseScope(user, caseId), beneficiaryId, providedById: user.id, workflowStep: { not: null } },
+      where: { ...caseScope(user, caseId, adminMode), beneficiaryId, providedById: user.id, workflowStep: { not: null } },
       select: { id: true },
     });
     if (!existing) return { message: "The case could not be created. Reload the page and try again." };
   }
-  refreshCase(caseId);
-  redirect(caseHref(caseId));
+  refreshCase(caseId, adminMode);
+  redirect(caseHref(caseId, adminMode));
+}
+
+export async function startAssistanceCase(categoryId: string, state: CaseActionState, data: FormData) {
+  return startAssistanceCaseInternal(categoryId, state, data);
+}
+
+export async function startAdminAssistanceCase(categoryId: string, state: CaseActionState, data: FormData) {
+  return startAssistanceCaseInternal(categoryId, state, data, true);
 }
 
 function documentMime(bytes: Uint8Array) {
@@ -114,15 +123,16 @@ function documentMime(bytes: Uint8Array) {
   return null;
 }
 
-export async function uploadAssistanceDocument(
+async function uploadAssistanceDocumentInternal(
   id: string,
   documentKey: string,
   _state: CaseActionState,
   data: FormData,
+  adminMode = false,
 ): Promise<CaseActionState> {
-  const user = await requireRole("OFFICER");
+  const user = adminMode ? await requireAdmin() : await requireRole("OFFICER");
   const record = await db.beneficiaryAssistance.findFirst({
-    where: caseScope(user, id),
+    where: caseScope(user, id, adminMode),
     select: { workflowStep: true, type: true },
   });
   if (!record || (record.workflowStep !== 1 && record.workflowStep !== 2)) return { message: "This document step is unavailable." };
@@ -143,7 +153,7 @@ export async function uploadAssistanceDocument(
   const saved = await db.$transaction(async (transaction) => {
     // Lock the current workflow step before writing an attachment.
     const lock = await transaction.beneficiaryAssistance.updateMany({
-      where: { ...caseScope(user, id), workflowStep: step },
+      where: { ...caseScope(user, id, adminMode), workflowStep: step },
       data: { updatedAt: new Date() },
     });
     if (!lock.count) return false;
@@ -155,23 +165,32 @@ export async function uploadAssistanceDocument(
     return true;
   });
   if (!saved) return { message: "The case moved to another step. Refresh to see its current status." };
-  refreshCase(id);
+  refreshCase(id, adminMode);
   return { ok: true, message: `${requirement.label} saved.` };
 }
 
-export async function completeAssistanceStep(
+export async function uploadAssistanceDocument(id: string, documentKey: string, state: CaseActionState, data: FormData) {
+  return uploadAssistanceDocumentInternal(id, documentKey, state, data);
+}
+
+export async function uploadAdminAssistanceDocument(id: string, documentKey: string, state: CaseActionState, data: FormData) {
+  return uploadAssistanceDocumentInternal(id, documentKey, state, data, true);
+}
+
+async function completeAssistanceStepInternal(
   id: string,
   step: 1 | 2,
   _state: CaseActionState,
   data: FormData,
+  adminMode = false,
 ): Promise<CaseActionState> {
-  const user = await requireRole("OFFICER");
+  const user = adminMode ? await requireAdmin() : await requireRole("OFFICER");
   if (step !== 1 && step !== 2) return { message: "Choose the current document step." };
   const saveForLater = step === 1 && text(data, "intent") === "save";
   if (!saveForLater && text(data, "reviewed") !== "yes") return { message: "Confirm that you reviewed the submitted documents." };
 
   const result = await db.$transaction(async (transaction) => {
-    const scope = { ...caseScope(user, id), workflowStep: step };
+    const scope = { ...caseScope(user, id, adminMode), workflowStep: step };
     const lock = await transaction.beneficiaryAssistance.updateMany({ where: scope, data: { updatedAt: new Date() } });
     if (!lock.count) return { message: "This step is no longer available." };
 
@@ -198,11 +217,19 @@ export async function completeAssistanceStep(
     });
     return { ok: true, message: "Step completed." };
   });
-  refreshCase(id);
+  refreshCase(id, adminMode);
   if (saveForLater && result.categoryId) {
-    redirect(`/officer/assistance?categoryId=${encodeURIComponent(result.categoryId)}&view=pending`);
+    redirect(`${adminMode ? "/admin" : "/officer"}/assistance?categoryId=${encodeURIComponent(result.categoryId)}&view=pending`);
   }
   return result;
+}
+
+export async function completeAssistanceStep(id: string, step: 1 | 2, state: CaseActionState, data: FormData) {
+  return completeAssistanceStepInternal(id, step, state, data);
+}
+
+export async function completeAdminAssistanceStep(id: string, step: 1 | 2, state: CaseActionState, data: FormData) {
+  return completeAssistanceStepInternal(id, step, state, data, true);
 }
 
 const releaseSchema = z.object({
@@ -213,12 +240,13 @@ const releaseSchema = z.object({
   transactionDetails: z.string().trim().max(300),
 });
 
-export async function releaseAssistanceCase(
+async function releaseAssistanceCaseInternal(
   id: string,
   _state: CaseActionState,
   data: FormData,
+  adminMode = false,
 ): Promise<CaseActionState> {
-  const user = await requireRole("OFFICER");
+  const user = adminMode ? await requireAdmin() : await requireRole("OFFICER");
   const release = releaseSchema.safeParse(Object.fromEntries(
     ["method", "providedAt", "description", "amount", "transactionDetails"].map((field) => [field, text(data, field)]),
   ));
@@ -230,7 +258,7 @@ export async function releaseAssistanceCase(
   const date = new Date(`${providedAt}T00:00:00Z`);
   const officeToday = todayAtOffice();
   const saved = await db.$transaction(async (transaction) => {
-    const scope = { ...caseScope(user, id), workflowStep: 3, outcome: "FOLLOW_UP" as const };
+    const scope = { ...caseScope(user, id, adminMode), workflowStep: 3, outcome: "FOLLOW_UP" as const };
     const record = await transaction.beneficiaryAssistance.findFirst({ where: scope, select: { visitDate: true, type: true } });
     if (!record) return { message: "Complete the form, document review, and valid ID before recording release." };
     if (date < record.visitDate || providedAt > officeToday) return { message: "Choose a release date between the visit date and today." };
@@ -254,6 +282,14 @@ export async function releaseAssistanceCase(
     });
     return { ok: true, message: "Assistance released and case completed." };
   });
-  refreshCase(id);
+  refreshCase(id, adminMode);
   return saved;
+}
+
+export async function releaseAssistanceCase(id: string, state: CaseActionState, data: FormData) {
+  return releaseAssistanceCaseInternal(id, state, data);
+}
+
+export async function releaseAdminAssistanceCase(id: string, state: CaseActionState, data: FormData) {
+  return releaseAssistanceCaseInternal(id, state, data, true);
 }

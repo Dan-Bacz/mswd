@@ -925,8 +925,8 @@ export function AssistanceManagement({
               <button type="button" onClick={() => setSelectedRecord(null)} className="mr-auto inline-flex min-h-10 items-center rounded-lg border border-[#D8E5F1] px-3 text-sm font-semibold text-[#123762] hover:bg-[#F0F6FC]">Close</button>
               {(selectedRecord.workflowStep === null || selectedRecord.workflowStep === 4) && <button type="button" onClick={() => printRecord(selectedRecord)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#D8E5F1] px-3 text-sm font-semibold text-[#123762] hover:bg-[#F0F6FC]"><Printer className="size-4" aria-hidden="true" />Print proof</button>}
               {selectedRecord.workflowStep === null && <button type="button" onClick={() => openEditForm(selectedRecord)} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#0B4599] px-3 text-sm font-bold text-white hover:bg-[#073783]"><Pencil className="size-4" aria-hidden="true" />Edit record</button>}
-              {!isAdmin && selectedRecord.workflowStep !== null && (
-                <Link href={`/officer/assistance/${encodeURIComponent(selectedRecord.id)}`} className="inline-flex min-h-10 items-center rounded-lg bg-[#0B4599] px-3 text-sm font-bold text-white hover:bg-[#073783]">
+              {selectedRecord.workflowStep !== null && (
+                <Link href={`${isAdmin ? "/admin" : "/officer"}/assistance/${encodeURIComponent(selectedRecord.id)}`} className="inline-flex min-h-10 items-center rounded-lg bg-[#0B4599] px-3 text-sm font-bold text-white hover:bg-[#073783]">
                   {selectedRecord.workflowStep === 4 ? "View receipt" : "Continue case"}
                 </Link>
               )}
