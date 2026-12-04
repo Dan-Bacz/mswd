@@ -76,10 +76,16 @@ export default async function OfficerManagePage({
         </div>
       </header>
 
-      <section className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <MetricCard label="Assigned beneficiaries" value={String(beneficiaryCount)} hint="Current beneficiary caseload" icon={<Users className="h-5 w-5" />} />
+        <MetricCard label="Assistance recorded" value={String(assistanceCount)} hint="Transactions provided by this officer" icon={<HandHeart className="h-5 w-5" />} />
+      </div>
+
+      <section className="grid gap-5 rounded-2xl border border-[#D7E6F4] bg-white p-5 shadow-[0_18px_40px_-32px_#123E67] sm:grid-cols-2 sm:p-6">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Name details</p>
-          <p className="mt-2 text-sm text-slate-700">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0B4599]">Personal information</p>
+          <h2 className="mt-1 text-lg font-bold text-[#102A4C]">Account identity</h2>
+          <p className="mt-4 text-sm text-slate-700">
             First: <span className="font-medium">{officer.firstName || "—"}</span>
           </p>
           <p className="mt-1 text-sm text-slate-700">
@@ -94,13 +100,14 @@ export default async function OfficerManagePage({
               {new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Manila" }).format(officer.createdAt)}
             </span>
           </p>
-          <div className="mt-4 space-y-2 border-t border-slate-100 pt-4 text-sm text-slate-700">
+          <div className="mt-4 space-y-3 border-t border-slate-100 pt-4 text-sm text-slate-700">
             <p className="flex items-start gap-2"><Phone className="mt-0.5 size-4 shrink-0 text-sky-700" aria-hidden="true" />{officer.profile?.contactNumber || "No contact number recorded"}</p>
             <p className="flex items-start gap-2"><MapPin className="mt-0.5 size-4 shrink-0 text-sky-700" aria-hidden="true" />{[officer.profile?.address, officer.profile?.barangay, officer.profile?.municipality, officer.profile?.province].filter(Boolean).join(", ") || "No address recorded"}</p>
           </div>
         </div>
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Staff ID document</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0B4599]">Identity document</p>
+          <h2 className="mt-1 text-lg font-bold text-[#102A4C]">Valid ID record</h2>
           {officer.staffIdDocument ? (
             <div className="mt-2">
               <a
@@ -127,8 +134,9 @@ export default async function OfficerManagePage({
       </section>
 
       {officer.verificationSession && (
-        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
-          <h2 className="text-lg font-semibold text-amber-950">Identity verification review</h2>
+        <section className="rounded-2xl border border-[#E7D29A] bg-linear-to-br from-[#FFF9E8] to-white p-5 shadow-sm sm:p-6">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#A16E00]">Review center</p>
+          <h2 className="mt-1 text-xl font-bold text-amber-950">Identity verification review</h2>
           <p className="mt-1 text-sm text-amber-900">Automated verification is not a substitute for National ID authenticity review or an authorized portrait comparison.</p>
           <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <ReviewStatus label="QR" value={officer.verificationSession.qrStatus} />
@@ -167,26 +175,11 @@ export default async function OfficerManagePage({
         isActive={officer.status === "ACTIVE"}
       />
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <MetricCard
-          label="Assigned beneficiaries"
-          value={String(beneficiaryCount)}
-          hint="Beneficiary caseload"
-          icon={<Users className="h-5 w-5" />}
-        />
-        <MetricCard
-          label="Assistance recorded"
-          value={String(assistanceCount)}
-          hint="Assistance provided by this officer"
-          icon={<HandHeart className="h-5 w-5" />}
-        />
-      </div>
-
-      <div className="grid gap-6 xl:grid-cols-[420px_1fr]">
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <section className="rounded-2xl border border-[#D7E6F4] bg-white p-5 shadow-[0_18px_40px_-32px_#123E67] sm:p-6">
           <div className="mb-4 flex items-center gap-3">
-            <FolderTree className="h-5 w-5 text-sky-700" />
-            <h2 className="text-xl font-semibold text-slate-900">Assigned categories</h2>
+            <span className="grid size-10 place-items-center rounded-xl bg-[#E5F0FC] text-[#0B4599]"><FolderTree className="size-5" aria-hidden="true" /></span>
+            <div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#0B4599]">Access control</p><h2 className="text-xl font-bold text-[#102A4C]">Assigned categories</h2></div>
           </div>
           {officer.status === "PENDING_APPROVAL" ? (
             <p className="text-sm text-slate-600">Approve this registration before assigning categories.</p>
@@ -228,9 +221,11 @@ export default async function OfficerManagePage({
           )}
         </section>
 
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="border-b border-slate-200 bg-slate-50 px-4 py-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-600">Category dashboards</h2>
+        <section className="overflow-hidden rounded-2xl border border-[#D7E6F4] bg-white shadow-[0_18px_40px_-32px_#123E67]">
+          <div className="border-b border-[#D7E6F4] bg-[#F1F7FE] px-5 py-4">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#0B4599]">Quick access</p>
+            <h2 className="mt-1 text-lg font-bold text-[#102A4C]">Category dashboards</h2>
+            <p className="mt-1 text-xs text-[#6480A9]">Open the programs currently assigned to this officer.</p>
           </div>
           {officer.userCategories.length > 0 ? (
             <ul className="divide-y divide-slate-200">
