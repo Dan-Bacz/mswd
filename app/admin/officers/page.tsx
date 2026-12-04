@@ -52,13 +52,11 @@ export default async function OfficersPage() {
                   <th scope="col" className="min-w-32 px-4 py-3 font-bold">Employee ID</th>
                   <th scope="col" className="min-w-36 px-4 py-3 font-bold">Status</th>
                   <th scope="col" className="min-w-64 px-4 py-3 font-bold">Email</th>
-                  <th scope="col" className="min-w-72 px-4 py-3 font-bold">Authorized categories</th>
                   <th scope="col" className="w-36 px-5 py-3 text-right font-bold">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E6EDF5]">
                 {officers.map((officer, index) => {
-              const assignments = officer.userCategories.filter(({ category }) => !isPwdCategory(category.name));
               return (
                 <tr key={officer.id} className="group align-top transition hover:bg-[#F8FBFF]">
                   <td className="px-5 py-4 text-xs font-bold text-[#8AA0B8]">{String(index + 1).padStart(2, "0")}</td>
@@ -74,10 +72,7 @@ export default async function OfficersPage() {
                   <td className="px-4 py-4 font-semibold text-[#405B80]">{officer.employeeId ?? "—"}</td>
                   <td className="px-4 py-4"><StatusBadge {...officerStatuses[officer.status]} /></td>
                   <td className="px-4 py-4"><span className="inline-flex max-w-64 items-start gap-2 wrap-break-word text-[#405B80]"><Mail className="mt-0.5 size-4 shrink-0 text-[#7A9ABA]" aria-hidden="true" />{officer.email}</span></td>
-                  <td className="px-4 py-4">
-                    {assignments.length ? <ul className="flex max-w-80 flex-wrap gap-1.5">{assignments.map(({ category }) => <li key={category.id} className="rounded-full border border-[#CFE0F0] bg-[#F3F8FD] px-2.5 py-1 text-xs font-semibold text-[#315879]">{category.name}</li>)}</ul> : <span className="text-xs text-[#8AA0B8]">No categories assigned</span>}
-                  </td>
-                  <td className="px-5 py-4 text-right"><Link href={`/admin/officers/${encodeURIComponent(officer.id)}`} aria-label={`Manage officer ${officer.name}`} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-[#073783] px-3 py-2 text-xs font-bold text-white hover:bg-[#0B4599] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#073783]">Manage<ArrowUpRight className="size-4" aria-hidden="true" /></Link></td>
+                  <td className="px-5 py-4 text-right"><Link href={`/admin/officers/${encodeURIComponent(officer.id)}`} aria-label={`View profile of ${officer.name}`} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-[#073783] px-3 py-2 text-xs font-bold text-white hover:bg-[#0B4599] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#073783]">View profile<ArrowUpRight className="size-4" aria-hidden="true" /></Link></td>
                 </tr>
               );
                 })}
