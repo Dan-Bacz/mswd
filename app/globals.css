@@ -389,6 +389,30 @@ button {
     visibility: visible !important;
   }
 
+  .beneficiary-list-print,
+  .beneficiary-list-print * {
+    visibility: visible !important;
+  }
+
+  body:has(.beneficiary-list-print) *:not(:has(.beneficiary-list-print), .beneficiary-list-print, .beneficiary-list-print *) {
+    display: none !important;
+  }
+
+  html:has(.beneficiary-list-print),
+  body:has(.beneficiary-list-print),
+  body:has(.beneficiary-list-print) :is(.app-shell, .app-content, .app-main) {
+    display: block;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  .beneficiary-list-print {
+    margin: 0;
+    box-shadow: none;
+  }
+
   body:has(.officer-report-print) *:not(:has(.officer-report-print), .officer-report-print, .officer-report-print *) {
     display: none !important;
   }

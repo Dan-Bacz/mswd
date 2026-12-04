@@ -10,6 +10,7 @@ import {
   ChevronDown,
   LoaderCircle,
   Plus,
+  Printer,
   Search,
   Save,
   SlidersHorizontal,
@@ -24,6 +25,7 @@ import { MAHAYAG_BARANGAYS, MAHAYAG_MUNICIPALITY } from "@/lib/locations";
 import { calculateAge } from "@/lib/age";
 import { beneficiaryIntakeHref } from "@/lib/utils";
 import { officerCategoryColor } from "@/lib/officer-category-colors";
+import { MunicipalDocumentHeader } from "@/components/ui/municipal-document-header";
 
 export type RegistryCategory = { id: string; name: string };
 export type RegistryOfficer = { id: string; name: string; categoryIds: string[] };
@@ -221,6 +223,9 @@ export function BeneficiaryRegistry({
     const searchable = `${beneficiary.fullName} ${beneficiary.beneficiaryNumber}`.toLowerCase();
     return searchable.includes(normalizedSearch);
   });
+  const printableBeneficiaries = [...filteredBeneficiaries].sort((left, right) =>
+    left.categoryName.localeCompare(right.categoryName) || left.fullName.localeCompare(right.fullName),
+  );
 
   function categoryAddHref(category: RegistryCategory) {
     return beneficiaryIntakeHref(category.name, category.id, officerMode ? "officer" : "admin");
@@ -259,7 +264,7 @@ export function BeneficiaryRegistry({
 
   return (
     <div className="space-y-5">
-      <header className="flex flex-col gap-4 rounded-[28px] bg-linear-to-br from-[#071C3A] via-[#103B70] to-[#1763AB] px-6 py-8 text-white shadow-lg sm:flex-row sm:items-end sm:justify-between sm:px-8">
+      <header className="flex flex-col gap-4 rounded-[28px] bg-linear-to-br from-[#071C3A] via-[#103B70] to-[#1763AB] px-6 py-8 text-white shadow-lg print:hidden sm:flex-row sm:items-end sm:justify-between sm:px-8">
         <div>
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Beneficiaries</h1>
           <p className="mt-1.5 text-sm text-blue-100">
@@ -287,7 +292,7 @@ export function BeneficiaryRegistry({
         </div>
       </header>
 
-      <section aria-label="Beneficiary case status" className="grid gap-3 sm:grid-cols-2">
+      <section aria-label="Beneficiary case status" className="grid gap-3 print:hidden sm:grid-cols-2">
         <Link href={`${registryBase}${selectedCategoryId ? `?categoryId=${encodeURIComponent(selectedCategoryId)}` : ""}`} className={`rounded-xl border border-[#DCE3EE] border-t-2 border-t-[#0645AD] bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-[#0B68C5] ${statusFilter === "active" ? "ring-2 ring-[#0B68C5]/15" : ""}`}>
           <p className="text-xs font-medium text-[#6480A9]">Active beneficiaries</p>
           <p className="mt-2 text-2xl font-bold text-[#0B1A3E]">{activeCount.toLocaleString()}</p>
@@ -300,17 +305,23 @@ export function BeneficiaryRegistry({
         </Link>
       </section>
 
-      <section className="rounded-xl border border-[#DCE3EE] bg-white shadow-sm">
+      <section className="rounded-xl border border-[#DCE3EE] bg-white shadow-sm print:hidden">
         <div className="border-b border-[#DCE3EE] p-4">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-base font-semibold text-[#0B1A3E]">
               {selectedCategoryId
                 ? `${categories.find((category) => category.id === selectedCategoryId)?.name ?? "Program"} Beneficiaries`
                 : "Beneficiary Registry"}
             </h2>
-            <p className={`shrink-0 text-xs ${officerMode ? "rounded-full bg-[#E1F2EC] px-2.5 py-1 font-semibold text-[#20584C]" : "text-[#6480A9]"}`}>
-              {filteredBeneficiaries.length} {filteredBeneficiaries.length === 1 ? "record" : "records"}{officerMode && " shown"}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className={`shrink-0 text-xs ${officerMode ? "rounded-full bg-[#E1F2EC] px-2.5 py-1 font-semibold text-[#20584C]" : "text-[#6480A9]"}`}>
+                {filteredBeneficiaries.length} {filteredBeneficiaries.length === 1 ? "record" : "records"}{officerMode && " shown"}
+              </p>
+              <button type="button" onClick={() => window.print()} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#0B4599] px-3 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#073783] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B4599]">
+                <Printer className="size-4" aria-hidden="true" />
+                Print list
+              </button>
+            </div>
           </div>
           <div className="mt-3 flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
             {availableFilters.length > 0 && <div ref={categoryFilterRef} className="relative w-full shrink-0 sm:w-auto sm:max-w-[50%]">
@@ -442,6 +453,43 @@ export function BeneficiaryRegistry({
             ))}
           </div>
         )}
+      </section>
+
+      <section className="beneficiary-list-print hidden print:block print:bg-white print:text-black">
+        <MunicipalDocumentHeader />
+        <div className="mt-5 border-b border-black pb-2 text-center">
+          <h1 className="text-xl font-bold uppercase tracking-wide">Beneficiary List</h1>
+          <p className="mt-1 text-sm">{selectedCategory?.name ?? "All categories"} · {statusFilter === "active" ? "Active beneficiaries" : "Closed beneficiaries"}</p>
+          {normalizedSearch && <p className="text-xs">Search: {search}</p>}
+        </div>
+        <table className="mt-4 w-full border-collapse text-[10px] leading-tight">
+          <thead>
+            <tr className="border-y border-black text-left uppercase">
+              <th className="px-2 py-2">No.</th>
+              <th className="px-2 py-2">Beneficiary ID</th>
+              <th className="px-2 py-2">Beneficiary</th>
+              <th className="px-2 py-2">Category</th>
+              <th className="px-2 py-2">Barangay</th>
+              <th className="px-2 py-2">Added by</th>
+              <th className="px-2 py-2">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {printableBeneficiaries.map((beneficiary, index) => (
+              <tr key={beneficiary.id} className="border-b border-slate-300 align-top">
+                <td className="px-2 py-1.5">{index + 1}</td>
+                <td className="px-2 py-1.5">{beneficiary.beneficiaryNumber}</td>
+                <td className="px-2 py-1.5 font-semibold">{beneficiary.fullName}</td>
+                <td className="px-2 py-1.5">{beneficiary.categoryName}</td>
+                <td className="px-2 py-1.5">{beneficiary.barangay ?? "—"}</td>
+                <td className="px-2 py-1.5">{beneficiary.officerName ?? "Unassigned"}</td>
+                <td className="px-2 py-1.5">{beneficiary.status}</td>
+              </tr>
+            ))}
+            {!printableBeneficiaries.length && <tr><td colSpan={7} className="px-2 py-5 text-center">No beneficiaries found.</td></tr>}
+          </tbody>
+        </table>
+        <p className="mt-3 text-right text-xs">Total records: {printableBeneficiaries.length.toLocaleString()}</p>
       </section>
 
       {categoryPickerOpen && (
