@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, UserRound } from "lucide-react";
-import { ProgramCard } from "@/components/dashboard/program-card";
+import { ArrowUpRight, Mail, UserRound } from "lucide-react";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { officerCategoryColor } from "@/lib/officer-category-colors";
 import { db } from "@/lib/db";
@@ -34,49 +33,56 @@ export default async function OfficersPage() {
         </div>
         <CreateOfficerDialog categories={categories} />
       </header>
-      <section aria-labelledby="officer-accounts">
-        <h2 id="officer-accounts" className="mb-4 text-lg font-bold text-[#0B1A3E]">Officer accounts</h2>
+      <section aria-labelledby="officer-accounts" className="overflow-hidden rounded-2xl border border-[#D9E5F2] bg-white shadow-[0_18px_45px_-35px_rgba(7,28,58,0.8)]">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#E6EDF5] bg-linear-to-r from-[#F8FBFF] to-white px-5 py-5 sm:px-6">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#1763AB]">Directory</p>
+            <h2 id="officer-accounts" className="mt-1 text-xl font-bold text-[#0B1A3E]">Officer accounts</h2>
+            <p className="mt-1 text-sm text-[#6480A9]">Review access, contact details, and assigned program categories.</p>
+          </div>
+          <span className="rounded-full bg-[#EAF3FF] px-3 py-1.5 text-xs font-bold text-[#0B4599]">{officers.length} {officers.length === 1 ? "officer" : "officers"}</span>
+        </div>
         {officers.length ? (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {officers.map((officer, index) => {
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[980px] text-left text-sm">
+              <thead className="bg-[#F4F8FC] text-[10px] uppercase tracking-[0.12em] text-[#6480A9]">
+                <tr>
+                  <th scope="col" className="w-12 px-5 py-3 font-bold">#</th>
+                  <th scope="col" className="min-w-56 px-4 py-3 font-bold">Officer</th>
+                  <th scope="col" className="min-w-32 px-4 py-3 font-bold">Employee ID</th>
+                  <th scope="col" className="min-w-36 px-4 py-3 font-bold">Status</th>
+                  <th scope="col" className="min-w-64 px-4 py-3 font-bold">Email</th>
+                  <th scope="col" className="min-w-72 px-4 py-3 font-bold">Authorized categories</th>
+                  <th scope="col" className="w-36 px-5 py-3 text-right font-bold">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E6EDF5]">
+                {officers.map((officer, index) => {
               const assignments = officer.userCategories.filter(({ category }) => !isPwdCategory(category.name));
               return (
-                <ProgramCard key={officer.id} title={officer.name} description={officer.position} color={officerCategoryColor(index).header} icon={<UserRound className="size-5" aria-hidden="true" />}>
-                  <div className="flex flex-1 flex-col gap-4 px-5 py-4">
-                    <dl className="grid grid-cols-2 gap-2 text-xs text-[#405B80]">
-                      <div className="rounded-xl bg-[#F1F6FC] p-3">
-                        <dt>Employee ID</dt>
-                        <dd className="mt-1 wrap-break-word text-sm font-semibold text-[#071C3A]">{officer.employeeId ?? "?"}</dd>
+                <tr key={officer.id} className="group align-top transition hover:bg-[#F8FBFF]">
+                  <td className="px-5 py-4 text-xs font-bold text-[#8AA0B8]">{String(index + 1).padStart(2, "0")}</td>
+                  <td className="px-4 py-4">
+                    <div className="flex items-start gap-3">
+                      <span className={`grid size-10 shrink-0 place-items-center rounded-xl bg-linear-to-br text-white shadow-sm ${officerCategoryColor(index).header}`}><UserRound className="size-5" aria-hidden="true" /></span>
+                      <div className="min-w-0">
+                        <p className="wrap-break-word font-bold text-[#102A4C]">{officer.name}</p>
+                        <p className="mt-1 wrap-break-word text-xs text-[#6480A9]">{officer.position || "Position not recorded"}</p>
                       </div>
-                      <div className="rounded-xl bg-[#F1F6FC] p-3">
-                        <dt>Status</dt>
-                        <dd className="mt-1"><StatusBadge {...officerStatuses[officer.status]} /></dd>
-                      </div>
-                      <div className="col-span-2 rounded-xl bg-[#F1F6FC] p-3">
-                        <dt>Email</dt>
-                        <dd className="mt-1 wrap-break-word text-sm font-semibold text-[#071C3A]">{officer.email}</dd>
-                      </div>
-                    </dl>
-                    <div className="rounded-xl border border-[#DCE7F5] p-3">
-                      <h4 className="text-sm font-semibold text-[#071C3A]">Authorized categories</h4>
-                      {assignments.length ? (
-                        <ul className="mt-2 flex flex-wrap gap-2 text-xs text-[#405B80]">
-                          {assignments.map(({ category }) => (
-                            <li key={category.id} className="max-w-full wrap-break-word rounded-lg bg-[#F1F6FC] px-2 py-1">{category.name}</li>
-                          ))}
-                        </ul>
-                      ) : <p className="mt-2 text-xs text-[#405B80]">None</p>}
                     </div>
-                    <div className="mt-auto border-t border-[#DCE7F5] pt-3">
-                      <Link href={`/admin/officers/${encodeURIComponent(officer.id)}`} aria-label={`Manage officer ${officer.name}`} className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#073783] px-3 text-sm font-semibold text-white hover:bg-[#0B4599] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#073783]">
-                        Manage officer
-                        <ArrowUpRight className="size-4" aria-hidden="true" />
-                      </Link>
-                    </div>
-                  </div>
-                </ProgramCard>
+                  </td>
+                  <td className="px-4 py-4 font-semibold text-[#405B80]">{officer.employeeId ?? "—"}</td>
+                  <td className="px-4 py-4"><StatusBadge {...officerStatuses[officer.status]} /></td>
+                  <td className="px-4 py-4"><span className="inline-flex max-w-64 items-start gap-2 wrap-break-word text-[#405B80]"><Mail className="mt-0.5 size-4 shrink-0 text-[#7A9ABA]" aria-hidden="true" />{officer.email}</span></td>
+                  <td className="px-4 py-4">
+                    {assignments.length ? <ul className="flex max-w-80 flex-wrap gap-1.5">{assignments.map(({ category }) => <li key={category.id} className="rounded-full border border-[#CFE0F0] bg-[#F3F8FD] px-2.5 py-1 text-xs font-semibold text-[#315879]">{category.name}</li>)}</ul> : <span className="text-xs text-[#8AA0B8]">No categories assigned</span>}
+                  </td>
+                  <td className="px-5 py-4 text-right"><Link href={`/admin/officers/${encodeURIComponent(officer.id)}`} aria-label={`Manage officer ${officer.name}`} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-[#073783] px-3 py-2 text-xs font-bold text-white hover:bg-[#0B4599] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#073783]">Manage<ArrowUpRight className="size-4" aria-hidden="true" /></Link></td>
+                </tr>
               );
-            })}
+                })}
+              </tbody>
+            </table>
           </div>
         ) : (
           <div className="rounded-2xl border border-dashed border-[#B8C9DF] bg-white p-8 text-center">
