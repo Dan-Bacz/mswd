@@ -93,7 +93,7 @@ function MonthlyChart({ trend, period }: { trend: TrendPoint[]; period: Analytic
           {[ceiling, ceiling / 2, 0].map((tick) => <span key={tick}>{compactNumber.format(tick)}</span>)}
         </div>
         <div className={styles.plot}>
-          <ol className={styles.months} aria-label={`${period} record counts`}>
+          <ol className={styles.months} style={{ "--bucket-count": trend.length } as CSSProperties} aria-label={`${period} record counts`}>
             {trend.map((month, monthIndex) => (
               <li key={month.label} className={styles.month}>
                 <div className={styles.columns}>

@@ -18,6 +18,7 @@ const manilaDate = new Intl.DateTimeFormat("sv-SE", {
 const monthLabel = new Intl.DateTimeFormat("en-PH", { month: "short", timeZone: "UTC" });
 const monthYearLabel = new Intl.DateTimeFormat("en-PH", { month: "long", year: "numeric", timeZone: "UTC" });
 const dayLabel = new Intl.DateTimeFormat("en-PH", { month: "short", day: "numeric", timeZone: "UTC" });
+const manilaHour = new Intl.DateTimeFormat("en-PH", { hour: "numeric", hourCycle: "h23", timeZone: "Asia/Manila" });
 const outcomeColors = {
   PROVIDED: "#2dcdb0",
   REFERRED: "#609af3",
@@ -27,6 +28,20 @@ const outcomeColors = {
 
 function calendarDay(date: Date) {
   return date.toISOString().slice(0, 10);
+}
+
+function officeHour(date: Date) {
+  return Number(manilaHour.format(date));
+}
+
+function hourRangeLabel(startHour: number) {
+  const endHour = startHour + 1;
+  const formatHour = (hour: number) => {
+    const suffix = hour >= 12 ? "PM" : "AM";
+    const display = hour % 12 || 12;
+    return `${display} ${suffix}`;
+  };
+  return `${formatHour(startHour)}–${formatHour(endHour)}`;
 }
 
 function localMidnight(date: Date) {
@@ -110,8 +125,10 @@ export default async function AdminDashboardPage({
         select: { registrationDate: true },
       }),
       db.beneficiaryAssistance.findMany({
-        where: { beneficiary: { categoryId: categoryScope }, visitDate: visitRange },
-        select: { visitDate: true },
+        where: period === "day"
+          ? { beneficiary: { categoryId: categoryScope }, createdAt: { gte: localMidnight(trendStart), lt: localMidnight(trendEnd) } }
+          : { beneficiary: { categoryId: categoryScope }, visitDate: visitRange },
+        select: { visitDate: true, createdAt: true },
       }),
     ]);
 
@@ -128,24 +145,27 @@ export default async function AdminDashboardPage({
   const periodName = period === "day" ? "today" : period === "week" ? "this Sunday–Friday week" : "the last 6 months";
 
   const registrationDates = trendRegistrations.map(({ registrationDate }) => manilaDate.format(registrationDate).slice(0, 10));
-  const visitDates = trendVisits.map(({ visitDate }) => calendarDay(visitDate));
-  const bucketCount = period === "day" || period === "week" ? 1 : 6;
-  const trend = Array.from({ length: bucketCount }, (_, index) => {
-    const date = period === "day"
-      ? new Date(Date.UTC(trendStart.getUTCFullYear(), trendStart.getUTCMonth(), trendStart.getUTCDate() + index))
-      : period === "week"
-        ? new Date(Date.UTC(trendStart.getUTCFullYear(), trendStart.getUTCMonth(), trendStart.getUTCDate() + index * 7))
-        : trendStart;
-    const key = period === "day"
-      ? calendarDay(date)
-      : period === "week" ? calendarDay(date) : calendarDay(date).slice(0, 7);
-    const matches = (value: string) => period === "day"
-      ? value === key
-      : period === "week" ? value === key : value.slice(0, 7) === key;
+  const visitDates = trendVisits.map(({ visitDate, createdAt }) => ({ date: calendarDay(visitDate), hour: officeHour(createdAt) }));
+  const bucketCount = period === "week" ? 1 : 6;
+  const trend = period === "day"
+    ? Array.from({ length: 10 }, (_, index) => {
+      const hour = index + 7;
+      return {
+        label: hourRangeLabel(hour),
+        beneficiaries: trendRegistrations.filter(({ registrationDate }) => officeHour(registrationDate) === hour).length,
+        assistance: visitDates.filter(({ hour: visitHour }) => visitHour === hour).length,
+      };
+    })
+    : Array.from({ length: bucketCount }, (_, index) => {
+    const date = period === "week"
+      ? new Date(Date.UTC(trendStart.getUTCFullYear(), trendStart.getUTCMonth(), trendStart.getUTCDate() + index * 7))
+      : trendStart;
+    const key = period === "week" ? calendarDay(date) : calendarDay(date).slice(0, 7);
+    const matches = (value: string) => period === "week" ? value === key : value.slice(0, 7) === key;
     return {
-      label: period === "day" || period === "week" ? dayLabel.format(date) : monthYearLabel.format(date),
+      label: period === "week" ? dayLabel.format(date) : monthYearLabel.format(date),
       beneficiaries: registrationDates.filter(matches).length,
-      assistance: visitDates.filter(matches).length,
+      assistance: visitDates.filter(({ date: visitDate }) => matches(visitDate)).length,
     };
   });
   const assistanceTypes = Object.entries(ASSISTANCE_TYPE_LABELS)

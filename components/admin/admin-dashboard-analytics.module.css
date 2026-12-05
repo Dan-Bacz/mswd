@@ -86,12 +86,15 @@
 }
 
 .plot {
+  min-width: 0;
+  overflow-x: auto;
   background: linear-gradient(rgb(148 177 214 / 24%) 1px, transparent 1px) 0 0 / 100% calc(var(--plot-height) / 2);
 }
 
 .months {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--bucket-count), minmax(3.5rem, 1fr));
+  min-width: max(100%, calc(var(--bucket-count) * 3.5rem));
   background: linear-gradient(transparent var(--plot-height), #e6eef8 var(--plot-height));
 }
 
@@ -107,6 +110,23 @@
   justify-content: center;
   gap: clamp(3px, 1vw, 12px);
   padding-inline: 2px;
+}
+
+@media (max-width: 640px) {
+  .monthlyChart {
+    grid-template-columns: 2rem minmax(0, 1fr);
+    gap: .35rem;
+    margin-top: 2rem;
+  }
+
+  .months {
+    grid-template-columns: repeat(var(--bucket-count), minmax(4.25rem, 1fr));
+    min-width: max(100%, calc(var(--bucket-count) * 4.25rem));
+  }
+
+  .columns {
+    gap: 3px;
+  }
 }
 
 .columnSlot {
