@@ -197,6 +197,9 @@ export function AdminDashboardAnalytics({
   assistanceOutcomes,
   period,
   selectedDate,
+  previousWeekDate,
+  currentWeekDate,
+  isCurrentWeek,
   periodLabel,
 }: {
   metrics: DashboardMetric[];
@@ -205,6 +208,9 @@ export function AdminDashboardAnalytics({
   assistanceOutcomes: BarDatum[];
   period: AnalyticsPeriod;
   selectedDate: string;
+  previousWeekDate: string;
+  currentWeekDate: string;
+  isCurrentWeek: boolean;
   periodLabel: string;
 }) {
   return (
@@ -231,13 +237,22 @@ export function AdminDashboardAnalytics({
               <input name="date" type="month" value={selectedDate} required className="h-10 rounded-lg border border-[#B8C9DF] bg-white px-3 text-sm font-medium normal-case tracking-normal text-[#0B1A3E]" />
             </label>
           </>
+        ) : period === "week" ? (
+          <div className="flex flex-wrap items-center gap-2" aria-label="Week navigation">
+            <Link href={`/admin/dashboard?period=week&date=${previousWeekDate}`} className="inline-flex h-10 items-center rounded-lg border border-[#B8C9DF] bg-white px-4 text-sm font-semibold text-[#0B4599] transition hover:border-[#0B4599] hover:bg-[#EEF6FF]">
+              Previous week
+            </Link>
+            <Link href={`/admin/dashboard?period=week&date=${currentWeekDate}`} aria-current={isCurrentWeek ? "page" : undefined} className="inline-flex h-10 items-center rounded-lg border border-[#0B4599] bg-[#0B4599] px-4 text-sm font-semibold text-white transition hover:bg-[#172B4D] aria-[current=page]:opacity-60">
+              Current week
+            </Link>
+          </div>
         ) : (
           <label className="grid gap-1 text-xs font-semibold uppercase tracking-wide text-[#405B80]">
             {period === "day" ? "Choose day" : "Choose a date in the week"}
             <input name="date" type="date" value={selectedDate} required className="h-10 rounded-lg border border-[#B8C9DF] bg-white px-3 text-sm font-medium normal-case tracking-normal text-[#0B1A3E]" />
           </label>
         )}
-        <button type="submit" className="h-10 rounded-lg bg-[#0B1A3E] px-4 text-sm font-semibold text-white hover:bg-[#172B4D]">Apply</button>
+        {period !== "week" && <button type="submit" className="h-10 rounded-lg bg-[#0B1A3E] px-4 text-sm font-semibold text-white hover:bg-[#172B4D]">Apply</button>}
       </form>
       <MonthlyChart trend={trend} period={period} />
       <div className="grid items-start gap-5 lg:grid-cols-2">

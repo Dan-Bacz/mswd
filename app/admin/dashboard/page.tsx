@@ -89,6 +89,13 @@ export default async function AdminDashboardPage({
     ? `${selectedDateValue.getUTCFullYear()}-${String(selectedDateValue.getUTCMonth() + 1).padStart(2, "0")}`
     : calendarDay(selectedDateValue);
   const weekStart = startOfWeek(selectedDateValue);
+  const currentWeekStart = startOfWeek(today);
+  const previousWeekStart = new Date(Date.UTC(weekStart.getUTCFullYear(), weekStart.getUTCMonth(), weekStart.getUTCDate() - 7));
+  const currentWeekDate = calendarDay(currentWeekStart);
+  const previousWeekDate = calendarDay(previousWeekStart);
+  const isCurrentWeek = weekStart.getTime() === currentWeekStart.getTime();
+  const selectedWeekEnd = new Date(Date.UTC(weekStart.getUTCFullYear(), weekStart.getUTCMonth(), weekStart.getUTCDate() + 4));
+  const selectedWeekLabel = `${weekdayDateLabel.format(weekStart)} – ${weekdayDateLabel.format(selectedWeekEnd)}`;
   const trendStart = period === "day"
     ? selectedDateValue
     : period === "week"
@@ -207,7 +214,10 @@ export default async function AdminDashboardPage({
         assistanceOutcomes={outcomes}
         period={period}
         selectedDate={selectedDate}
-        periodLabel={`${period === "day" ? "Today" : period === "week" ? "This Monday–Friday week" : monthYearLabel.format(selectedDateValue)} · ${assistanceRecords.toLocaleString("en-PH")} assistance records`}
+        previousWeekDate={previousWeekDate}
+        currentWeekDate={currentWeekDate}
+        isCurrentWeek={isCurrentWeek}
+        periodLabel={`${period === "day" ? "Today" : period === "week" ? selectedWeekLabel : monthYearLabel.format(selectedDateValue)} · ${assistanceRecords.toLocaleString("en-PH")} assistance records`}
       />
 
       <DashboardActivity events={events} />
