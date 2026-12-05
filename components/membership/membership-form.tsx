@@ -80,15 +80,6 @@ export function MembershipForm({
             {officerMode ? "Find a registered beneficiary to prepare their certificate." : "Generate a formal proof of membership for a registered beneficiary and category."}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => window.print()}
-          disabled={officerMode && !selected}
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold shadow-sm disabled:opacity-45 ${officerMode ? "bg-[#D7F8EA] text-[#103B3A] hover:bg-white" : "bg-[#0B4599] text-white hover:bg-[#073783]"}`}
-        >
-          <Printer className="h-4 w-4" />
-          Print form
-        </button>
       </div>
       <section className={`rounded-2xl border border-slate-200 p-5 shadow-sm print:hidden ${officerMode ? "bg-linear-to-br from-white to-[#F0FAF7]" : "bg-white"}`}>
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
@@ -158,25 +149,6 @@ export function MembershipForm({
             {selected && <p className="mt-3 text-sm text-[#116454]" role="status">Certificate prepared for <strong>{name(selected)}</strong>.</p>}
           </div>
         ) : <>
-        <label className="mt-4 block text-sm font-semibold text-slate-700">
-          Select beneficiary
-          <select
-            id="membership-beneficiary"
-            value={activeSelectedId}
-            onChange={(event) => setSelectedId(event.currentTarget.value)}
-            className="mt-2 h-12 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-800 outline-none focus:border-[#0B4599] focus:ring-4 focus:ring-blue-100"
-          >
-            <option value="" disabled>
-              Select a beneficiary
-            </option>
-            {filteredBeneficiaries.map((beneficiary) => (
-              <option key={beneficiary.id} value={beneficiary.id}>
-                {name(beneficiary)} — {beneficiary.beneficiaryNumber} —{" "}
-                {beneficiary.categoryName}
-              </option>
-            ))}
-          </select>
-        </label>
         {!filteredBeneficiaries.length && <p className="mt-3 text-sm text-amber-700">No beneficiaries match your search.</p>}
         <p className="mt-3 text-xs text-slate-500">
           Only registered beneficiaries are available for certification.
@@ -193,6 +165,17 @@ export function MembershipForm({
         selectedId={activeSelectedId}
         name={name}
       />}
+      <div className="flex justify-end print:hidden">
+        <button
+          type="button"
+          onClick={() => window.print()}
+          disabled={officerMode && !selected}
+          className={`inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold shadow-sm disabled:cursor-not-allowed disabled:opacity-45 ${officerMode ? "bg-[#19716D] text-white hover:bg-[#145C58]" : "bg-[#0B4599] text-white hover:bg-[#073783]"}`}
+        >
+          <Printer className="h-4 w-4" />
+          Print form
+        </button>
+      </div>
     </main>
   );
 }
