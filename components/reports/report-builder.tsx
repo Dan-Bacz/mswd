@@ -612,8 +612,8 @@ export function ReportBuilder({
             </div>
           </div>
           <ReportDisclosure enabled={officerMode} title={`Registration totals by ${periodLabels[period].toLowerCase()}`}>
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-            <table className="w-full min-w-[520px] table-auto text-left text-sm">
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <table className={`${styles.assistanceTable} w-full table-fixed text-left text-sm`}>
               <thead className="bg-slate-50 text-xs uppercase text-slate-600">
                 <tr><th className="whitespace-nowrap px-4 py-3">{periodLabels[period]}</th><th className="whitespace-nowrap px-4 py-3 text-right">New beneficiaries</th></tr>
               </thead>
@@ -627,8 +627,12 @@ export function ReportBuilder({
             </table>
           </div>
           </ReportDisclosure>
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-            <table className="w-full min-w-[980px] table-auto text-left text-sm">
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <table className={`${styles.assistanceTable} w-full table-fixed text-left text-sm`}>
+              <colgroup>
+                <col className="w-[17%]" /><col className="w-[24%]" /><col className="w-[16%]" />
+                <col className="w-[18%]" /><col className="w-[15%]" /><col className="w-[10%]" />
+              </colgroup>
               <thead className="bg-slate-50 text-xs uppercase text-slate-600">
                 <tr>
                   <th className="whitespace-nowrap px-4 py-3">Member ID</th><th className="min-w-56 px-4 py-3">Name</th>
