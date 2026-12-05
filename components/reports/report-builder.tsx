@@ -53,7 +53,6 @@ type AssistanceReportRow = {
 
 type Period = "day" | "week" | "month" | "year";
 type ReportMode = "programs" | "assistance" | "staff";
-type CategorySort = "recent" | "category-asc" | "category-desc";
 const periodOptions: Period[] = ["day", "week", "month", "year"];
 type SummaryRow = { key: string; label: string; count: number };
 type AssistanceSummaryRow = SummaryRow & {
@@ -70,13 +69,6 @@ const periodLabels: Record<Period, string> = {
 
 const officerControl = "h-10 w-full min-w-0 rounded-xl border border-[#C6DBEF] bg-white px-3 text-sm text-[#102A4C] focus-visible:outline-2 focus-visible:outline-[#1763AB]";
 const officerControlLabel = "grid min-w-0 gap-1.5 text-xs font-semibold text-[#365575]";
-
-function sortReportRows<T extends { categoryName: string }>(rows: T[], sort: CategorySort) {
-  if (sort === "recent") return rows;
-  return rows.sort((left, right) => sort === "category-asc"
-    ? left.categoryName.localeCompare(right.categoryName)
-    : right.categoryName.localeCompare(left.categoryName));
-}
 
 function getPeriodKey(dateValue: string, period: Period) {
   const date = new Date(`${dateValue.slice(0, 10)}T00:00:00.000Z`);
@@ -235,7 +227,6 @@ export function ReportBuilder({
   const [selectedAssistanceRow, setSelectedAssistanceRow] = useState<AssistanceReportRow | null>(null);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState(categoryOptions?.find((category) => category === initialFilters?.category) ?? "ALL");
-  const [categorySort, setCategorySort] = useState<CategorySort>(initialFilters?.sort === "category-asc" || initialFilters?.sort === "category-desc" ? initialFilters.sort : "recent");
   const [staffFilter, setStaffFilter] = useState("ALL");
   const reportCategories = useMemo(() => {
     const names = categoryOptions ?? [...new Set([...beneficiaries.map((row) => row.categoryName), ...assistance.map((row) => row.categoryName)])];
@@ -244,22 +235,22 @@ export function ReportBuilder({
   const reportStaff = useMemo(() => [...new Map([...staffOptions, ...assistance.map((row) => ({ id: row.staffId, name: row.staffName }))].map((staff) => [staff.id, staff])).values()].sort((left, right) => left.name.localeCompare(right.name)), [assistance, staffOptions]);
   const filteredBeneficiaries = useMemo(() => {
     const normalized = search.trim().toLowerCase();
-    return sortReportRows(beneficiaries.filter((row) => {
+    return beneficiaries.filter((row) => {
       const matchesCategory = categoryFilter === "ALL" || row.categoryName === categoryFilter;
       const matchesSearch = !normalized || [row.fullName, row.beneficiaryNumber, row.categoryName, row.barangay].join(" ").toLowerCase().includes(normalized);
       return matchesCategory && matchesSearch;
-    }), categorySort);
-  }, [beneficiaries, categoryFilter, categorySort, search]);
+    });
+  }, [beneficiaries, categoryFilter, search]);
   const filteredAssistance = useMemo(() => {
     const normalized = search.trim().toLowerCase();
-    return sortReportRows(assistance.filter((row) => {
+    return assistance.filter((row) => {
       const matchesType = assistanceType === "ALL" || row.type === assistanceType;
       const matchesCategory = categoryFilter === "ALL" || row.categoryName === categoryFilter;
       const matchesStaff = staffFilter === "ALL" || row.staffId === staffFilter || row.staffName === staffFilter;
       const searchable = [row.beneficiaryName, row.beneficiaryNumber, row.categoryName, row.staffName, row.referenceNumber, row.otherType, row.providerName, row.doctorName, row.providedDescription].join(" ").toLowerCase();
       return matchesType && matchesCategory && matchesStaff && (!normalized || searchable.includes(normalized));
-    }), categorySort);
-  }, [assistance, assistanceType, categoryFilter, categorySort, search, staffFilter]);
+    });
+  }, [assistance, assistanceType, categoryFilter, search, staffFilter]);
   const reportBeneficiaries = useMemo(() => {
     if (reportMode !== "staff") return filteredBeneficiaries;
     const handledBeneficiaryNumbers = new Set(filteredAssistance.map((row) => row.beneficiaryNumber));
@@ -297,11 +288,8 @@ export function ReportBuilder({
     const rows = reportMode === "programs" ? reportBeneficiaries : filteredAssistance;
     const counts = new Map<string, number>();
     for (const row of rows) counts.set(row.categoryName, (counts.get(row.categoryName) ?? 0) + 1);
-    return sortReportRows(
-      [...counts].map(([categoryName, count]) => ({ categoryName, count })).sort((left, right) => right.count - left.count || left.categoryName.localeCompare(right.categoryName)),
-      categorySort,
-    );
-  }, [categorySort, filteredAssistance, reportBeneficiaries, reportMode]);
+    return [...counts].map(([categoryName, count]) => ({ categoryName, count })).sort((left, right) => right.count - left.count || left.categoryName.localeCompare(right.categoryName));
+  }, [filteredAssistance, reportBeneficiaries, reportMode]);
   const filenameRange = `${dateRange.startDate}_to_${dateRange.endDate}`;
   const assistanceDetails = filteredAssistance.map((row) => [
     row.referenceNumber,
@@ -444,7 +432,6 @@ export function ReportBuilder({
         <form method="get" className="overflow-hidden rounded-2xl border border-[#D7E6F4] bg-white shadow-sm print:hidden">
           <input type="hidden" name="report" value={reportMode} />
           <input type="hidden" name="category" value={categoryFilter} />
-          <input type="hidden" name="sort" value={categorySort} />
           <input type="hidden" name="type" value={assistanceType} />
           <input type="hidden" name="group" value={period} />
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D7E6F4] bg-[#F1F7FE] px-4 py-3 sm:px-5">
@@ -468,16 +455,11 @@ export function ReportBuilder({
           </div>
           <details className="group border-t border-[#D7E6F4]">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-semibold text-[#174C71] hover:bg-[#F1F7FE] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0B4599] sm:px-5 [&::-webkit-details-marker]:hidden">
-              <span>More filters and sorting</span><ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden="true" />
+              <span>More filters</span><ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden="true" />
             </summary>
             <div className="grid gap-3 bg-[#F8FBFE] px-4 pb-4 sm:grid-cols-2 sm:px-5 xl:grid-cols-4">
               <label className={officerControlLabel}>Search
                 <input type="search" value={search} onChange={(event) => setSearch(event.currentTarget.value)} placeholder="Beneficiary name or ID" className={officerControl} />
-              </label>
-              <label className={officerControlLabel}>Sort records
-                <select value={categorySort} onChange={(event) => setCategorySort(event.currentTarget.value as CategorySort)} className={officerControl}>
-                  <option value="recent">Most recent</option><option value="category-asc">Category A–Z</option><option value="category-desc">Category Z–A</option>
-                </select>
               </label>
               <label className={officerControlLabel}>Group totals by
                 <select value={period} onChange={(event) => {
@@ -503,7 +485,6 @@ export function ReportBuilder({
         <form method="get" className="print:hidden flex flex-wrap items-end gap-4 rounded-[1.5rem] border border-slate-200 bg-white p-5 shadow-[0_20px_50px_-35px_rgba(9,44,92,0.7)]">
           <input type="hidden" name="report" value={reportMode} />
           <input type="hidden" name="category" value={categoryFilter} />
-          <input type="hidden" name="sort" value={categorySort} />
           <input type="hidden" name="type" value={assistanceType} />
           <input type="hidden" name="group" value={period} />
           <div className="w-full border-b border-slate-100 pb-3"><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0b4599]">Report controls</p><p className="mt-1 text-sm text-slate-500">Choose a reporting window and the time grouping used in the summaries.</p></div>
@@ -541,7 +522,6 @@ export function ReportBuilder({
             <label className="grid gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">Search reports<input value={search} onChange={(event) => setSearch(event.currentTarget.value)} placeholder={reportMode === "programs" ? "Beneficiary, ID, category, barangay..." : "Beneficiary, staff, reference, provider..."} className="h-11 rounded-xl border border-slate-300 bg-slate-50 px-4 text-sm font-medium normal-case tracking-normal outline-none focus:border-[#0B68C5] focus:bg-white focus:ring-4 focus:ring-blue-100" /></label>
             <label className="grid gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">Category<select value={categoryFilter} onChange={(event) => setCategoryFilter(event.currentTarget.value)} className="h-11 rounded-xl border border-slate-300 bg-slate-50 px-3 text-sm font-medium normal-case tracking-normal outline-none focus:border-[#0B68C5] focus:bg-white focus:ring-4 focus:ring-blue-100"><option value="ALL">All categories</option>{reportCategories.map((category) => <option key={category} value={category}>{category}</option>)}</select></label>
               {!officerMode && <label className="grid gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">Staff<select value={staffFilter} onChange={(event) => setStaffFilter(event.currentTarget.value)} className="h-11 rounded-xl border border-slate-300 bg-slate-50 px-3 text-sm font-medium normal-case tracking-normal outline-none focus:border-[#0B68C5] focus:bg-white focus:ring-4 focus:ring-blue-100"><option value="ALL">All staff</option>{reportStaff.map((staff) => <option key={staff.id} value={staff.id}>{staff.name}</option>)}</select></label>}
-              <label className="grid gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">Sort by category<select value={categorySort} onChange={(event) => setCategorySort(event.currentTarget.value as CategorySort)} className="h-11 rounded-xl border border-slate-300 bg-slate-50 px-3 text-sm font-medium normal-case tracking-normal outline-none focus:border-[#0B68C5] focus:bg-white focus:ring-4 focus:ring-blue-100"><option value="recent">Most recent</option><option value="category-asc">Category A–Z</option><option value="category-desc">Category Z–A</option></select></label>
               {reportMode === "assistance" && <label className="grid gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">Assistance type<select value={assistanceType} onChange={(event) => setAssistanceType(event.currentTarget.value)} className="h-11 rounded-xl border border-slate-300 bg-slate-50 px-3 text-sm font-medium normal-case tracking-normal outline-none focus:border-[#0B68C5] focus:bg-white focus:ring-4 focus:ring-blue-100"><option value="ALL">All assistance types</option>{assistanceTypes.map((value) => <option key={value} value={value}>{ASSISTANCE_TYPE_LABELS[value]}</option>)}</select></label>}
             {officerMode && reportMode === "assistance" && <div className="ml-auto flex flex-wrap gap-2 text-sm"><span className="rounded-lg bg-blue-50 px-3 py-2 font-semibold text-blue-800">{filteredAssistance.length} transactions</span><span className="rounded-lg bg-emerald-50 px-3 py-2 font-semibold text-emerald-800">₱{selectedAssistanceTotal.toLocaleString("en-PH", { minimumFractionDigits: 2 })} total amount</span></div>}
           </div>
