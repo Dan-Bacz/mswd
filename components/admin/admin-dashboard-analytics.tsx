@@ -76,7 +76,7 @@ function MonthlyChart({ trend, period }: { trend: TrendPoint[]; period: Analytic
       <figcaption className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h3 className="text-lg font-bold text-[#0B1A3E]">Registrations and assistance</h3>
-          <p className="mt-1 text-sm text-[#6480A9]">{period === "day" ? "Today only" : period === "week" ? "Monday–Friday only" : "Current month and previous five months"}</p>
+          <p className="mt-1 text-sm text-[#6480A9]">{period === "day" ? "Hourly registrations and assistance" : period === "week" ? "Monday–Friday only" : "Selected month only"}</p>
         </div>
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-[#405B80]">
           {series.map(({ key, label, color }) => (
@@ -197,7 +197,6 @@ export function AdminDashboardAnalytics({
   assistanceOutcomes,
   period,
   selectedDate,
-  monthRange,
   periodLabel,
 }: {
   metrics: DashboardMetric[];
@@ -206,7 +205,6 @@ export function AdminDashboardAnalytics({
   assistanceOutcomes: BarDatum[];
   period: AnalyticsPeriod;
   selectedDate: string;
-  monthRange: "jan-jun" | "jul-dec";
   periodLabel: string;
 }) {
   return (
@@ -229,14 +227,7 @@ export function AdminDashboardAnalytics({
         {period === "month" ? (
           <>
             <label className="grid gap-1 text-xs font-semibold uppercase tracking-wide text-[#405B80]">
-              Month range
-              <select name="monthRange" defaultValue={monthRange} className="h-10 rounded-lg border border-[#B8C9DF] bg-white px-3 text-sm font-medium normal-case tracking-normal text-[#0B1A3E]">
-                <option value="jan-jun">January–June</option>
-                <option value="jul-dec">July–December</option>
-              </select>
-            </label>
-            <label className="grid gap-1 text-xs font-semibold uppercase tracking-wide text-[#405B80]">
-              Choose year
+              Choose month
               <input name="date" type="month" value={selectedDate} required className="h-10 rounded-lg border border-[#B8C9DF] bg-white px-3 text-sm font-medium normal-case tracking-normal text-[#0B1A3E]" />
             </label>
           </>
