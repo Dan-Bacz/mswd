@@ -48,14 +48,20 @@ export default async function OfficerManagePage({
     notFound();
   }
 
+  const assignedCategoryIds = officer.userCategories.map((item) => item.categoryId);
   const [allCategories, beneficiaryCount, assistanceCount] = await Promise.all([
     db.category.findMany({ orderBy: { name: "asc" } }),
-    db.beneficiary.count({ where: { assignedOfficerId: officer.id } }),
+    db.beneficiary.count({
+      where: {
+        OR: [
+          { assignedOfficerId: officer.id },
+          ...(assignedCategoryIds.length ? [{ categoryId: { in: assignedCategoryIds } }] : []),
+        ],
+      },
+    }),
     db.beneficiaryAssistance.count({ where: { providedById: officer.id } }),
   ]);
   const categories = allCategories.filter((category) => !isPwdCategory(category.name));
-
-  const assignedCategoryIds = new Set(officer.userCategories.map((item) => item.categoryId));
 
   return (
     <div className="space-y-6">
@@ -72,7 +78,7 @@ export default async function OfficerManagePage({
             <h1 className="mt-2 wrap-break-word text-3xl font-black tracking-tight sm:text-4xl">{officer.name}</h1>
             <p className="mt-1 text-sm text-[#D8EBFF]">{officer.position || "Position not recorded"} · Employee ID: {officer.employeeId || "Not recorded"}</p>
             <p className="mt-2 flex items-center gap-2 text-sm text-[#D8EBFF]"><Mail className="size-4" aria-hidden="true" />{officer.email}</p>
-            <div className="mt-5"><OfficerCategoryDialog officerId={officer.id} categories={categories} assignedCategoryIds={[...assignedCategoryIds]} /></div>
+            <div className="mt-5"><OfficerCategoryDialog officerId={officer.id} categories={categories} assignedCategoryIds={assignedCategoryIds} /></div>
           </div>
         </div>
       </header>
