@@ -23,7 +23,7 @@ export function OfficerCategoryDialog({ officerId, categories, assignedCategoryI
 
   return <>
     <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-sm font-bold text-[#0B4599] shadow-sm hover:bg-[#EDF7FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><Eye className="size-4" aria-hidden="true" />View assigned categories</button>
-    {open && typeof document !== "undefined" && createPortal(<div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#071329] p-4" role="dialog" aria-modal="true" aria-labelledby="officer-category-dialog-title">
+    {open && typeof document !== "undefined" && createPortal(<div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#071329]/45 p-4 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-labelledby="officer-category-dialog-title">
       <section className="max-h-[88dvh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-white/80 bg-[#F8FBFF] shadow-2xl">
         <header className="flex items-start justify-between gap-4 bg-linear-to-br from-[#071C3A] via-[#103B70] to-[#1763AB] px-5 py-5 text-white sm:px-7">
           <div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#BFE0FF]">Access control</p><h2 id="officer-category-dialog-title" className="mt-1 text-xl font-black">Assigned categories</h2><p className="mt-1 text-sm text-[#D8EBFF]">View current access or add another program category.</p></div>
