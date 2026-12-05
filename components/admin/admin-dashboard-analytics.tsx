@@ -13,6 +13,15 @@ const metricIcons = {
   programs: Layers3,
 };
 
+const metricTones = {
+  beneficiaries: "border-violet-200 bg-gradient-to-br from-white to-violet-50 text-violet-700",
+  assistance: "border-blue-200 bg-gradient-to-br from-white to-blue-50 text-blue-700",
+  provided: "border-emerald-200 bg-gradient-to-br from-white to-emerald-50 text-emerald-700",
+  officers: "border-violet-200 bg-gradient-to-br from-white to-violet-50 text-violet-700",
+  pending: "border-amber-200 bg-gradient-to-br from-white to-amber-50 text-amber-700",
+  programs: "border-blue-200 bg-gradient-to-br from-white to-blue-50 text-blue-700",
+} as const;
+
 export type DashboardMetric = {
   label: string;
   value: number;
@@ -34,20 +43,23 @@ const series = [
 
 function MetricCard({ metric, index }: { metric: DashboardMetric; index: number }) {
   const Icon = metricIcons[metric.icon];
+  const tone = metricTones[metric.icon];
 
   return (
     <div
       className={styles.metricEntrance}
       style={{ "--delay": `${index * 55}ms` } as CSSProperties}
     >
-      <Link href={metric.href} className={styles.metric}>
-        <span className={styles.metricIcon}><Icon className="size-5" aria-hidden="true" /></span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold text-white/90">{metric.label}</span>
-          <span className="mt-1 block wrap-break-word text-3xl font-extrabold tracking-tight tabular-nums">{number.format(metric.value)}</span>
-          <span className="mt-1 block text-xs leading-relaxed text-white/80">{metric.hint}</span>
+      <Link href={metric.href} className={`dashboard-3d-card relative block h-full overflow-hidden rounded-[1.5rem] border p-5 shadow-[0_22px_42px_-32px_rgba(9,44,92,0.7)] transition hover:-translate-y-1 hover:shadow-[0_28px_52px_-30px_rgba(9,44,92,0.55)] ${tone}`}>
+        <div className="absolute -right-6 -top-8 h-24 w-24 rounded-full bg-current opacity-[0.1] blur-xl" aria-hidden="true" />
+        <span className="relative flex items-start justify-between gap-3">
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/90 shadow-sm [&>svg]:h-5 [&>svg]:w-5"><Icon aria-hidden="true" /></span>
+          <span className="rounded-full bg-white/70 px-2 py-1 text-[10px] font-bold uppercase tracking-[0.16em] opacity-70">Live</span>
         </span>
-        <ArrowUpRight className="size-4 shrink-0 text-white/75" aria-hidden="true" />
+        <span className="relative mt-5 block text-xs font-bold uppercase tracking-wide text-slate-500">{metric.label}</span>
+        <span className="relative mt-1 block wrap-anywhere text-3xl font-black tracking-tight text-[#0B1A3E]">{number.format(metric.value)}</span>
+        <span className="relative mt-1 block text-xs font-medium text-slate-500">{metric.hint}</span>
+        <ArrowUpRight className="absolute bottom-5 right-5 size-4 text-current opacity-50" aria-hidden="true" />
       </Link>
     </div>
   );
