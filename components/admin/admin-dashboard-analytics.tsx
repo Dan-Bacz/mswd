@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ArrowUpRight, ClipboardCheck, Clock, HandHeart, Layers3, ShieldCheck, Users } from "lucide-react";
+import { DashboardLiveRefresh } from "@/components/admin/dashboard-live-refresh";
 import styles from "./admin-dashboard-analytics.module.css";
 
 const metricIcons = {
@@ -196,7 +197,7 @@ export function AdminDashboardAnalytics({
 }) {
   return (
     <section className="space-y-5" aria-labelledby="admin-analytics">
-      <h2 id="admin-analytics" className="text-xl font-bold text-[#0B1A3E]">Admin analytics</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="admin-analytics" className="text-xl font-bold text-[#0B1A3E]">Admin analytics</h2><DashboardLiveRefresh /></div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {metrics.map((metric, index) => <MetricCard key={metric.label} metric={metric} index={index} />)}
       </div>
