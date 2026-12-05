@@ -482,19 +482,17 @@ export function AssistanceManagement({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-[1050px] divide-y divide-[#E8EDF4] text-left">
+            <table className="min-w-[1180px] table-fixed divide-y divide-[#E8EDF4] text-left">
               <thead className="bg-[#F8FAFD]">
                 <tr>
                   {[
-                    "Reference Number",
+                    "Reference",
                     "Beneficiary",
                     ...(showCategory ? ["Category"] : []),
-                    "Assistance Type",
-                    "Date of Visit",
+                    "Assistance type",
+                    "Visit date",
                     "Outcome",
                     "Amount",
-                    "Date Provided",
-                    "Recording Officer",
                     "Actions",
                   ].map((label) => <th key={label} className="whitespace-nowrap px-4 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-[#7184A0]">{label}</th>)}
                 </tr>
@@ -502,15 +500,15 @@ export function AssistanceManagement({
               <tbody className="divide-y divide-[#EEF1F5]">
                 {filteredRecords.map((record) => (
                   <tr key={record.id} className="align-middle hover:bg-[#FAFBFD]">
-                    <td className="whitespace-nowrap px-4 py-3 text-xs font-semibold text-[#173B70]">{record.referenceNumber}</td>
-                    <td className="min-w-48 px-4 py-3">
+                    <td className="w-44 whitespace-nowrap px-4 py-4 text-xs font-semibold text-[#173B70]">{record.referenceNumber}</td>
+                    <td className="w-60 px-4 py-4">
                       <p className="text-sm font-semibold text-[#0B1A3E]">{fullName(record.beneficiary)}</p>
                       <p className="mt-0.5 text-xs text-[#7184A0]">{record.beneficiary.beneficiaryNumber}</p>
                     </td>
-                    {showCategory && <td className="px-4 py-3 text-sm text-[#405B80]">{record.beneficiary.category.name}</td>}
-                    <td className="min-w-40 px-4 py-3 text-sm text-[#405B80]">{assistanceTypeLabel(record)}</td>
-                    <td className="whitespace-nowrap px-4 py-3 text-sm text-[#405B80]">{formatDate(record.visitDate)}</td>
-                    <td className="px-4 py-3">
+                    {showCategory && <td className="w-44 px-4 py-4 text-sm text-[#405B80]"><span className="line-clamp-2">{record.beneficiary.category.name}</span></td>}
+                    <td className="w-56 px-4 py-4 text-sm text-[#405B80]"><span className="line-clamp-2">{assistanceTypeLabel(record)}</span></td>
+                    <td className="w-36 whitespace-nowrap px-4 py-4 text-sm text-[#405B80]">{formatDate(record.visitDate)}</td>
+                    <td className="w-44 px-4 py-4">
                       <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-semibold ${outcomeClass(record.outcome)}`}>
                         {caseStatusLabel(record)}
                       </span>
@@ -519,11 +517,9 @@ export function AssistanceManagement({
                       )}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-sm font-semibold text-[#173B70]">{record.financialAmount !== null ? formatPeso(Number(record.financialAmount)) : "—"}</td>
-                    <td className="whitespace-nowrap px-4 py-3 text-sm text-[#405B80]">{formatDate(record.providedAt)}</td>
-                    <td className="whitespace-nowrap px-4 py-3 text-sm text-[#405B80]">{record.providedBy.name}</td>
                     <td className="whitespace-nowrap px-4 py-3">
                       <div className="flex items-center gap-1">
-                        <button type="button" onClick={() => openDetails(record)} title="View details" aria-label={`View details for ${record.referenceNumber}`} className="rounded-lg p-2 text-[#405B80] hover:bg-[#EEF4FF] hover:text-[#0645AD]"><Eye className="h-4 w-4" aria-hidden="true" /></button>
+                        <button type="button" onClick={() => openDetails(record)} title="View assistance" aria-label={`View assistance for ${record.referenceNumber}`} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#0B4599] px-3 py-2 text-xs font-bold text-white hover:bg-[#073783]"><Eye className="size-4" aria-hidden="true" />View assistance</button>
                         {record.workflowStep === null ? (
                           <button type="button" onClick={() => openEditForm(record)} title="Edit record" aria-label={`Edit ${record.referenceNumber}`} className="rounded-lg p-2 text-[#405B80] hover:bg-amber-50 hover:text-amber-700"><Pencil className="h-4 w-4" aria-hidden="true" /></button>
                         ) : null}
