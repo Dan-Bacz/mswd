@@ -22,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { saveAssistanceAction, type AssistanceActionState } from "@/app/actions/assistance";
+import { DashboardLiveRefresh } from "@/components/admin/dashboard-live-refresh";
 import { ASSISTANCE_CASE_STEPS, assistanceDocuments, validIdRequirement } from "@/lib/assistance-workflow";
 import { MunicipalDocumentHeader } from "@/components/ui/municipal-document-header";
 import styles from "./assistance-management.module.css";
@@ -335,13 +336,16 @@ export function AssistanceManagement({
           <h1 className={`text-3xl font-bold tracking-tight ${isAdmin ? "text-[#0B1A3E]" : "text-white sm:text-4xl"}`}>Beneficiary Assistance</h1>
           <p className={`mt-2 max-w-3xl text-sm ${isAdmin ? "text-[#6480A9]" : "text-[#D3EFED]"}`}>{subtitle}</p>
         </div>
-        <Link
-          href={newRecordHref ?? (isAdmin ? "/admin/assistance/new" : "/officer/assistance/new")}
-          className="inline-flex h-11 items-center justify-center gap-2 self-start rounded-lg bg-[#FFD21F] px-5 text-sm font-bold text-[#073783] shadow-sm transition hover:bg-[#ffe05a] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#C9A93F]/30 sm:self-auto"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          {isAdmin ? "Record Assistance" : "New assistance case"}
-        </Link>
+        <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
+          {isAdmin && <DashboardLiveRefresh />}
+          <Link
+            href={newRecordHref ?? (isAdmin ? "/admin/assistance/new" : "/officer/assistance/new")}
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#FFD21F] px-5 text-sm font-bold text-[#073783] shadow-sm transition hover:bg-[#ffe05a] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#C9A93F]/30"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {isAdmin ? "Record Assistance" : "New assistance case"}
+          </Link>
+        </div>
       </header>
 
       {notice && (
@@ -351,26 +355,29 @@ export function AssistanceManagement({
         </div>
       )}
 
-      <section aria-label="Assistance summary" className={`grid gap-3 ${isAdmin ? "sm:grid-cols-2 xl:grid-cols-5" : "grid-cols-2 xl:grid-cols-4"}`}>
+      <section aria-label="Assistance summary" className={`grid gap-4 ${isAdmin ? "rounded-3xl border border-[#DCE8F5] bg-linear-to-br from-[#F8FBFF] via-[#F2F7FD] to-[#EAF2FB] p-4 shadow-[0_16px_40px_-28px_rgba(11,69,153,0.45)] sm:grid-cols-2 xl:grid-cols-5" : "grid-cols-2 xl:grid-cols-4"}`}>
         {[
-          { label: isAdmin ? "Total Assistance Records" : "Total records", value: records.length, icon: ClipboardList, tint: "bg-[#EEF4FF] text-[#0645AD]" },
+          { label: isAdmin ? "Total assistance records" : "Total records", value: records.length, icon: ClipboardList, card: "border-[#BBD6F4] bg-linear-to-br from-white via-[#F2F7FF] to-[#DCEBFF]", iconBox: "bg-[#D9E9FF] text-[#0B57B7]", accent: "bg-[#2C7BE5]", hint: "All recorded transactions" },
           isAdmin
-            ? { label: "Assistance Recorded Today", value: recordsToday, icon: CalendarDays, tint: "bg-amber-50 text-amber-700" }
-            : { label: "Pending cases", value: pendingCount, icon: History, tint: "bg-orange-50 text-orange-700" },
-          { label: "Assistance provided", value: providedCount, icon: BadgeCheck, tint: "bg-emerald-50 text-emerald-700" },
-          { label: isAdmin ? "Total Beneficiaries Assisted" : "People assisted", value: beneficiariesAssisted, icon: Users, tint: "bg-violet-50 text-violet-700" },
-          ...(isAdmin ? [{ label: "For Follow-up", value: followUpCount, icon: History, tint: "bg-orange-50 text-orange-700" }] : []),
-        ].map(({ label, value, icon: Icon, tint }) => (
+            ? { label: "Recorded today", value: recordsToday, icon: CalendarDays, card: "border-[#F1D58A] bg-linear-to-br from-white via-[#FFF9E9] to-[#FFF0BF]", iconBox: "bg-[#FFE7A3] text-[#A66A00]", accent: "bg-[#D99B18]", hint: "Based on today’s visit date" }
+            : { label: "Pending cases", value: pendingCount, icon: History, card: "border-[#F1D58A] bg-linear-to-br from-white via-[#FFF9E9] to-[#FFF0BF]", iconBox: "bg-[#FFE7A3] text-[#A66A00]", accent: "bg-[#D99B18]", hint: "Needs follow-up" },
+          { label: "Assistance provided", value: providedCount, icon: BadgeCheck, card: "border-[#B8E3D1] bg-linear-to-br from-white via-[#F1FCF7] to-[#D8F4E7]", iconBox: "bg-[#C9F0DC] text-[#13814D]", accent: "bg-[#20A567]", hint: "Successfully completed" },
+          { label: isAdmin ? "Beneficiaries assisted" : "People assisted", value: beneficiariesAssisted, icon: Users, card: "border-[#D7C9F5] bg-linear-to-br from-white via-[#F8F4FF] to-[#E9DFFF]", iconBox: "bg-[#E6D8FF] text-[#7045B5]", accent: "bg-[#9569D6]", hint: "Unique people served" },
+          ...(isAdmin ? [{ label: "For follow-up", value: followUpCount, icon: History, card: "border-[#F3C5C5] bg-linear-to-br from-white via-[#FFF5F2] to-[#FFE0D8]", iconBox: "bg-[#FFD8CE] text-[#C45A35]", accent: "bg-[#E47752]", hint: "Requires additional action" }] : []),
+        ].map(({ label, value, icon: Icon, card, iconBox, accent, hint }) => (
           <article key={label} className={isAdmin
-            ? "rounded-2xl border border-[#E1E8F1] bg-white p-5 shadow-[0_2px_10px_rgba(11,26,62,0.04)]"
+            ? `group relative isolate min-w-0 overflow-hidden rounded-2xl border p-5 shadow-[0_10px_24px_-20px_rgba(11,26,62,0.55)] transition duration-200 hover:-translate-y-1 hover:shadow-[0_18px_30px_-20px_rgba(11,26,62,0.5)] ${card}`
             : `${styles.metricCard} relative isolate min-w-0 overflow-hidden rounded-2xl border-b-4 border-[#08284D] bg-linear-to-br from-[#0B3562] to-[#176DAD] px-3.5 py-3 text-white sm:px-4`}>
-            <div className="flex items-start justify-between gap-3">
+            {isAdmin && <span className={`absolute inset-x-0 top-0 h-1 ${accent}`} aria-hidden="true" />}
+            {isAdmin && <span className="pointer-events-none absolute -right-8 -top-10 size-28 rounded-full bg-white/45 blur-2xl" aria-hidden="true" />}
+            <div className="relative flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className={`text-xs font-semibold ${isAdmin ? "text-[#6480A9]" : "text-white/90"}`}>{label}</p>
-                <p className={`mt-1 text-2xl font-bold tabular-nums ${isAdmin ? "text-[#0B1A3E]" : "text-white"}`}>{value.toLocaleString()}</p>
+                <p className={`text-xs font-bold uppercase tracking-[0.08em] ${isAdmin ? "text-[#55708E]" : "text-white/90"}`}>{label}</p>
+                <p className={`mt-2 text-3xl font-black tabular-nums tracking-tight ${isAdmin ? "text-[#0B1A3E]" : "text-white"}`}>{value.toLocaleString()}</p>
+                <p className={`mt-1 text-[11px] font-medium ${isAdmin ? "text-[#6C829D]" : "text-white/80"}`}>{isAdmin ? hint : "Live registry count"}</p>
               </div>
-              <span className={`grid shrink-0 place-items-center rounded-xl ${isAdmin ? `size-10 ${tint}` : `${styles.metricIcon} size-8 sm:size-10`}`}>
-                <Icon className="size-4 sm:size-5" aria-hidden="true" />
+              <span className={`grid shrink-0 place-items-center rounded-2xl ${isAdmin ? `size-12 shadow-sm ${iconBox}` : `${styles.metricIcon} size-8 sm:size-10`}`}>
+                <Icon className="size-5 sm:size-6" aria-hidden="true" />
               </span>
             </div>
           </article>
