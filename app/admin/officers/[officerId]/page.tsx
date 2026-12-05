@@ -1,13 +1,13 @@
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarDays, Eye, FileText, FolderTree, HandHeart, Mail, MapPin, Phone, Plus, UserRound, Users } from "lucide-react";
+import { ArrowLeft, CalendarDays, FileText, HandHeart, Mail, MapPin, Phone, UserRound, Users } from "lucide-react";
 import { db } from "@/lib/db";
 import { MetricCard } from "@/components/ui/metric-card";
 import { ApproveOfficerForm } from "@/components/admin/approve-officer-form";
 import { ResendApprovalEmailButton } from "@/components/admin/resend-approval-email-button";
 import { OfficerStatusForm } from "@/components/admin/officer-status-form";
-import { assignOfficerCategoriesAction } from "@/app/actions/auth";
+import { OfficerCategoryDialog } from "@/components/admin/officer-category-dialog";
 import { isPwdCategory } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -72,10 +72,7 @@ export default async function OfficerManagePage({
             <h1 className="mt-2 wrap-break-word text-3xl font-black tracking-tight sm:text-4xl">{officer.name}</h1>
             <p className="mt-1 text-sm text-[#D8EBFF]">{officer.position || "Position not recorded"} · Employee ID: {officer.employeeId || "Not recorded"}</p>
             <p className="mt-2 flex items-center gap-2 text-sm text-[#D8EBFF]"><Mail className="size-4" aria-hidden="true" />{officer.email}</p>
-            <div className="mt-5 flex flex-wrap gap-2">
-              <a href="#assigned-categories" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-sm font-bold text-[#0B4599] shadow-sm hover:bg-[#EDF7FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><Eye className="size-4" aria-hidden="true" />View assigned categories</a>
-              {officer.status !== "PENDING_APPROVAL" && <a href="#category-assignment" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-3.5 py-2 text-sm font-bold text-white hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><Plus className="size-4" aria-hidden="true" />Assign a new category</a>}
-            </div>
+            <div className="mt-5"><OfficerCategoryDialog officerId={officer.id} categories={categories} assignedCategoryIds={[...assignedCategoryIds]} /></div>
           </div>
         </div>
       </header>
@@ -179,79 +176,6 @@ export default async function OfficerManagePage({
         isActive={officer.status === "ACTIVE"}
       />
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-        <section id="category-assignment" className="scroll-mt-6 rounded-2xl border border-[#D7E6F4] bg-white p-5 shadow-[0_18px_40px_-32px_#123E67] sm:p-6">
-          <div className="mb-4 flex items-center gap-3">
-            <span className="grid size-10 place-items-center rounded-xl bg-[#E5F0FC] text-[#0B4599]"><FolderTree className="size-5" aria-hidden="true" /></span>
-            <div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#0B4599]">Access control</p><h2 className="text-xl font-bold text-[#102A4C]">Assigned categories</h2></div>
-          </div>
-          {officer.status === "PENDING_APPROVAL" ? (
-            <p className="text-sm text-slate-600">Approve this registration before assigning categories.</p>
-          ) : (
-            <form action={assignOfficerCategoriesAction} className="space-y-4">
-              <input type="hidden" name="officerId" value={officer.id} />
-              <fieldset className="space-y-2">
-                <legend className="mb-2 block text-sm font-medium text-slate-700">
-                  Select the categories this officer may access
-                </legend>
-                {categories.map((category) => (
-                  <label
-                    key={category.id}
-                    className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 transition hover:border-sky-300 hover:bg-sky-50"
-                  >
-                    <input
-                      type="checkbox"
-                      name="categoryIds"
-                      value={category.id}
-                      defaultChecked={assignedCategoryIds.has(category.id)}
-                      className="mt-1 h-4 w-4 rounded border-slate-300 text-sky-700 focus:ring-sky-600"
-                    />
-                    <span className="flex-1">
-                      <span className="block text-sm font-medium text-slate-800">{category.name}</span>
-                      {category.description && (
-                        <span className="mt-0.5 block text-xs text-slate-500">{category.description}</span>
-                      )}
-                    </span>
-                  </label>
-                ))}
-              </fieldset>
-              <button
-                type="submit"
-                className="w-full rounded-xl bg-sky-700 px-4 py-3 font-semibold text-white hover:bg-sky-800"
-              >
-                Save assignments
-              </button>
-            </form>
-          )}
-        </section>
-
-        <section id="assigned-categories" className="scroll-mt-6 overflow-hidden rounded-2xl border border-[#D7E6F4] bg-white shadow-[0_18px_40px_-32px_#123E67]">
-          <div className="border-b border-[#D7E6F4] bg-[#F1F7FE] px-5 py-4">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#0B4599]">Quick access</p>
-            <h2 className="mt-1 text-lg font-bold text-[#102A4C]">Category dashboards</h2>
-            <p className="mt-1 text-xs text-[#6480A9]">Open the programs currently assigned to this officer.</p>
-          </div>
-          {officer.userCategories.length > 0 ? (
-            <ul className="divide-y divide-slate-200">
-              {officer.userCategories.filter((assignment) => !isPwdCategory(assignment.category.name)).map((assignment) => (
-                <li key={assignment.id} className="flex items-center justify-between gap-3 px-4 py-3">
-                  <span className="text-sm font-medium text-slate-800">{assignment.category.name}</span>
-                  <Link
-                    href={`/admin/categories/${assignment.categoryId}`}
-                    className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-medium text-sky-700 hover:bg-sky-100"
-                  >
-                    Open dashboard
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="px-4 py-6 text-sm text-slate-500">
-              No categories assigned yet. The officer cannot open any category dashboard.
-            </p>
-          )}
-        </section>
-      </div>
     </div>
   );
 }
