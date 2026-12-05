@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { Check, ChevronDown, FolderTree, Search, SlidersHorizontal } from "lucide-react";
-import { categoryAnalyticsSelect, categoryNameOrder, categorySortOptions, getCategoryAnalytics, sortCategoryAnalytics } from "@/lib/category-analytics";
+import { FolderTree, Search } from "lucide-react";
+import { categoryAnalyticsSelect, categoryNameOrder, getCategoryAnalytics } from "@/lib/category-analytics";
 import { db } from "@/lib/db";
 import { CreateCategoryDialog } from "@/components/admin/create-category-dialog";
 import { isPwdCategory } from "@/lib/utils";
@@ -10,10 +10,9 @@ export const dynamic = "force-dynamic";
 export default async function CategoriesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ sort?: string | string[]; q?: string | string[] }>;
+  searchParams: Promise<{ q?: string | string[] }>;
 }) {
-  const { sort, q } = await searchParams;
-  const currentSort = categorySortOptions.find((option) => option.id === sort) ?? categorySortOptions[0];
+  const { q } = await searchParams;
   const query = typeof q === "string" ? q.trim() : "";
   const allCategories = await db.category.findMany({
     orderBy: categoryNameOrder,
@@ -21,7 +20,7 @@ export default async function CategoriesPage({
   });
   const categoryCards = await getCategoryAnalytics(allCategories.filter((category) => !isPwdCategory(category.name)));
 
-  const categories = sortCategoryAnalytics(categoryCards, currentSort.id).filter((category) =>
+  const categories = categoryCards.filter((category) =>
     query ? `${category.name} ${category.description ?? ""}`.toLowerCase().includes(query.toLowerCase()) : true,
   );
 
@@ -44,34 +43,9 @@ export default async function CategoriesPage({
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#7A9ABA]" aria-hidden="true" />
               <input name="q" defaultValue={query} placeholder="Search categories..." className="h-11 w-full rounded-xl border border-[#D7E6F4] bg-white pl-9 pr-3 text-sm text-[#102A4C] outline-none focus:border-[#1763AB] focus:ring-4 focus:ring-blue-100" />
             </label>
-            {currentSort.id !== "category" && <input type="hidden" name="sort" value={currentSort.id} />}
             <button type="submit" className="h-11 rounded-xl bg-[#0B4599] px-4 text-sm font-bold text-white hover:bg-[#073783]">Search</button>
           </form>
         </div>
-        {categories.length > 0 && (
-          <div className="flex justify-end border-b border-[#E6EDF5] px-5 py-3 sm:px-6">
-            <details key={currentSort.id} className="group relative w-full sm:w-auto">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl bg-linear-to-br from-[#0A3265] to-[#1763AB] px-4 py-2 text-sm font-semibold text-white shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B4599] [&::-webkit-details-marker]:hidden">
-                <SlidersHorizontal className="size-4 shrink-0" aria-hidden="true" />
-                <span className="flex-1">Sort by {currentSort.label}</span>
-                <ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden="true" />
-              </summary>
-              <nav aria-label="Sort categories" className="absolute right-0 z-20 mt-2 w-full rounded-xl border border-[#DCE7F5] bg-white p-2 shadow-xl sm:w-64">
-                {categorySortOptions.map((option) => (
-                  <Link
-                    key={option.id}
-                    href={`/admin/categories?${new URLSearchParams({ ...(option.id === "category" ? {} : { sort: option.id }), ...(query ? { q: query } : {}) }).toString()}`}
-                    aria-current={option.id === currentSort.id ? "page" : undefined}
-                    className="flex items-center justify-between gap-2 rounded-lg px-2 py-2 text-sm text-[#071C3A] hover:bg-[#EEF6FF] focus-visible:outline-2 focus-visible:outline-[#0B4599] aria-[current=page]:bg-[#EDF5FE] aria-[current=page]:font-semibold"
-                  >
-                    {option.label}
-                    {option.id === currentSort.id && <Check className="size-4 shrink-0 text-[#0B4599]" aria-hidden="true" />}
-                  </Link>
-                ))}
-              </nav>
-            </details>
-          </div>
-        )}
         {categories.length ? (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[900px] text-left text-sm">
