@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowUpRight, FolderTree, HandHeart, ShieldCheck, Users } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, FolderTree, ShieldCheck } from "lucide-react";
 import { AssignCategoryOfficersDialog } from "@/components/admin/assign-category-officers-dialog";
 import { CategoryRecordTabs } from "@/components/admin/category-record-tabs";
 import { categoryNameOrder } from "@/lib/category-analytics";
@@ -24,8 +24,7 @@ export default async function AdminCategoryDetailsPage({
 
   if (!category || isPwdCategory(category.name)) notFound();
 
-  const [assistanceCount, officers, categories, beneficiaries, assistanceRecords] = await Promise.all([
-    db.beneficiaryAssistance.count({ where: { beneficiary: { categoryId } } }),
+  const [officers, categories, beneficiaries, assistanceRecords] = await Promise.all([
     db.user.findMany({
       where: {
         role: { name: "OFFICER" },
@@ -55,12 +54,6 @@ export default async function AdminCategoryDetailsPage({
   const eligibleOfficers = officers.filter(({ status }) => status !== "PENDING_APPROVAL").map(
     ({ id, name, email, employeeId, userCategories }) => ({ id, name, email, employeeId, assigned: userCategories.length > 0 }),
   );
-  const metrics = [
-    { label: "Total beneficiaries", count: category._count.beneficiaries, Icon: Users },
-    { label: "Assistance records", count: assistanceCount, Icon: HandHeart },
-    { label: "Assigned officers", count: assignedOfficers.length, Icon: ShieldCheck },
-  ];
-
   return (
     <div
       className="space-y-6 [--category-border:color-mix(in_srgb,var(--category-ink)_20%,white)] [--category-tint:color-mix(in_srgb,var(--category-ink)_8%,white)]"
@@ -82,20 +75,9 @@ export default async function AdminCategoryDetailsPage({
         </div>
       </header>
 
-      <dl aria-label="Category totals" className="grid gap-4 sm:grid-cols-3">
-        {metrics.map(({ label, count, Icon }) => (
-          <div key={label} className={`flex items-start gap-3 rounded-3xl border border-white/20 bg-linear-to-br p-5 text-white shadow-[0_5px_0_var(--category-ink),0_15px_25px_-15px_var(--category-ink)] ${header}`}>
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/20 bg-white/15 text-white/90"><Icon className="size-5" aria-hidden="true" /></span>
-            <div className="min-w-0">
-              <dt className="text-sm font-medium text-white/90">{label}</dt>
-              <dd className="mt-1 wrap-break-word text-3xl font-extrabold tabular-nums">{count.toLocaleString("en-PH")}</dd>
-            </div>
-          </div>
-        ))}
-      </dl>
-
       <CategoryRecordTabs
         categoryId={category.id}
+        assignedOfficerCount={assignedOfficers.length}
         beneficiaries={beneficiaries.map((beneficiary) => ({
           id: beneficiary.id,
           beneficiaryNumber: beneficiary.beneficiaryNumber,
