@@ -23,7 +23,7 @@ export default async function AdminCategoryDetailsPage({
 
   if (!category || isPwdCategory(category.name)) notFound();
 
-  const [assistanceCount, officers, categories] = await Promise.all([
+  const [assistanceCount, officers, categories, beneficiaries, assistanceRecords] = await Promise.all([
     db.beneficiaryAssistance.count({ where: { beneficiary: { categoryId } } }),
     db.user.findMany({
       where: {
@@ -37,6 +37,16 @@ export default async function AdminCategoryDetailsPage({
       },
     }),
     db.category.findMany({ orderBy: categoryNameOrder, select: { id: true, name: true } }),
+    db.beneficiary.findMany({
+      where: { categoryId },
+      select: { id: true, beneficiaryNumber: true, firstName: true, middleName: true, lastName: true, suffix: true, barangay: true, status: true },
+      orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
+    }),
+    db.beneficiaryAssistance.findMany({
+      where: { beneficiary: { categoryId } },
+      select: { id: true, referenceNumber: true, type: true, otherType: true, visitDate: true, outcome: true, financialAmount: true, beneficiary: { select: { id: true, firstName: true, lastName: true, beneficiaryNumber: true } }, providedBy: { select: { name: true } } },
+      orderBy: [{ visitDate: "desc" }, { createdAt: "desc" }],
+    }),
   ]);
   const categoryIndex = categories.filter(({ name }) => !isPwdCategory(name)).findIndex(({ id }) => id === categoryId);
   const { header, ink } = officerCategoryColor(categoryIndex);
@@ -82,6 +92,19 @@ export default async function AdminCategoryDetailsPage({
           </div>
         ))}
       </dl>
+
+      <section aria-labelledby="category-beneficiaries" className="overflow-hidden rounded-[28px] border border-[var(--category-border)] bg-white shadow-sm">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--category-border)] bg-[var(--category-tint)] p-5 sm:px-6">
+          <div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--category-ink)]">Records</p><h2 id="category-beneficiaries" className="mt-1 text-xl font-bold text-[#0B1A3E]">Beneficiaries</h2></div>
+          <span className="rounded-full bg-white/80 px-3 py-1.5 text-xs font-bold text-[var(--category-ink)]">{beneficiaries.length.toLocaleString("en-PH")} records</span>
+        </header>
+        {beneficiaries.length ? <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-[#F8FBFF] text-[10px] uppercase tracking-[0.12em] text-[#6480A9]"><tr><th className="px-5 py-3 font-bold">Beneficiary</th><th className="px-4 py-3 font-bold">Beneficiary no.</th><th className="px-4 py-3 font-bold">Barangay</th><th className="px-4 py-3 font-bold">Status</th><th className="px-5 py-3 text-right font-bold">Action</th></tr></thead><tbody className="divide-y divide-[#E6EDF5]">{beneficiaries.map((beneficiary) => <tr key={beneficiary.id} className="hover:bg-[#F8FBFF]"><td className="px-5 py-4 font-bold text-[#102A4C]">{[beneficiary.firstName, beneficiary.middleName, beneficiary.lastName, beneficiary.suffix].filter(Boolean).join(" ")}</td><td className="px-4 py-4 font-semibold text-[#405B80]">{beneficiary.beneficiaryNumber}</td><td className="px-4 py-4 text-[#405B80]">{beneficiary.barangay || "Not recorded"}</td><td className="px-4 py-4"><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">{beneficiary.status}</span></td><td className="px-5 py-4 text-right"><Link href={`/admin/beneficiaries/${encodeURIComponent(beneficiary.id)}`} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-[var(--category-border)] px-3 text-xs font-bold text-[var(--category-ink)] hover:bg-[var(--category-tint)]">View <ArrowUpRight className="size-3.5" aria-hidden="true" /></Link></td></tr>)}</tbody></table></div> : <p className="px-6 py-8 text-sm text-[#405B80]">No beneficiaries are registered in this category yet.</p>}
+      </section>
+
+      <section aria-labelledby="category-assistance" className="overflow-hidden rounded-[28px] border border-[var(--category-border)] bg-white shadow-sm">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--category-border)] bg-[var(--category-tint)] p-5 sm:px-6"><div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--category-ink)]">Service history</p><h2 id="category-assistance" className="mt-1 text-xl font-bold text-[#0B1A3E]">Assistance records</h2></div><span className="rounded-full bg-white/80 px-3 py-1.5 text-xs font-bold text-[var(--category-ink)]">{assistanceRecords.length.toLocaleString("en-PH")} records</span></header>
+        {assistanceRecords.length ? <div className="overflow-x-auto"><table className="w-full min-w-[900px] text-left text-sm"><thead className="bg-[#F8FBFF] text-[10px] uppercase tracking-[0.12em] text-[#6480A9]"><tr><th className="px-5 py-3 font-bold">Reference</th><th className="px-4 py-3 font-bold">Beneficiary</th><th className="px-4 py-3 font-bold">Assistance type</th><th className="px-4 py-3 font-bold">Visit date</th><th className="px-4 py-3 font-bold">Outcome</th><th className="px-4 py-3 font-bold">Recorded by</th><th className="px-5 py-3 text-right font-bold">Action</th></tr></thead><tbody className="divide-y divide-[#E6EDF5]">{assistanceRecords.map((record) => <tr key={record.id} className="hover:bg-[#F8FBFF]"><td className="px-5 py-4 font-semibold text-[#102A4C]">{record.referenceNumber}</td><td className="px-4 py-4"><Link href={`/admin/beneficiaries/${encodeURIComponent(record.beneficiary.id)}`} className="font-bold text-[var(--category-ink)] hover:underline">{record.beneficiary.firstName} {record.beneficiary.lastName}</Link><p className="mt-0.5 text-xs text-[#6480A9]">{record.beneficiary.beneficiaryNumber}</p></td><td className="px-4 py-4 text-[#405B80]">{record.type === "OTHER" ? record.otherType || "Other" : record.type.replaceAll("_", " ")}</td><td className="px-4 py-4 text-[#405B80]">{new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeZone: "Asia/Manila" }).format(record.visitDate)}</td><td className="px-4 py-4"><span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700">{record.outcome.replaceAll("_", " ")}</span></td><td className="px-4 py-4 text-[#405B80]">{record.providedBy.name}</td><td className="px-5 py-4 text-right"><Link href={`/admin/assistance?categoryId=${encodeURIComponent(category.id)}&reference=${encodeURIComponent(record.referenceNumber)}`} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-[var(--category-border)] px-3 text-xs font-bold text-[var(--category-ink)] hover:bg-[var(--category-tint)]">View <ArrowUpRight className="size-3.5" aria-hidden="true" /></Link></td></tr>)}</tbody></table></div> : <p className="px-6 py-8 text-sm text-[#405B80]">No assistance records are available for this category yet.</p>}
+      </section>
 
       <section aria-labelledby="assigned-officers" className="overflow-hidden rounded-[28px] border border-[var(--category-border)] bg-white shadow-sm">
         <header className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--category-border)] bg-[var(--category-tint)] p-5 sm:px-6">
