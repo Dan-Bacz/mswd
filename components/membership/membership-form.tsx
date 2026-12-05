@@ -150,8 +150,33 @@ export function MembershipForm({
           </div>
         ) : <>
         {!filteredBeneficiaries.length && <p className="mt-3 text-sm text-amber-700">No beneficiaries match your search.</p>}
+        {normalizedSearch.length > 0 && filteredBeneficiaries.length > 0 && (
+          <ul className="mt-4 max-h-72 space-y-2 overflow-y-auto border-t border-slate-100 pt-3" aria-label="Matching beneficiaries">
+            {filteredBeneficiaries.map((beneficiary) => {
+              const isSelected = beneficiary.id === activeSelectedId;
+              const color = officerCategoryColor(categoryOptions.findIndex((category) => category.id === beneficiary.categoryId));
+              return (
+                <li key={beneficiary.id}>
+                  <button
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => setSelectedId(beneficiary.id)}
+                    className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition hover:border-[#7BA9D7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B4599] ${isSelected ? "border-[#7BA9D7] bg-[#EEF6FF]" : "border-slate-200 bg-white hover:bg-slate-50"}`}
+                  >
+                    <span className={`size-3 shrink-0 rounded-full bg-linear-to-br ${color.header}`} aria-hidden="true" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block wrap-break-word text-sm font-bold text-[#102A4C]">{name(beneficiary)}</span>
+                      <span className="block text-xs text-[#405B80]">{beneficiary.beneficiaryNumber} · {beneficiary.categoryName}</span>
+                    </span>
+                    {isSelected ? <Check className="size-4 shrink-0 text-[#0B4599]" aria-hidden="true" /> : <ArrowRight className="size-4 shrink-0 text-[#0B4599]" aria-hidden="true" />}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
         <p className="mt-3 text-xs text-slate-500">
-          Only registered beneficiaries are available for certification.
+          Search for a beneficiary, then click their name to prepare the certificate.
         </p>
         </>}
       </section>
