@@ -201,7 +201,6 @@ export function ReportBuilder({
   beneficiaries,
   assistance,
   assistanceTypes,
-  staffOptions,
   officerName,
   generatedAt,
   categoryOptions,
@@ -212,7 +211,6 @@ export function ReportBuilder({
   beneficiaries: BeneficiaryReportRow[];
   assistance: AssistanceReportRow[];
   assistanceTypes: (keyof typeof ASSISTANCE_TYPE_LABELS)[];
-  staffOptions: { id: string; name: string }[];
   officerName?: string;
   generatedAt: string;
   categoryOptions?: string[];
@@ -227,12 +225,10 @@ export function ReportBuilder({
   const [selectedAssistanceRow, setSelectedAssistanceRow] = useState<AssistanceReportRow | null>(null);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState(categoryOptions?.find((category) => category === initialFilters?.category) ?? "ALL");
-  const [staffFilter, setStaffFilter] = useState("ALL");
   const reportCategories = useMemo(() => {
     const names = categoryOptions ?? [...new Set([...beneficiaries.map((row) => row.categoryName), ...assistance.map((row) => row.categoryName)])];
     return [...new Set(names)].sort((left, right) => left.localeCompare(right));
   }, [assistance, beneficiaries, categoryOptions]);
-  const reportStaff = useMemo(() => [...new Map([...staffOptions, ...assistance.map((row) => ({ id: row.staffId, name: row.staffName }))].map((staff) => [staff.id, staff])).values()].sort((left, right) => left.name.localeCompare(right.name)), [assistance, staffOptions]);
   const filteredBeneficiaries = useMemo(() => {
     const normalized = search.trim().toLowerCase();
     return beneficiaries.filter((row) => {
@@ -246,11 +242,10 @@ export function ReportBuilder({
     return assistance.filter((row) => {
       const matchesType = assistanceType === "ALL" || row.type === assistanceType;
       const matchesCategory = categoryFilter === "ALL" || row.categoryName === categoryFilter;
-      const matchesStaff = staffFilter === "ALL" || row.staffId === staffFilter || row.staffName === staffFilter;
       const searchable = [row.beneficiaryName, row.beneficiaryNumber, row.categoryName, row.staffName, row.referenceNumber, row.otherType, row.providerName, row.doctorName, row.providedDescription].join(" ").toLowerCase();
-      return matchesType && matchesCategory && matchesStaff && (!normalized || searchable.includes(normalized));
+      return matchesType && matchesCategory && (!normalized || searchable.includes(normalized));
     });
-  }, [assistance, assistanceType, categoryFilter, search, staffFilter]);
+  }, [assistance, assistanceType, categoryFilter, search]);
   const reportBeneficiaries = useMemo(() => {
     if (reportMode !== "staff") return filteredBeneficiaries;
     const handledBeneficiaryNumbers = new Set(filteredAssistance.map((row) => row.beneficiaryNumber));
@@ -521,7 +516,6 @@ export function ReportBuilder({
             <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(240px,1.5fr)_minmax(170px,0.7fr)_minmax(170px,0.7fr)_minmax(170px,0.7fr)]">
             <label className="grid gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">Search reports<input value={search} onChange={(event) => setSearch(event.currentTarget.value)} placeholder={reportMode === "programs" ? "Beneficiary, ID, category, barangay..." : "Beneficiary, staff, reference, provider..."} className="h-11 rounded-xl border border-slate-300 bg-slate-50 px-4 text-sm font-medium normal-case tracking-normal outline-none focus:border-[#0B68C5] focus:bg-white focus:ring-4 focus:ring-blue-100" /></label>
             <label className="grid gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">Category<select value={categoryFilter} onChange={(event) => setCategoryFilter(event.currentTarget.value)} className="h-11 rounded-xl border border-slate-300 bg-slate-50 px-3 text-sm font-medium normal-case tracking-normal outline-none focus:border-[#0B68C5] focus:bg-white focus:ring-4 focus:ring-blue-100"><option value="ALL">All categories</option>{reportCategories.map((category) => <option key={category} value={category}>{category}</option>)}</select></label>
-              {!officerMode && <label className="grid gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">Staff<select value={staffFilter} onChange={(event) => setStaffFilter(event.currentTarget.value)} className="h-11 rounded-xl border border-slate-300 bg-slate-50 px-3 text-sm font-medium normal-case tracking-normal outline-none focus:border-[#0B68C5] focus:bg-white focus:ring-4 focus:ring-blue-100"><option value="ALL">All staff</option>{reportStaff.map((staff) => <option key={staff.id} value={staff.id}>{staff.name}</option>)}</select></label>}
               {reportMode === "assistance" && <label className="grid gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">Assistance type<select value={assistanceType} onChange={(event) => setAssistanceType(event.currentTarget.value)} className="h-11 rounded-xl border border-slate-300 bg-slate-50 px-3 text-sm font-medium normal-case tracking-normal outline-none focus:border-[#0B68C5] focus:bg-white focus:ring-4 focus:ring-blue-100"><option value="ALL">All assistance types</option>{assistanceTypes.map((value) => <option key={value} value={value}>{ASSISTANCE_TYPE_LABELS[value]}</option>)}</select></label>}
             {officerMode && reportMode === "assistance" && <div className="ml-auto flex flex-wrap gap-2 text-sm"><span className="rounded-lg bg-blue-50 px-3 py-2 font-semibold text-blue-800">{filteredAssistance.length} transactions</span><span className="rounded-lg bg-emerald-50 px-3 py-2 font-semibold text-emerald-800">₱{selectedAssistanceTotal.toLocaleString("en-PH", { minimumFractionDigits: 2 })} total amount</span></div>}
           </div>

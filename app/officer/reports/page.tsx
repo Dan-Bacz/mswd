@@ -32,7 +32,6 @@ export default async function OfficerReportsPage({
       beneficiaries={data.beneficiaries}
       assistance={data.assistance}
       assistanceTypes={data.assistanceTypes}
-      staffOptions={[{ id: user.id, name: user.name }]}
       officerName={user.name}
       generatedAt={new Intl.DateTimeFormat("en-PH", {
         dateStyle: "medium",
