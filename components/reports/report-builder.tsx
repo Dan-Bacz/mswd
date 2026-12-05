@@ -604,11 +604,9 @@ export function ReportBuilder({
               <button type="button" onClick={exportBeneficiaries} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
                 Export beneficiary CSV
               </button>
-              {officerMode && (
-                <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-lg bg-[#0B4599] px-3 py-2 text-sm font-bold text-white hover:bg-[#073783] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B4599]">
-                  <Printer className="size-4" aria-hidden="true" />Print beneficiary list
-                </button>
-              )}
+              <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-lg bg-[#0B4599] px-3 py-2 text-sm font-bold text-white hover:bg-[#073783] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B4599]">
+                <Printer className="size-4" aria-hidden="true" />Print beneficiaries report
+              </button>
             </div>
           </div>
           <ReportDisclosure enabled={officerMode} title={`Registration totals by ${periodLabels[period].toLowerCase()}`}>
