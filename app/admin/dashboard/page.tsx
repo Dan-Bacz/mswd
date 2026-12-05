@@ -69,13 +69,15 @@ function parseSelectedDate(value: string | undefined, period: AnalyticsPeriod, f
 export default async function AdminDashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ period?: string | string[]; date?: string | string[] }>;
+  searchParams: Promise<{ period?: string | string[]; date?: string | string[]; monthRange?: string | string[] }>;
 }) {
   const user = await requireAdmin();
-  const { period: requestedPeriod, date: requestedDate } = await searchParams;
+  const { period: requestedPeriod, date: requestedDate, monthRange: requestedMonthRange } = await searchParams;
   const periodValue = Array.isArray(requestedPeriod) ? requestedPeriod[0] : requestedPeriod;
   const period: AnalyticsPeriod = periodValue === "day" || periodValue === "week" || periodValue === "month" ? periodValue : "month";
   const dateValue = Array.isArray(requestedDate) ? requestedDate[0] : requestedDate;
+  const monthRangeValue = Array.isArray(requestedMonthRange) ? requestedMonthRange[0] : requestedMonthRange;
+  const monthRange = monthRangeValue === "jul-dec" ? "jul-dec" : "jan-jun";
   const now = new Date();
   const today = new Date(`${manilaDate.format(now)}T00:00:00Z`);
 
@@ -89,16 +91,17 @@ export default async function AdminDashboardPage({
     ? `${selectedDateValue.getUTCFullYear()}-${String(selectedDateValue.getUTCMonth() + 1).padStart(2, "0")}`
     : calendarDay(selectedDateValue);
   const weekStart = startOfWeek(selectedDateValue);
+  const monthStart = monthRange === "jul-dec" ? 6 : 0;
   const trendStart = period === "day"
     ? selectedDateValue
     : period === "week"
       ? weekStart
-      : new Date(Date.UTC(selectedDateValue.getUTCFullYear(), selectedDateValue.getUTCMonth(), 1));
+      : new Date(Date.UTC(selectedDateValue.getUTCFullYear(), monthStart, 1));
   const trendEnd = period === "day"
     ? new Date(Date.UTC(selectedDateValue.getUTCFullYear(), selectedDateValue.getUTCMonth(), selectedDateValue.getUTCDate() + 1))
     : period === "week"
       ? new Date(Date.UTC(weekStart.getUTCFullYear(), weekStart.getUTCMonth(), weekStart.getUTCDate() + 5))
-      : new Date(Date.UTC(selectedDateValue.getUTCFullYear(), selectedDateValue.getUTCMonth() + 1, 1));
+      : new Date(Date.UTC(selectedDateValue.getUTCFullYear(), monthStart + 6, 1));
   const registrationRange = { gte: localMidnight(trendStart), lt: localMidnight(trendEnd) };
   const visitRange = { gte: trendStart, lt: trendEnd };
 
@@ -207,6 +210,7 @@ export default async function AdminDashboardPage({
         assistanceOutcomes={outcomes}
         period={period}
         selectedDate={selectedDate}
+        monthRange={monthRange}
         periodLabel={`${period === "day" ? "Today" : period === "week" ? "This Monday–Friday week" : "Last 6 months"} · ${assistanceRecords.toLocaleString("en-PH")} assistance records`}
       />
 

@@ -197,6 +197,7 @@ export function AdminDashboardAnalytics({
   assistanceOutcomes,
   period,
   selectedDate,
+  monthRange,
   periodLabel,
 }: {
   metrics: DashboardMetric[];
@@ -205,6 +206,7 @@ export function AdminDashboardAnalytics({
   assistanceOutcomes: BarDatum[];
   period: AnalyticsPeriod;
   selectedDate: string;
+  monthRange: "jan-jun" | "jul-dec";
   periodLabel: string;
 }) {
   return (
@@ -224,10 +226,26 @@ export function AdminDashboardAnalytics({
       </nav>
       <form action="/admin/dashboard" method="get" className="flex flex-wrap items-end gap-3 rounded-xl border border-[#DCE7F5] bg-[#F7FAFE] p-3">
         <input type="hidden" name="period" value={period} />
-        <label className="grid gap-1 text-xs font-semibold uppercase tracking-wide text-[#405B80]">
-          {period === "day" ? "Choose day" : period === "week" ? "Choose a date in the week" : "Choose month"}
-          <input name="date" type={period === "month" ? "month" : "date"} value={selectedDate} required className="h-10 rounded-lg border border-[#B8C9DF] bg-white px-3 text-sm font-medium normal-case tracking-normal text-[#0B1A3E]" />
-        </label>
+        {period === "month" ? (
+          <>
+            <label className="grid gap-1 text-xs font-semibold uppercase tracking-wide text-[#405B80]">
+              Month range
+              <select name="monthRange" defaultValue={monthRange} className="h-10 rounded-lg border border-[#B8C9DF] bg-white px-3 text-sm font-medium normal-case tracking-normal text-[#0B1A3E]">
+                <option value="jan-jun">January–June</option>
+                <option value="jul-dec">July–December</option>
+              </select>
+            </label>
+            <label className="grid gap-1 text-xs font-semibold uppercase tracking-wide text-[#405B80]">
+              Choose year
+              <input name="date" type="month" value={selectedDate} required className="h-10 rounded-lg border border-[#B8C9DF] bg-white px-3 text-sm font-medium normal-case tracking-normal text-[#0B1A3E]" />
+            </label>
+          </>
+        ) : (
+          <label className="grid gap-1 text-xs font-semibold uppercase tracking-wide text-[#405B80]">
+            {period === "day" ? "Choose day" : "Choose a date in the week"}
+            <input name="date" type="date" value={selectedDate} required className="h-10 rounded-lg border border-[#B8C9DF] bg-white px-3 text-sm font-medium normal-case tracking-normal text-[#0B1A3E]" />
+          </label>
+        )}
         <button type="submit" className="h-10 rounded-lg bg-[#0B1A3E] px-4 text-sm font-semibold text-white hover:bg-[#172B4D]">Apply</button>
       </form>
       <MonthlyChart trend={trend} period={period} />
