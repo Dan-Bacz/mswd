@@ -14,12 +14,12 @@ const metricIcons = {
 };
 
 const metricTones = {
-  beneficiaries: "border-violet-200 bg-gradient-to-br from-[#F1E9FF] via-[#E9DFFF] to-[#DFCFFF] text-violet-800",
-  assistance: "border-blue-200 bg-gradient-to-br from-[#EAF3FF] via-[#DFECFF] to-[#D2E4FF] text-blue-800",
-  provided: "border-emerald-200 bg-gradient-to-br from-[#E8FAF0] via-[#D9F3E4] to-[#C8EBD6] text-emerald-800",
-  officers: "border-violet-200 bg-gradient-to-br from-[#F1E9FF] via-[#E9DFFF] to-[#DFCFFF] text-violet-800",
-  pending: "border-amber-200 bg-gradient-to-br from-[#FFF7D9] via-[#FFEEB8] to-[#FFE39A] text-amber-800",
-  programs: "border-blue-200 bg-gradient-to-br from-[#EAF3FF] via-[#DFECFF] to-[#D2E4FF] text-blue-800",
+  beneficiaries: "border-[#B997E8] bg-gradient-to-br from-[#E4D2FF] via-[#D6BCFA] to-[#C5A1F0] text-violet-900",
+  assistance: "border-[#83B4F0] bg-gradient-to-br from-[#CFE3FF] via-[#B8D4FA] to-[#9FC3F5] text-blue-900",
+  provided: "border-[#83CFA6] bg-gradient-to-br from-[#C6F0D7] via-[#A9E5C2] to-[#8BD4AA] text-emerald-900",
+  officers: "border-[#B997E8] bg-gradient-to-br from-[#E4D2FF] via-[#D6BCFA] to-[#C5A1F0] text-violet-900",
+  pending: "border-[#E6BF58] bg-gradient-to-br from-[#FFECAA] via-[#FFDF7B] to-[#F4C95D] text-amber-950",
+  programs: "border-[#83B4F0] bg-gradient-to-br from-[#CFE3FF] via-[#B8D4FA] to-[#9FC3F5] text-blue-900",
 } as const;
 
 export type DashboardMetric = {
