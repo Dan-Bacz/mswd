@@ -196,6 +196,7 @@
   color: #526b89;
   font-size: .7rem;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .track {

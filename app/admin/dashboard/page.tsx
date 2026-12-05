@@ -18,6 +18,7 @@ const manilaDate = new Intl.DateTimeFormat("sv-SE", {
 const monthLabel = new Intl.DateTimeFormat("en-PH", { month: "short", timeZone: "UTC" });
 const monthYearLabel = new Intl.DateTimeFormat("en-PH", { month: "long", year: "numeric", timeZone: "UTC" });
 const dayLabel = new Intl.DateTimeFormat("en-PH", { month: "short", day: "numeric", timeZone: "UTC" });
+const weekdayDateLabel = new Intl.DateTimeFormat("en-PH", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 const manilaHour = new Intl.DateTimeFormat("en-PH", { hour: "numeric", hourCycle: "h23", timeZone: "Asia/Manila" });
 const outcomeColors = {
   PROVIDED: "#2dcdb0",
@@ -50,7 +51,8 @@ function localMidnight(date: Date) {
 
 function startOfWeek(date: Date) {
   const day = date.getUTCDay();
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() - day));
+  const mondayOffset = day === 0 ? -6 : 1 - day;
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + mondayOffset));
 }
 
 function parseSelectedDate(value: string | undefined, period: AnalyticsPeriod, fallback: Date) {
@@ -95,7 +97,7 @@ export default async function AdminDashboardPage({
   const trendEnd = period === "day"
     ? new Date(Date.UTC(selectedDateValue.getUTCFullYear(), selectedDateValue.getUTCMonth(), selectedDateValue.getUTCDate() + 1))
     : period === "week"
-      ? new Date(Date.UTC(weekStart.getUTCFullYear(), weekStart.getUTCMonth(), weekStart.getUTCDate() + 6))
+      ? new Date(Date.UTC(weekStart.getUTCFullYear(), weekStart.getUTCMonth(), weekStart.getUTCDate() + 5))
       : new Date(Date.UTC(selectedDateValue.getUTCFullYear(), selectedDateValue.getUTCMonth() + 1, 1));
   const registrationRange = { gte: localMidnight(trendStart), lt: localMidnight(trendEnd) };
   const visitRange = { gte: trendStart, lt: trendEnd };
@@ -142,11 +144,11 @@ export default async function AdminDashboardPage({
   const assistanceProvided = outcomes.find(({ outcome }) => outcome === "PROVIDED")?.value ?? 0;
   const activeOfficers = officerGroups.find(({ status }) => status === "ACTIVE")?._count._all ?? 0;
   const pendingApprovals = officerGroups.find(({ status }) => status === "PENDING_APPROVAL")?._count._all ?? 0;
-  const periodName = period === "day" ? "today" : period === "week" ? "this Sunday–Friday week" : "the last 6 months";
+  const periodName = period === "day" ? "today" : period === "week" ? "this Monday–Friday week" : "the last 6 months";
 
   const registrationDates = trendRegistrations.map(({ registrationDate }) => manilaDate.format(registrationDate).slice(0, 10));
   const visitDates = trendVisits.map(({ visitDate, createdAt }) => ({ date: calendarDay(visitDate), hour: officeHour(createdAt) }));
-  const bucketCount = period === "week" ? 1 : 6;
+  const bucketCount = period === "week" ? 5 : 6;
   const trend = period === "day"
     ? Array.from({ length: 10 }, (_, index) => {
       const hour = index + 7;
@@ -158,12 +160,12 @@ export default async function AdminDashboardPage({
     })
     : Array.from({ length: bucketCount }, (_, index) => {
     const date = period === "week"
-      ? new Date(Date.UTC(trendStart.getUTCFullYear(), trendStart.getUTCMonth(), trendStart.getUTCDate() + index * 7))
+      ? new Date(Date.UTC(trendStart.getUTCFullYear(), trendStart.getUTCMonth(), trendStart.getUTCDate() + index))
       : trendStart;
     const key = period === "week" ? calendarDay(date) : calendarDay(date).slice(0, 7);
     const matches = (value: string) => period === "week" ? value === key : value.slice(0, 7) === key;
     return {
-      label: period === "week" ? dayLabel.format(date) : monthYearLabel.format(date),
+      label: period === "week" ? weekdayDateLabel.format(date) : monthYearLabel.format(date),
       beneficiaries: registrationDates.filter(matches).length,
       assistance: visitDates.filter(({ date: visitDate }) => matches(visitDate)).length,
     };
@@ -205,7 +207,7 @@ export default async function AdminDashboardPage({
         assistanceOutcomes={outcomes}
         period={period}
         selectedDate={selectedDate}
-        periodLabel={`${period === "day" ? "Today" : period === "week" ? "This Sunday–Friday week" : "Last 6 months"} · ${assistanceRecords.toLocaleString("en-PH")} assistance records`}
+        periodLabel={`${period === "day" ? "Today" : period === "week" ? "This Monday–Friday week" : "Last 6 months"} · ${assistanceRecords.toLocaleString("en-PH")} assistance records`}
       />
 
       <DashboardActivity events={events} />

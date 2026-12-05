@@ -14,11 +14,11 @@ const metricIcons = {
 };
 
 const metricTones = {
-  beneficiaries: "border-[#B997E8] bg-gradient-to-br from-[#E4D2FF] via-[#D6BCFA] to-[#C5A1F0] text-violet-900",
+  beneficiaries: "border-[#83B4F0] bg-gradient-to-br from-[#CFE3FF] via-[#B8D4FA] to-[#9FC3F5] text-blue-900",
   assistance: "border-[#83B4F0] bg-gradient-to-br from-[#CFE3FF] via-[#B8D4FA] to-[#9FC3F5] text-blue-900",
-  provided: "border-[#83CFA6] bg-gradient-to-br from-[#C6F0D7] via-[#A9E5C2] to-[#8BD4AA] text-emerald-900",
-  officers: "border-[#B997E8] bg-gradient-to-br from-[#E4D2FF] via-[#D6BCFA] to-[#C5A1F0] text-violet-900",
-  pending: "border-[#E6BF58] bg-gradient-to-br from-[#FFECAA] via-[#FFDF7B] to-[#F4C95D] text-amber-950",
+  provided: "border-[#83B4F0] bg-gradient-to-br from-[#CFE3FF] via-[#B8D4FA] to-[#9FC3F5] text-blue-900",
+  officers: "border-[#83B4F0] bg-gradient-to-br from-[#CFE3FF] via-[#B8D4FA] to-[#9FC3F5] text-blue-900",
+  pending: "border-[#83B4F0] bg-gradient-to-br from-[#CFE3FF] via-[#B8D4FA] to-[#9FC3F5] text-blue-900",
   programs: "border-[#83B4F0] bg-gradient-to-br from-[#CFE3FF] via-[#B8D4FA] to-[#9FC3F5] text-blue-900",
 } as const;
 
@@ -76,7 +76,7 @@ function MonthlyChart({ trend, period }: { trend: TrendPoint[]; period: Analytic
       <figcaption className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h3 className="text-lg font-bold text-[#0B1A3E]">Registrations and assistance</h3>
-          <p className="mt-1 text-sm text-[#6480A9]">{period === "day" ? "Today only" : period === "week" ? "Sunday–Friday only" : "Current month and previous five months"}</p>
+          <p className="mt-1 text-sm text-[#6480A9]">{period === "day" ? "Today only" : period === "week" ? "Monday–Friday only" : "Current month and previous five months"}</p>
         </div>
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-[#405B80]">
           {series.map(({ key, label, color }) => (
@@ -129,7 +129,7 @@ function MonthlyChart({ trend, period }: { trend: TrendPoint[]; period: Analytic
         <table className="mt-3 w-full text-left text-xs tabular-nums sm:text-sm">
           <thead>
             <tr>
-              <th scope="col" className="pb-2 pr-2">{period === "day" ? "Day" : period === "week" ? "Week" : "Month"}</th>
+              <th scope="col" className="pb-2 pr-2">{period === "day" ? "Hour" : period === "week" ? "Date" : "Month"}</th>
               <th scope="col" className="pb-2 text-right">Registrations</th>
               <th scope="col" className="pb-2 pl-2 text-right">Assistance</th>
             </tr>
