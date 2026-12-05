@@ -1,13 +1,12 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowUpRight, FolderTree, ShieldCheck } from "lucide-react";
-import { AssignCategoryOfficersDialog } from "@/components/admin/assign-category-officers-dialog";
+import { ArrowLeft, FolderTree } from "lucide-react";
 import { CategoryRecordTabs } from "@/components/admin/category-record-tabs";
 import { categoryNameOrder } from "@/lib/category-analytics";
 import { officerCategoryColor } from "@/lib/officer-category-colors";
 import { db } from "@/lib/db";
-import { getInitials, isPwdCategory } from "@/lib/utils";
+import { isPwdCategory } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -50,7 +49,6 @@ export default async function AdminCategoryDetailsPage({
   ]);
   const categoryIndex = categories.filter(({ name }) => !isPwdCategory(name)).findIndex(({ id }) => id === categoryId);
   const { header, ink } = officerCategoryColor(categoryIndex);
-  const assignedOfficers = officers.filter(({ userCategories }) => userCategories.length > 0);
   const eligibleOfficers = officers.filter(({ status }) => status !== "PENDING_APPROVAL").map(
     ({ id, name, email, employeeId, userCategories }) => ({ id, name, email, employeeId, assigned: userCategories.length > 0 }),
   );
@@ -77,7 +75,9 @@ export default async function AdminCategoryDetailsPage({
 
       <CategoryRecordTabs
         categoryId={category.id}
-        assignedOfficerCount={assignedOfficers.length}
+        categoryName={category.name}
+        headerColor={header}
+        officers={eligibleOfficers.map((officer) => ({ ...officer, position: officers.find((item) => item.id === officer.id)?.position ?? null }))}
         beneficiaries={beneficiaries.map((beneficiary) => ({
           id: beneficiary.id,
           beneficiaryNumber: beneficiary.beneficiaryNumber,
@@ -98,32 +98,6 @@ export default async function AdminCategoryDetailsPage({
         }))}
       />
 
-      <section aria-labelledby="assigned-officers" className="overflow-hidden rounded-[28px] border border-[var(--category-border)] bg-white shadow-sm">
-        <header className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--category-border)] bg-[var(--category-tint)] p-5 sm:px-6">
-          <h2 id="assigned-officers" className="text-xl font-bold text-[#0B1A3E]">Assigned officers</h2>
-          <AssignCategoryOfficersDialog categoryId={category.id} categoryName={category.name} headerColor={header} officers={eligibleOfficers} />
-        </header>
-        {assignedOfficers.length ? (
-          <ul className="divide-y divide-[var(--category-border)]">
-            {assignedOfficers.map((officer) => (
-              <li key={officer.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6">
-                <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--category-tint)] text-sm font-bold text-[var(--category-ink)]">{getInitials(officer.name)}</span>
-                  <div className="min-w-0">
-                    <p className="wrap-break-word text-sm font-bold text-[#0B1A3E]">{officer.name}</p>
-                    <p className="mt-0.5 wrap-break-word text-xs text-[#405B80]">{officer.position || officer.email}</p>
-                  </div>
-                </div>
-                <Link href={`/admin/officers/${encodeURIComponent(officer.id)}`} aria-label={`View officer ${officer.name}`} className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-[var(--category-border)] px-3 text-sm font-semibold text-[var(--category-ink)] hover:bg-[var(--category-tint)] focus-visible:outline-2 focus-visible:outline-[var(--category-ink)]">
-                  View officer <ArrowUpRight className="size-4" aria-hidden="true" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="px-6 py-8 text-sm text-[#405B80]">No officers are assigned to this category yet.</p>
-        )}
-      </section>
     </div>
   );
 }
