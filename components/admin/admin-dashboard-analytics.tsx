@@ -214,7 +214,9 @@ export function AdminDashboardAnalytics({
         {metrics.map((metric, index) => <MetricCard key={metric.label} metric={metric} index={index} />)}
       </div>
       <nav aria-label="Analytics period" className="flex flex-wrap gap-2">
-        {[{ id: "day", label: "By day" }, { id: "week", label: "By week" }, { id: "month", label: "By month" }].map((option) => (
+        {[{ id: "day", label: "By day" }, { id: "week", label: "By week" }, { id: "month", label: "By month" }]
+          .filter((option) => !((period === "day" || period === "week") && option.id === "month"))
+          .map((option) => (
           <Link key={option.id} href={`/admin/dashboard?period=${option.id}`} aria-current={period === option.id ? "page" : undefined} className="rounded-lg border border-[#B8C9DF] px-4 py-2 text-sm font-semibold text-[#0B4599] hover:bg-[#EEF6FF] aria-[current=page]:border-[#0B4599] aria-[current=page]:bg-[#0B4599] aria-[current=page]:text-white">
             {option.label}
           </Link>
