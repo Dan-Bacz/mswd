@@ -26,3 +26,10 @@
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
 }
+.assistanceTable th,
+.assistanceTable td {
+  min-width: 0 !important;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+

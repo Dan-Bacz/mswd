@@ -665,14 +665,18 @@ export function ReportBuilder({
               <button type="button" onClick={exportAssistance} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
                 Export assistance CSV
               </button>
+              <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-lg bg-[#0B4599] px-3 py-2 text-sm font-bold text-white hover:bg-[#073783] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B4599]">
+                <Printer className="size-4" aria-hidden="true" />
+                Print assistance report
+              </button>
               <button type="button" onClick={exportAssistanceExcel} className="rounded-lg border border-emerald-700 bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-800">
                 Export assistance Excel
               </button>
             </div>
           </div>
           <ReportDisclosure enabled={officerMode} title={`Assistance totals by ${periodLabels[period].toLowerCase()}`}>
-          <div className="print:hidden overflow-x-auto rounded-xl border border-slate-200 bg-white">
-            <table className="w-full min-w-[680px] table-auto text-left text-sm">
+          <div className="print:hidden overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <table className="w-full table-fixed text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase text-slate-600">
                 <tr>
                   <th className="whitespace-nowrap px-4 py-3">{periodLabels[period]}</th><th className="min-w-56 px-4 py-3">Assistance type</th>
@@ -691,13 +695,17 @@ export function ReportBuilder({
           </div>
           </ReportDisclosure>
           {officerMode ? <OfficerAssistanceTable rows={filteredAssistance} /> :
-          <div className="print:hidden overflow-x-auto rounded-xl border border-slate-200 bg-white">
-            <table className="w-full min-w-[900px] table-auto text-left text-sm">
+          <div className="print:hidden overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <table className={`${styles.assistanceTable} w-full table-fixed text-left text-sm`}>
+              <colgroup>
+                <col className="w-[14%]" /><col className="w-[13%]" /><col className="w-[29%]" />
+                <col className="w-[22%]" /><col className="w-[12%]" /><col className="w-[10%]" />
+              </colgroup>
               <thead className="bg-slate-50 text-xs uppercase text-slate-600">
                 <tr>
                   <th className="whitespace-nowrap px-4 py-3">Reference</th><th className="whitespace-nowrap px-4 py-3">Date</th>
-                  <th className="min-w-64 px-4 py-3">Beneficiary / category</th><th className="min-w-52 px-4 py-3">Assistance type</th>
-                  <th className="min-w-36 px-4 py-3">Outcome</th><th className="print:hidden whitespace-nowrap px-4 py-3 text-right">Action</th>
+                  <th className="px-3 py-3 sm:px-4">Beneficiary / category</th><th className="px-3 py-3 sm:px-4">Assistance type</th>
+                  <th className="px-3 py-3 sm:px-4">Outcome</th><th className="print:hidden px-3 py-3 text-right sm:px-4">Action</th>
                 </tr>
               </thead>
               <tbody>
