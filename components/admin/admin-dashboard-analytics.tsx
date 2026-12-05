@@ -14,12 +14,12 @@ const metricIcons = {
 };
 
 const metricTones = {
-  beneficiaries: "border-violet-200 bg-gradient-to-br from-white to-violet-50 text-violet-700",
-  assistance: "border-blue-200 bg-gradient-to-br from-white to-blue-50 text-blue-700",
-  provided: "border-emerald-200 bg-gradient-to-br from-white to-emerald-50 text-emerald-700",
-  officers: "border-violet-200 bg-gradient-to-br from-white to-violet-50 text-violet-700",
-  pending: "border-amber-200 bg-gradient-to-br from-white to-amber-50 text-amber-700",
-  programs: "border-blue-200 bg-gradient-to-br from-white to-blue-50 text-blue-700",
+  beneficiaries: "border-violet-200 bg-gradient-to-br from-[#F1E9FF] via-[#E9DFFF] to-[#DFCFFF] text-violet-800",
+  assistance: "border-blue-200 bg-gradient-to-br from-[#EAF3FF] via-[#DFECFF] to-[#D2E4FF] text-blue-800",
+  provided: "border-emerald-200 bg-gradient-to-br from-[#E8FAF0] via-[#D9F3E4] to-[#C8EBD6] text-emerald-800",
+  officers: "border-violet-200 bg-gradient-to-br from-[#F1E9FF] via-[#E9DFFF] to-[#DFCFFF] text-violet-800",
+  pending: "border-amber-200 bg-gradient-to-br from-[#FFF7D9] via-[#FFEEB8] to-[#FFE39A] text-amber-800",
+  programs: "border-blue-200 bg-gradient-to-br from-[#EAF3FF] via-[#DFECFF] to-[#D2E4FF] text-blue-800",
 } as const;
 
 export type DashboardMetric = {
