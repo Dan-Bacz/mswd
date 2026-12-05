@@ -164,7 +164,7 @@ export default async function AdminDashboardPage({
     : Array.from({ length: bucketCount }, (_, index) => {
     const date = period === "week"
       ? new Date(Date.UTC(trendStart.getUTCFullYear(), trendStart.getUTCMonth(), trendStart.getUTCDate() + index))
-      : trendStart;
+      : new Date(Date.UTC(trendStart.getUTCFullYear(), trendStart.getUTCMonth() + index, 1));
     const key = period === "week" ? calendarDay(date) : calendarDay(date).slice(0, 7);
     const matches = (value: string) => period === "week" ? value === key : value.slice(0, 7) === key;
     return {
@@ -211,7 +211,7 @@ export default async function AdminDashboardPage({
         period={period}
         selectedDate={selectedDate}
         monthRange={monthRange}
-        periodLabel={`${period === "day" ? "Today" : period === "week" ? "This Monday–Friday week" : "Last 6 months"} · ${assistanceRecords.toLocaleString("en-PH")} assistance records`}
+        periodLabel={`${period === "day" ? "Today" : period === "week" ? "This Monday–Friday week" : monthRange === "jul-dec" ? "July–December" : "January–June"} · ${assistanceRecords.toLocaleString("en-PH")} assistance records`}
       />
 
       <DashboardActivity events={events} />
