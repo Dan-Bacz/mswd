@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import * as XLSX from "xlsx";
-import { ArrowUpRight, BarChart3, CalendarRange, ChevronDown, ClipboardList, FileDown, FolderTree, MapPin, Printer, SlidersHorizontal, Sparkles, UsersRound, WalletCards } from "lucide-react";
+import { ArrowUpRight, BarChart3, CalendarRange, ChevronDown, ClipboardList, FolderTree, MapPin, Printer, SlidersHorizontal, Sparkles, UsersRound, WalletCards } from "lucide-react";
 import { MunicipalDocumentHeader } from "@/components/ui/municipal-document-header";
 import {
   ASSISTANCE_OUTCOME_LABELS,
@@ -414,12 +414,6 @@ export function ReportBuilder({
             {!officerMode && <p className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-[#ffd21f]"><Sparkles className="h-3.5 w-3.5" /> MSWD intelligence center</p>}
             <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">{officerMode ? "Reports & analytics" : "Admin reports"}</h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-blue-100">{officerMode ? "Review beneficiary registrations and assistance records in your assigned categories." : "Create clear, printable reports for beneficiary registrations and assistance delivery."}</p>
-          </div>
-          <div className="flex flex-col gap-3 sm:flex-row lg:flex-col lg:items-end">
-            <button type="button" onClick={() => window.print()} className="print:hidden inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#E3F2FF] px-4 text-sm font-bold text-[#0B4599] shadow-md hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-              {officerMode ? <Printer className="size-4" aria-hidden="true" /> : <FileDown className="size-4" aria-hidden="true" />}
-              {officerMode ? reportMode === "programs" ? "Print beneficiary list" : "Print assistance records" : reportMode === "programs" ? "Print beneficiary report" : "Print assistance report"}
-            </button>
           </div>
         </div>
         {officerMode ? (
