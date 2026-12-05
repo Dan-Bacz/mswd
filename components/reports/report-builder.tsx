@@ -776,11 +776,13 @@ export function ReportBuilder({
               {selectedAssistanceRow.outcome !== "PROVIDED" && <DetailItem label="Not provided reason" value={selectedAssistanceRow.notProvidedReason || "Not recorded"} wide />}
             </dl>
             <div className="mt-6 flex justify-end border-t border-slate-200 pt-4">
+              <button type="button" onClick={() => window.print()} className="mr-2 inline-flex items-center gap-2 rounded-lg border border-[#D8E5F1] px-4 py-2.5 text-sm font-semibold text-[#123762] hover:bg-[#F0F6FC]"><Printer className="size-4" aria-hidden="true" />Print proof</button>
               <button type="button" onClick={() => setSelectedAssistanceRow(null)} className="rounded-lg bg-[#0B4599] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#073783]">Close details</button>
             </div>
           </section>
         </div>
       )}
+      {selectedAssistanceRow && <ReportAssistanceProof row={selectedAssistanceRow} />}
       {officerMode && (
         <article className="officer-report-print hidden">
           <MunicipalDocumentHeader />
@@ -850,6 +852,59 @@ function DetailItem({ label, value, wide = false }: { label: string; value: stri
       <dd className="mt-1 whitespace-pre-wrap break-words rounded-lg bg-slate-50 px-3 py-2 text-sm leading-5 text-slate-700">{value}</dd>
     </div>
   );
+}
+
+function ReportAssistanceProof({ row }: { row: AssistanceReportRow }) {
+  const provided = row.outcome === "PROVIDED";
+  const assistanceLabel = row.type === "OTHER" && row.otherType ? row.otherType : ASSISTANCE_TYPE_LABELS[row.type];
+  const beneficiaryName = row.beneficiaryName || "Not recorded";
+
+  return (
+    <article className="assistance-print-document" aria-label="Printable beneficiary assistance proof">
+      <header className="border-b-2 border-slate-800 pb-4 text-center">
+        <MunicipalDocumentHeader />
+        <h2 className="mt-5 text-xl font-bold uppercase tracking-wide print:mt-3">
+          {provided ? "Acknowledgment of Assistance Provided" : "Beneficiary Assistance Visit Record"}
+        </h2>
+        <p className="mt-2 text-xs uppercase tracking-widest">Reference No. {row.referenceNumber}</p>
+      </header>
+      <section className="mt-6 grid grid-cols-2 gap-x-8 gap-y-4 text-sm">
+        <ReportPrintDetail label="Beneficiary full name" value={beneficiaryName} />
+        <ReportPrintDetail label="Beneficiary ID" value={row.beneficiaryNumber} />
+        <ReportPrintDetail label="Beneficiary category" value={row.categoryName} />
+        <ReportPrintDetail label="Assistance type" value={assistanceLabel} />
+        <ReportPrintDetail label="Date of visit" value={displayDate(row.visitDate)} />
+        <ReportPrintDetail label="Outcome" value={ASSISTANCE_OUTCOME_LABELS[row.outcome]} />
+        <ReportPrintDetail label="Purpose or reason" value={row.purpose || "Not recorded"} />
+        {provided && <ReportPrintDetail label="Assistance or service delivered" value={row.providedDescription || "Not recorded"} />}
+        {provided && row.itemQuantity !== null && <ReportPrintDetail label="Items or goods quantity" value={String(row.itemQuantity)} />}
+        {provided && row.medicineQuantity !== null && <ReportPrintDetail label="Medicine quantity" value={String(row.medicineQuantity)} />}
+        {provided && <ReportPrintDetail label="Date assistance was provided" value={row.providedAt ? displayDate(row.providedAt) : "Not recorded"} />}
+        {provided && row.financialType && <ReportPrintDetail label="Release method" value={row.financialType} />}
+        {provided && row.financialAmount !== null && <ReportPrintDetail label="Amount released" value={formatPeso(row.financialAmount)} />}
+        {provided && row.transactionDetails && <ReportPrintDetail label="Transaction reference" value={row.transactionDetails} />}
+        {row.notProvidedReason && <ReportPrintDetail label="Reason assistance was not provided" value={row.notProvidedReason} />}
+        {row.referralDetails && <ReportPrintDetail label="Referral details" value={row.referralDetails} />}
+        {row.followUpReason && <ReportPrintDetail label="Follow-up reason" value={row.followUpReason} />}
+        {row.followUpNotes && <ReportPrintDetail label="Follow-up details" value={row.followUpNotes} />}
+        <ReportPrintDetail label="Recording officer" value={row.staffName || "Not assigned"} />
+        {row.internalRemarks && <ReportPrintDetail label="Remarks" value={row.internalRemarks} />}
+      </section>
+      <p className="mt-8 border-t border-slate-300 pt-4 text-xs leading-relaxed text-slate-700">
+        {provided
+          ? "This document records assistance or a service delivered by the Municipal Social Welfare and Development Office."
+          : "This document records the beneficiary's office visit and its outcome. It does not certify that assistance was delivered."}
+      </p>
+      <footer className="mt-20 grid grid-cols-2 gap-12 text-center text-xs">
+        <div className="border-t border-slate-700 pt-2"><p className="font-semibold">{row.staffName || "Not assigned"}</p><p className="mt-1">Recording Officer</p></div>
+        <div className="border-t border-slate-700 pt-2"><p className="font-semibold">{beneficiaryName}</p><p className="mt-1">Beneficiary / Authorized Representative</p></div>
+      </footer>
+    </article>
+  );
+}
+
+function ReportPrintDetail({ label, value }: { label: string; value: string }) {
+  return <div className="break-inside-avoid"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{label}</p><p className="mt-1 whitespace-pre-wrap text-sm text-slate-900">{value}</p></div>;
 }
 
 function ReportDisclosure({ enabled, title, children }: { enabled: boolean; title: string; children: ReactNode }) {

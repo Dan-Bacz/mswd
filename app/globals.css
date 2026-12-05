@@ -621,4 +621,18 @@ button {
   .report-print-document th {
     page-break-inside: auto;
   }
+
+  body:has(.assistance-print-document) *:not(:has(.assistance-print-document), .assistance-print-document, .assistance-print-document *) {
+    display: none !important;
+  }
+
+  html:has(.assistance-print-document),
+  body:has(.assistance-print-document),
+  body:has(.assistance-print-document) :is(.app-shell, .app-content, .app-main) {
+    display: block;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+  }
 }
