@@ -11,7 +11,7 @@ export default async function AdminAssistancePage({ searchParams }: { searchPara
   const allCategories = await db.category.findMany({ select: { id: true, name: true } });
   const visibleCategoryIds = allCategories.filter((category) => !isPwdCategory(category.name)).map((category) => category.id);
 
-  const [beneficiaries, records, officers] = await Promise.all([
+  const [beneficiaries, records] = await Promise.all([
     db.beneficiary.findMany({
       where: { categoryId: { in: visibleCategoryIds } },
       include: { category: true },
@@ -25,18 +25,12 @@ export default async function AdminAssistancePage({ searchParams }: { searchPara
       },
       orderBy: [{ visitDate: "desc" }, { createdAt: "desc" }],
     }),
-    db.user.findMany({
-      where: { role: { name: "OFFICER" } },
-      orderBy: { name: "asc" },
-      select: { id: true, name: true },
-    }),
   ]);
 
   return (
     <AssistanceManagement
       beneficiaries={beneficiaries}
       records={records}
-      officers={officers}
       isAdmin
       subtitle="Monitor and manage in-person assistance transactions across authorized beneficiary categories."
       initialCategoryId={params?.categoryId}

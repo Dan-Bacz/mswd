@@ -51,7 +51,6 @@ export default async function OfficerAssistancePage({
         key={`${categoryId ?? ""}:${view === "pending" ? "pending" : "all"}`}
         beneficiaries={beneficiaries}
         records={records.map((record) => ({ ...record, financialAmount: record.financialAmount?.toString() ?? null }))}
-        officers={[]}
         isAdmin={false}
         initialPendingFilter={view === "pending"}
         categoryOptions={category ? undefined : categories}

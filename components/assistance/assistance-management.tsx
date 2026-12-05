@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { saveAssistanceAction, type AssistanceActionState } from "@/app/actions/assistance";
 import { ASSISTANCE_CASE_STEPS, assistanceDocuments, validIdRequirement } from "@/lib/assistance-workflow";
+import { MunicipalDocumentHeader } from "@/components/ui/municipal-document-header";
 import styles from "./assistance-management.module.css";
 import {
   ASSISTANCE_OUTCOME_LABELS,
@@ -47,7 +48,6 @@ type AssistanceRecord = Omit<Prisma.BeneficiaryAssistanceGetPayload<{
   caseDocuments?: { id: string; documentKey: string; originalName: string }[];
 };
 
-type OfficerOption = { id: string; name: string };
 type Outcome = (typeof ASSISTANCE_OUTCOME_VALUES)[number];
 
 const initialState: AssistanceActionState = {
@@ -121,7 +121,6 @@ function FieldError({ message }: { message?: string }) {
 export function AssistanceManagement({
   beneficiaries,
   records,
-  officers,
   isAdmin,
   subtitle,
   initialCategoryId,
@@ -131,7 +130,6 @@ export function AssistanceManagement({
 }: {
   beneficiaries: BeneficiaryOption[];
   records: AssistanceRecord[];
-  officers: OfficerOption[];
   isAdmin: boolean;
   subtitle: string;
   initialCategoryId?: string;
@@ -151,7 +149,6 @@ export function AssistanceManagement({
   const [typeFilter, setTypeFilter] = useState("");
   const [outcomeFilter, setOutcomeFilter] = useState(initialPendingFilter ? "PENDING_CASE" : "");
   const [categoryFilter, setCategoryFilter] = useState(initialCategoryId ?? "");
-  const [officerFilter, setOfficerFilter] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [selectedRecord, setSelectedRecord] = useState<AssistanceRecord | null>(null);
@@ -185,12 +182,11 @@ export function AssistanceManagement({
           ? record.workflowStep !== null && record.workflowStep < 4
           : record.outcome === outcomeFilter)) &&
         (!categoryFilter || record.beneficiary.categoryId === categoryFilter) &&
-        (!officerFilter || record.providedById === officerFilter) &&
         (!dateFrom || visitDay >= dateFrom) &&
         (!dateTo || visitDay <= dateTo)
       );
     });
-  }, [records, tableSearch, typeFilter, outcomeFilter, categoryFilter, officerFilter, dateFrom, dateTo]);
+  }, [records, tableSearch, typeFilter, outcomeFilter, categoryFilter, dateFrom, dateTo]);
 
   const today = todayInputValue();
   const recordsToday = records.filter((record) => dateInputValue(record.visitDate) === today).length;
@@ -237,6 +233,10 @@ export function AssistanceManagement({
     window.setTimeout(() => window.print(), 150);
   }
 
+  function printReport() {
+    window.setTimeout(() => window.print(), 100);
+  }
+
   function exportReport() {
     const headings = [
       "Reference Number",
@@ -246,7 +246,10 @@ export function AssistanceManagement({
       "Assistance Type",
       "Date of Visit",
       "Outcome",
+      "Purpose or Reason",
+      "Assistance Details",
       "Date Provided",
+      "Amount Released",
       "Recording Officer",
     ];
     const rows = filteredRecords.map((record) => [
@@ -256,19 +259,32 @@ export function AssistanceManagement({
       record.beneficiary.category.name,
       assistanceTypeLabel(record),
       dateInputValue(record.visitDate),
-      ASSISTANCE_OUTCOME_LABELS[record.outcome],
+      caseStatusLabel(record),
+      record.purpose,
+      record.providedDescription ?? "",
       dateInputValue(record.providedAt),
+      record.financialAmount !== null ? formatPeso(Number(record.financialAmount)) : "",
       record.providedBy.name,
     ]);
     const escapeCell = (value: string) => {
       const safeValue = /^[=+\-@]/.test(value) ? `'${value}` : value;
       return `"${safeValue.replaceAll('"', '""')}"`;
     };
-    const csv = [headings, ...rows].map((row) => row.map(escapeCell).join(",")).join("\r\n");
+    const generatedAt = new Intl.DateTimeFormat("en-PH", { dateStyle: "long", timeStyle: "short" }).format(new Date());
+    const csv = [
+      ["Municipal Social Welfare and Development Office"],
+      ["Municipality of Mahayag, Zamboanga del Sur"],
+      ["ASSISTANCE RECORDS EXPORT"],
+      [`Generated: ${generatedAt}`],
+      [`Records included: ${filteredRecords.length}`],
+      [""],
+      headings,
+      ...rows,
+    ].map((row) => row.map(escapeCell).join(",")).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = `mswd-assistance-${dateFrom || "all"}-${dateTo || "dates"}.csv`;
+    link.download = `mswd-assistance-records-${dateFrom || "all"}-${dateTo || "dates"}.csv`;
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -372,14 +388,24 @@ export function AssistanceManagement({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {isAdmin && (
-              <button
-                type="button"
-                onClick={exportReport}
-                disabled={filteredRecords.length === 0}
-                className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#DCE3EE] px-3 text-sm font-semibold text-[#405B80] hover:bg-[#F4F7FB] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <Download className="h-4 w-4" aria-hidden="true" /> Export report
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={printReport}
+                  disabled={filteredRecords.length === 0}
+                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#0B4599] bg-[#0B4599] px-3 text-sm font-semibold text-white hover:bg-[#073783] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Printer className="h-4 w-4" aria-hidden="true" /> Print report
+                </button>
+                <button
+                  type="button"
+                  onClick={exportReport}
+                  disabled={filteredRecords.length === 0}
+                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#DCE3EE] px-3 text-sm font-semibold text-[#405B80] hover:bg-[#F4F7FB] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Download className="h-4 w-4" aria-hidden="true" /> Export CSV
+                </button>
+              </>
             )}
             <span className="rounded-full bg-[#F1F5FA] px-3 py-1.5 text-xs font-semibold text-[#405B80]">
               {filteredRecords.length} {filteredRecords.length === 1 ? "record" : "records"}
@@ -413,12 +439,6 @@ export function AssistanceManagement({
             {!isAdmin && <option value="PENDING_CASE">Pending cases</option>}
             {ASSISTANCE_OUTCOME_VALUES.map((value) => <option key={value} value={value}>{ASSISTANCE_OUTCOME_LABELS[value]}</option>)}
           </select>
-          {isAdmin && (
-            <select aria-label="Filter by recording officer" value={officerFilter} onChange={(event) => setOfficerFilter(event.currentTarget.value)} className={inputClass}>
-              <option value="">All officers</option>
-              {officers.map((officer) => <option key={officer.id} value={officer.id}>{officer.name}</option>)}
-            </select>
-          )}
           <label>
             <span className="sr-only">Visit date from</span>
             <input aria-label="Visit date from" type="date" value={dateFrom} onChange={(event) => setDateFrom(event.currentTarget.value)} className={inputClass} />
@@ -494,12 +514,12 @@ export function AssistanceManagement({
                     "Outcome",
                     "Amount",
                     "Actions",
-                  ].map((label) => <th key={label} className="whitespace-nowrap px-4 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-[#7184A0]">{label}</th>)}
+                  ].map((label) => <th key={label} className={`whitespace-nowrap px-4 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-[#7184A0] ${label === "Actions" ? "sticky right-0 z-10 w-56 bg-[#F8FAFD] shadow-[-8px_0_12px_-12px_rgba(15,23,42,0.35)]" : ""}`}>{label}</th>)}
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EEF1F5]">
                 {filteredRecords.map((record) => (
-                  <tr key={record.id} className="align-middle hover:bg-[#FAFBFD]">
+                  <tr key={record.id} className="group align-middle hover:bg-[#FAFBFD]">
                     <td className="w-44 whitespace-nowrap px-4 py-4 text-xs font-semibold text-[#173B70]">{record.referenceNumber}</td>
                     <td className="w-60 px-4 py-4">
                       <p className="text-sm font-semibold text-[#0B1A3E]">{fullName(record.beneficiary)}</p>
@@ -517,14 +537,12 @@ export function AssistanceManagement({
                       )}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-sm font-semibold text-[#173B70]">{record.financialAmount !== null ? formatPeso(Number(record.financialAmount)) : "—"}</td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      <div className="flex items-center gap-1">
+                    <td className="sticky right-0 z-[1] w-56 whitespace-nowrap bg-white px-4 py-4 shadow-[-8px_0_12px_-12px_rgba(15,23,42,0.35)] group-hover:bg-[#FAFBFD]">
+                      <div className="flex items-center gap-2">
                         <button type="button" onClick={() => openDetails(record)} title="View assistance" aria-label={`View assistance for ${record.referenceNumber}`} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#0B4599] px-3 py-2 text-xs font-bold text-white hover:bg-[#073783]"><Eye className="size-4" aria-hidden="true" />View assistance</button>
                         {record.workflowStep === null ? (
                           <button type="button" onClick={() => openEditForm(record)} title="Edit record" aria-label={`Edit ${record.referenceNumber}`} className="rounded-lg p-2 text-[#405B80] hover:bg-amber-50 hover:text-amber-700"><Pencil className="h-4 w-4" aria-hidden="true" /></button>
                         ) : null}
-                        {(record.workflowStep === null || record.workflowStep === 4) && <button type="button" onClick={() => printRecord(record)} title="Print proof" aria-label={`Print ${record.referenceNumber}`} className="rounded-lg p-2 text-[#405B80] hover:bg-slate-100"><Printer className="h-4 w-4" aria-hidden="true" /></button>}
-                        <button type="button" onClick={() => setSelectedRecord(record)} title="View details and history" aria-label={`View history for ${record.referenceNumber}`} className="rounded-lg p-2 text-[#405B80] hover:bg-violet-50 hover:text-violet-700"><History className="h-4 w-4" aria-hidden="true" /></button>
                       </div>
                     </td>
                   </tr>
@@ -534,6 +552,58 @@ export function AssistanceManagement({
           </div>
         )}
       </section>
+
+      {isAdmin && !proofRecord && (
+        <section className="assistance-report-print hidden" aria-label="Printable assistance report">
+          <MunicipalDocumentHeader />
+          <div className="mt-4 border-b border-slate-300 pb-3 text-center">
+            <h1 className="text-lg font-bold uppercase tracking-wide">Assistance Records Report</h1>
+            <p className="mt-1 text-xs">{filteredRecords.length.toLocaleString()} record{filteredRecords.length === 1 ? "" : "s"} included</p>
+            {(dateFrom || dateTo || categoryFilter || typeFilter || outcomeFilter || tableSearch) && (
+              <p className="mt-1 text-[10px] text-slate-600">Filtered results based on the selected search and filters</p>
+            )}
+          </div>
+          <table className="mt-4 w-full table-fixed border-collapse text-left text-[8pt] leading-tight">
+            <colgroup>
+              <col className="w-[10%]" />
+              <col className="w-[16%]" />
+              <col className="w-[13%]" />
+              <col className="w-[16%]" />
+              <col className="w-[10%]" />
+              <col className="w-[10%]" />
+              <col className="w-[12%]" />
+              <col className="w-[13%]" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th>Reference</th>
+                <th>Beneficiary</th>
+                <th>Category</th>
+                <th>Assistance type</th>
+                <th>Visit date</th>
+                <th>Outcome</th>
+                <th>Amount / details</th>
+                <th>Recording officer</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredRecords.map((record) => (
+                <tr key={`print-report-${record.id}`}>
+                  <td>{record.referenceNumber}</td>
+                  <td>{fullName(record.beneficiary)}<br /><span className="text-[7pt]">{record.beneficiary.beneficiaryNumber}</span></td>
+                  <td>{record.beneficiary.category.name}</td>
+                  <td>{assistanceTypeLabel(record)}</td>
+                  <td>{formatDate(record.visitDate)}</td>
+                  <td>{caseStatusLabel(record)}</td>
+                  <td>{record.financialAmount !== null ? formatPeso(Number(record.financialAmount)) : "—"}{record.providedDescription ? <><br /><span className="text-[7pt]">{record.providedDescription}</span></> : null}</td>
+                  <td>{record.providedBy.name}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-4 text-[8pt] text-slate-600">Generated by the Municipal Social Welfare and Development Office of Mahayag.</p>
+        </section>
+      )}
 
       {formOpen && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#071329]/65 p-0 backdrop-blur-[2px] sm:p-5">
@@ -960,9 +1030,8 @@ export function AssistanceProof({ record, preview = false }: { record: Assistanc
   return (
     <article className={`assistance-print-document ${preview ? "rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8 print:border-0 print:p-0 print:shadow-none" : ""}`} style={preview ? { display: "block" } : undefined} aria-label="Printable beneficiary assistance proof">
       <header className="border-b-2 border-slate-800 pb-4 text-center">
-        <h1 className="text-sm font-bold uppercase tracking-wide">Municipal Social Welfare and Development Office</h1>
-        <p className="mt-1 text-xs font-medium uppercase">Municipality of Mahayag, Zamboanga del Sur</p>
-        <h2 className="mt-6 text-xl font-bold uppercase tracking-wide">
+        <MunicipalDocumentHeader />
+        <h2 className="mt-5 text-xl font-bold uppercase tracking-wide print:mt-3">
           {provided ? "Acknowledgment of Assistance Provided" : "Beneficiary Assistance Visit Record"}
         </h2>
         <p className="mt-2 text-xs uppercase tracking-widest">Reference No. {record.referenceNumber}</p>
