@@ -131,7 +131,10 @@ export function MembershipForm({
                       <button
                         type="button"
                         aria-pressed={isSelected}
-                        onClick={() => setSelectedId(beneficiary.id)}
+                        onClick={() => {
+                          setSelectedId(beneficiary.id);
+                          setSearch("");
+                        }}
                         className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left hover:border-[#66AFA3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#19716D] ${isSelected ? "border-[#66AFA3] bg-[#E9F8F2]" : "border-[#DCE7F0] bg-white"}`}
                       >
                         <span className={`size-3 shrink-0 rounded-full bg-linear-to-br ${selectedColor.header}`} aria-hidden="true" />
@@ -160,7 +163,10 @@ export function MembershipForm({
                   <button
                     type="button"
                     aria-pressed={isSelected}
-                    onClick={() => setSelectedId(beneficiary.id)}
+                    onClick={() => {
+                      setSelectedId(beneficiary.id);
+                      setSearch("");
+                    }}
                     className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition hover:border-[#7BA9D7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B4599] ${isSelected ? "border-[#7BA9D7] bg-[#EEF6FF]" : "border-slate-200 bg-white hover:bg-slate-50"}`}
                   >
                     <span className={`size-3 shrink-0 rounded-full bg-linear-to-br ${color.header}`} aria-hidden="true" />
