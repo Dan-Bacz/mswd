@@ -9,7 +9,7 @@ export function MetricCard({
 }: {
   label: string;
   value: string;
-  hint: string;
+  hint?: string;
   icon: ReactNode;
   accent?: "blue" | "green" | "amber" | "violet";
 }) {
@@ -60,7 +60,7 @@ export function MetricCard({
           {icon}
         </div>
       </div>
-      <p className="relative mt-4 text-xs text-slate-500">{hint}</p>
+      {hint && <p className="relative mt-4 text-xs text-slate-500">{hint}</p>}
     </div>
   );
 }

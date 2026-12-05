@@ -84,8 +84,8 @@ export default async function OfficerManagePage({
       </header>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <MetricCard label="Assigned beneficiaries" value={String(beneficiaryCount)} hint="All categories assigned to this officer" icon={<Users className="h-5 w-5" />} />
-        <MetricCard label="Assistance recorded" value={String(assistanceCount)} hint="All assistance records created by this officer" icon={<HandHeart className="h-5 w-5" />} />
+        <MetricCard label="Assigned beneficiaries" value={String(beneficiaryCount)} icon={<Users className="h-5 w-5" />} />
+        <MetricCard label="Assistance recorded" value={String(assistanceCount)} icon={<HandHeart className="h-5 w-5" />} />
       </div>
 
       <section className="grid gap-5 rounded-2xl border border-[#D7E6F4] bg-white p-5 shadow-[0_18px_40px_-32px_#123E67] sm:grid-cols-2 sm:p-6">
