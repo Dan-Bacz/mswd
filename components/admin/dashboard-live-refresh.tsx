@@ -9,11 +9,29 @@ export function DashboardLiveRefresh() {
   const router = useRouter();
 
   useEffect(() => {
+    const scrollStorageKey = "admin-dashboard-scroll-position";
+    const navigation = window.performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    if (navigation?.type === "reload") {
+      const savedScroll = window.sessionStorage.getItem(scrollStorageKey);
+      if (savedScroll) {
+        window.requestAnimationFrame(() => window.scrollTo(0, Number(savedScroll)));
+        window.sessionStorage.removeItem(scrollStorageKey);
+      }
+    }
+
+    const saveScrollPosition = () => {
+      window.sessionStorage.setItem(scrollStorageKey, String(window.scrollY));
+    };
+    window.addEventListener("beforeunload", saveScrollPosition);
+
     const refresh = () => {
       if (document.visibilityState === "visible") router.refresh();
     };
     const interval = window.setInterval(refresh, REFRESH_INTERVAL_MS);
-    return () => window.clearInterval(interval);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("beforeunload", saveScrollPosition);
+    };
   }, [router]);
 
   return (

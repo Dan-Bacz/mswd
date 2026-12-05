@@ -94,6 +94,13 @@ export default async function AdminDashboardPage({
   const currentWeekDate = calendarDay(currentWeekStart);
   const previousWeekDate = calendarDay(previousWeekStart);
   const isCurrentWeek = weekStart.getTime() === currentWeekStart.getTime();
+  const previousDayDate = calendarDay(new Date(Date.UTC(selectedDateValue.getUTCFullYear(), selectedDateValue.getUTCMonth(), selectedDateValue.getUTCDate() - 1)));
+  const currentDayDate = calendarDay(today);
+  const previousMonthStart = new Date(Date.UTC(selectedDateValue.getUTCFullYear(), selectedDateValue.getUTCMonth() - 1, 1));
+  const previousMonthDate = `${previousMonthStart.getUTCFullYear()}-${String(previousMonthStart.getUTCMonth() + 1).padStart(2, "0")}`;
+  const currentMonthDate = `${today.getUTCFullYear()}-${String(today.getUTCMonth() + 1).padStart(2, "0")}`;
+  const isCurrentDay = calendarDay(selectedDateValue) === currentDayDate;
+  const isCurrentMonth = selectedDate === currentMonthDate;
   const selectedWeekEnd = new Date(Date.UTC(weekStart.getUTCFullYear(), weekStart.getUTCMonth(), weekStart.getUTCDate() + 4));
   const selectedWeekLabel = `${weekdayDateLabel.format(weekStart)} – ${weekdayDateLabel.format(selectedWeekEnd)}`;
   const trendStart = period === "day"
@@ -213,7 +220,12 @@ export default async function AdminDashboardPage({
         assistanceTypes={assistanceTypes}
         assistanceOutcomes={outcomes}
         period={period}
-        selectedDate={selectedDate}
+        previousDayDate={previousDayDate}
+        currentDayDate={currentDayDate}
+        isCurrentDay={isCurrentDay}
+        previousMonthDate={previousMonthDate}
+        currentMonthDate={currentMonthDate}
+        isCurrentMonth={isCurrentMonth}
         previousWeekDate={previousWeekDate}
         currentWeekDate={currentWeekDate}
         isCurrentWeek={isCurrentWeek}

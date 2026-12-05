@@ -196,7 +196,12 @@ export function AdminDashboardAnalytics({
   assistanceTypes,
   assistanceOutcomes,
   period,
-  selectedDate,
+  previousDayDate,
+  currentDayDate,
+  isCurrentDay,
+  previousMonthDate,
+  currentMonthDate,
+  isCurrentMonth,
   previousWeekDate,
   currentWeekDate,
   isCurrentWeek,
@@ -207,7 +212,12 @@ export function AdminDashboardAnalytics({
   assistanceTypes: BarDatum[];
   assistanceOutcomes: BarDatum[];
   period: AnalyticsPeriod;
-  selectedDate: string;
+  previousDayDate: string;
+  currentDayDate: string;
+  isCurrentDay: boolean;
+  previousMonthDate: string;
+  currentMonthDate: string;
+  isCurrentMonth: boolean;
   previousWeekDate: string;
   currentWeekDate: string;
   isCurrentWeek: boolean;
@@ -228,15 +238,12 @@ export function AdminDashboardAnalytics({
           </Link>
         ))}
       </nav>
-      <form action="/admin/dashboard" method="get" className="flex flex-wrap items-end gap-3 rounded-xl border border-[#DCE7F5] bg-[#F7FAFE] p-3">
-        <input type="hidden" name="period" value={period} />
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#DCE7F5] bg-[#F7FAFE] p-3">
         {period === "month" ? (
-          <>
-            <label className="grid gap-1 text-xs font-semibold uppercase tracking-wide text-[#405B80]">
-              Choose month
-              <input name="date" type="month" value={selectedDate} required className="h-10 rounded-lg border border-[#B8C9DF] bg-white px-3 text-sm font-medium normal-case tracking-normal text-[#0B1A3E]" />
-            </label>
-          </>
+          <div className="flex flex-wrap items-center gap-2" aria-label="Month navigation">
+            <Link href={`/admin/dashboard?period=month&date=${previousMonthDate}`} className="inline-flex h-10 items-center rounded-lg border border-[#B8C9DF] bg-white px-4 text-sm font-semibold text-[#0B4599] transition hover:border-[#0B4599] hover:bg-[#EEF6FF]">Previous month</Link>
+            <Link href={`/admin/dashboard?period=month&date=${currentMonthDate}`} aria-current={isCurrentMonth ? "page" : undefined} className="inline-flex h-10 items-center rounded-lg border border-[#0B4599] bg-[#0B4599] px-4 text-sm font-semibold text-white transition hover:bg-[#172B4D] aria-[current=page]:opacity-60">Current month</Link>
+          </div>
         ) : period === "week" ? (
           <div className="flex flex-wrap items-center gap-2" aria-label="Week navigation">
             <Link href={`/admin/dashboard?period=week&date=${previousWeekDate}`} className="inline-flex h-10 items-center rounded-lg border border-[#B8C9DF] bg-white px-4 text-sm font-semibold text-[#0B4599] transition hover:border-[#0B4599] hover:bg-[#EEF6FF]">
@@ -247,13 +254,12 @@ export function AdminDashboardAnalytics({
             </Link>
           </div>
         ) : (
-          <label className="grid gap-1 text-xs font-semibold uppercase tracking-wide text-[#405B80]">
-            {period === "day" ? "Choose day" : "Choose a date in the week"}
-            <input name="date" type="date" value={selectedDate} required className="h-10 rounded-lg border border-[#B8C9DF] bg-white px-3 text-sm font-medium normal-case tracking-normal text-[#0B1A3E]" />
-          </label>
+          <div className="flex flex-wrap items-center gap-2" aria-label="Day navigation">
+            <Link href={`/admin/dashboard?period=day&date=${previousDayDate}`} className="inline-flex h-10 items-center rounded-lg border border-[#B8C9DF] bg-white px-4 text-sm font-semibold text-[#0B4599] transition hover:border-[#0B4599] hover:bg-[#EEF6FF]">Previous day</Link>
+            <Link href={`/admin/dashboard?period=day&date=${currentDayDate}`} aria-current={isCurrentDay ? "page" : undefined} className="inline-flex h-10 items-center rounded-lg border border-[#0B4599] bg-[#0B4599] px-4 text-sm font-semibold text-white transition hover:bg-[#172B4D] aria-[current=page]:opacity-60">Current day</Link>
+          </div>
         )}
-        {period !== "week" && <button type="submit" className="h-10 rounded-lg bg-[#0B1A3E] px-4 text-sm font-semibold text-white hover:bg-[#172B4D]">Apply</button>}
-      </form>
+      </div>
       <MonthlyChart trend={trend} period={period} />
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <AssistanceBars title="Assistance by type" period={periodLabel} data={assistanceTypes} />
