@@ -75,10 +75,10 @@ function MonthlyChart({ trend, period }: { trend: TrendPoint[]; period: Analytic
     <figure className={styles.panel}>
       <figcaption className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h3 className="text-lg font-bold text-white">Registrations and assistance</h3>
-          <p className="mt-1 text-sm text-[#bbcee7]">{period === "day" ? "Today only" : period === "week" ? "Sunday–Friday only" : "Current month and previous five months"}</p>
+          <h3 className="text-lg font-bold text-[#0B1A3E]">Registrations and assistance</h3>
+          <p className="mt-1 text-sm text-[#6480A9]">{period === "day" ? "Today only" : period === "week" ? "Sunday–Friday only" : "Current month and previous five months"}</p>
         </div>
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-[#d5e4f7]">
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-[#405B80]">
           {series.map(({ key, label, color }) => (
             <li key={key} className="flex items-center gap-2">
               <span className="size-2.5 rounded-sm" style={{ backgroundColor: color }} aria-hidden="true" />
@@ -124,8 +124,8 @@ function MonthlyChart({ trend, period }: { trend: TrendPoint[]; period: Analytic
           </ol>
         </div>
       </div>
-      <details className="mt-4 border-t border-white/15 pt-3 text-sm text-[#d5e4f7]">
-        <summary className="w-fit cursor-pointer font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">View {period} counts</summary>
+      <details className="mt-4 border-t border-[#DCE7F5] pt-3 text-sm text-[#405B80]">
+        <summary className="w-fit cursor-pointer font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B4599]">View {period} counts</summary>
         <table className="mt-3 w-full text-left text-xs tabular-nums sm:text-sm">
           <thead>
             <tr>
@@ -136,7 +136,7 @@ function MonthlyChart({ trend, period }: { trend: TrendPoint[]; period: Analytic
           </thead>
           <tbody>
             {trend.map((month) => (
-              <tr key={month.label} className="border-t border-white/10">
+              <tr key={month.label} className="border-t border-[#E8EEF6]">
                 <th scope="row" className="py-2 pr-2 font-medium">{month.label}</th>
                 <td className="text-right">{number.format(month.beneficiaries)}</td>
                 <td className="pl-2 text-right">{number.format(month.assistance)}</td>
@@ -155,16 +155,16 @@ function AssistanceBars({ title, period, data }: { title: string; period: string
   return (
     <figure className={styles.panel}>
       <figcaption>
-        <h3 className="text-lg font-bold text-white">{title}</h3>
-        <p className="mt-1 text-sm text-[#bbcee7]">{period}</p>
+        <h3 className="text-lg font-bold text-[#0B1A3E]">{title}</h3>
+        <p className="mt-1 text-sm text-[#6480A9]">{period}</p>
       </figcaption>
       {data.length ? (
         <ul className="mt-5 space-y-4">
           {data.map(({ label, value, color }, index) => (
             <li key={label}>
               <div className="mb-2 flex items-baseline justify-between gap-3 text-sm">
-                <span className="text-[#e3ecfa]">{label}</span>
-                <span className="shrink-0 font-bold tabular-nums text-white">{number.format(value)}</span>
+                <span className="text-[#405B80]">{label}</span>
+                <span className="shrink-0 font-bold tabular-nums text-[#0B1A3E]">{number.format(value)}</span>
               </div>
               <div className={styles.track} aria-hidden="true">
                 {value > 0 && (
@@ -182,7 +182,7 @@ function AssistanceBars({ title, period, data }: { title: string; period: string
           ))}
         </ul>
       ) : (
-        <p className="mt-5 rounded-xl border border-dashed border-white/20 px-4 py-6 text-sm text-[#bbcee7]">
+        <p className="mt-5 rounded-xl border border-dashed border-[#C9D9EB] px-4 py-6 text-sm text-[#6480A9]">
           No assistance records in this period.
         </p>
       )}
