@@ -325,6 +325,15 @@ export function AssistanceManagement({
     new Map(beneficiaries.map((beneficiary) => [beneficiary.categoryId, beneficiary.category])).values(),
   ).sort((left, right) => left.name.localeCompare(right.name));
 
+  function selectSummaryFilter(filter: "all" | "today" | "provided" | "pending" | "follow-up") {
+    setTableSearch("");
+    setTypeFilter("");
+    setOutcomeFilter(filter === "provided" ? "PROVIDED" : filter === "pending" ? "PENDING_CASE" : filter === "follow-up" ? "FOLLOW_UP" : "");
+    setCategoryFilter(initialCategoryId ?? "");
+    setDateFrom(filter === "today" ? today : "");
+    setDateTo(filter === "today" ? today : "");
+  }
+
   return (
     <div className="space-y-6">
       <header className={`flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between ${isAdmin ? "" : "rounded-[28px] bg-linear-to-br from-[#091F3B] via-[#133F66] to-[#16675D] px-6 py-7 text-white shadow-lg sm:px-8"}`}>
@@ -357,7 +366,7 @@ export function AssistanceManagement({
 
       <section aria-label="Assistance summary" className={`grid gap-4 ${isAdmin ? "rounded-3xl border border-[#DCE8F5] bg-linear-to-br from-[#F8FBFF] via-[#F2F7FD] to-[#EAF2FB] p-4 shadow-[0_16px_40px_-28px_rgba(11,69,153,0.45)] sm:grid-cols-2 xl:grid-cols-5" : "grid-cols-2 xl:grid-cols-4"}`}>
         {[
-          { label: isAdmin ? "Total assistance records" : "Total records", value: records.length, icon: ClipboardList, card: "border-[#BBD6F4] bg-linear-to-br from-white via-[#F2F7FF] to-[#DCEBFF]", iconBox: "bg-[#D9E9FF] text-[#0B57B7]", accent: "bg-[#2C7BE5]", hint: "All recorded transactions" },
+          { label: isAdmin ? "Total assistance records" : "Total records", value: records.length, icon: ClipboardList, filter: "all" as const, card: "border-[#BBD6F4] bg-linear-to-br from-white via-[#F2F7FF] to-[#DCEBFF]", iconBox: "bg-[#D9E9FF] text-[#0B57B7]", accent: "bg-[#2C7BE5]", hint: "All recorded transactions" },
           isAdmin
             ? { label: "Recorded today", value: recordsToday, icon: CalendarDays, card: "border-[#F1D58A] bg-linear-to-br from-white via-[#FFF9E9] to-[#FFF0BF]", iconBox: "bg-[#FFE7A3] text-[#A66A00]", accent: "bg-[#D99B18]", hint: "Based on today’s visit date" }
             : { label: "Pending cases", value: pendingCount, icon: History, card: "border-[#F1D58A] bg-linear-to-br from-white via-[#FFF9E9] to-[#FFF0BF]", iconBox: "bg-[#FFE7A3] text-[#A66A00]", accent: "bg-[#D99B18]", hint: "Needs follow-up" },
@@ -365,9 +374,9 @@ export function AssistanceManagement({
           { label: isAdmin ? "Beneficiaries assisted" : "People assisted", value: beneficiariesAssisted, icon: Users, card: "border-[#D7C9F5] bg-linear-to-br from-white via-[#F8F4FF] to-[#E9DFFF]", iconBox: "bg-[#E6D8FF] text-[#7045B5]", accent: "bg-[#9569D6]", hint: "Unique people served" },
           ...(isAdmin ? [{ label: "For follow-up", value: followUpCount, icon: History, card: "border-[#F3C5C5] bg-linear-to-br from-white via-[#FFF5F2] to-[#FFE0D8]", iconBox: "bg-[#FFD8CE] text-[#C45A35]", accent: "bg-[#E47752]", hint: "Requires additional action" }] : []),
         ].map(({ label, value, icon: Icon, card, iconBox, accent, hint }) => (
-          <article key={label} className={isAdmin
-            ? `group relative isolate min-w-0 overflow-hidden rounded-2xl border p-5 shadow-[0_10px_24px_-20px_rgba(11,26,62,0.55)] transition duration-200 hover:-translate-y-1 hover:shadow-[0_18px_30px_-20px_rgba(11,26,62,0.5)] ${card}`
-            : `${styles.metricCard} relative isolate min-w-0 overflow-hidden rounded-2xl border-b-4 border-[#08284D] bg-linear-to-br from-[#0B3562] to-[#176DAD] px-3.5 py-3 text-white sm:px-4`}>
+          <button type="button" key={label} onClick={() => selectSummaryFilter(label === "Recorded today" ? "today" : label === "Pending cases" ? "pending" : label === "For follow-up" ? "follow-up" : label === "Assistance provided" || label === "Beneficiaries assisted" || label === "People assisted" ? "provided" : "all")} className={isAdmin
+            ? `group relative isolate min-w-0 overflow-hidden rounded-2xl border p-5 text-left shadow-[0_10px_24px_-20px_rgba(11,26,62,0.55)] transition duration-200 hover:-translate-y-1 hover:shadow-[0_18px_30px_-20px_rgba(11,26,62,0.5)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B4599] ${card}`
+            : `${styles.metricCard} relative isolate min-w-0 overflow-hidden rounded-2xl border-b-4 border-[#08284D] bg-linear-to-br from-[#0B3562] to-[#176DAD] px-3.5 py-3 text-left text-white transition hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B4599] sm:px-4`}>
             {isAdmin && <span className={`absolute inset-x-0 top-0 h-1 ${accent}`} aria-hidden="true" />}
             {isAdmin && <span className="pointer-events-none absolute -right-8 -top-10 size-28 rounded-full bg-white/45 blur-2xl" aria-hidden="true" />}
             <div className="relative flex items-start justify-between gap-3">
@@ -380,7 +389,7 @@ export function AssistanceManagement({
                 <Icon className="size-5 sm:size-6" aria-hidden="true" />
               </span>
             </div>
-          </article>
+          </button>
         ))}
       </section>
 
