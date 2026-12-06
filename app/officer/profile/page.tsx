@@ -1,8 +1,9 @@
 import { OfficerProfileForm } from "@/components/officer/officer-profile-form";
+import { OfficerAccountSettingsForm } from "@/components/officer/officer-account-settings-form";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth/permissions";
 import Image from "next/image";
-import { ChevronDown, FolderTree, IdCard, ShieldCheck, UserRound } from "lucide-react";
+import { ChevronDown, FolderTree, IdCard, KeyRound, ShieldCheck, UserRound } from "lucide-react";
 import { officerCategoryColor } from "@/lib/officer-category-colors";
 
 export const dynamic = "force-dynamic";
@@ -55,6 +56,20 @@ export default async function OfficerProfilePage() {
         }}
         hasPhoto={Boolean(profile?.photoContent)}
       />
+
+      <section aria-labelledby="account-settings-heading" className="overflow-hidden rounded-2xl border border-[#C9D9EA] bg-white shadow-[0_16px_35px_-28px_rgba(11,69,153,0.65)]">
+        <header className="flex items-start gap-3 border-b border-[#D7E6F4] bg-linear-to-r from-[#F3EEFF] via-[#F8F6FF] to-[#F8FBFF] px-4 py-5 sm:px-6">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#EAE0FF] text-[#6D3E9D]"><KeyRound className="size-5" aria-hidden="true" /></span>
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#6D3E9D]">Security</p>
+            <h2 id="account-settings-heading" className="mt-1 font-bold text-[#102A4C]">Account settings</h2>
+            <p className="mt-1 text-xs text-[#405B80]">Update your sign-in email or create a new password.</p>
+          </div>
+        </header>
+        <div className="p-4 sm:p-6">
+          <OfficerAccountSettingsForm email={identity.email} />
+        </div>
+      </section>
 
       <section aria-labelledby="assigned-categories-heading" className="overflow-hidden rounded-2xl border border-[#C9D9EA] bg-white shadow-[0_16px_35px_-28px_rgba(11,69,153,0.65)]">
         <header className="flex items-start gap-3 border-b border-[#D7E6F4] bg-linear-to-r from-[#EEF6FF] via-[#F2FBFA] to-[#F8FBFF] px-4 py-5 sm:px-6">

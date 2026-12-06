@@ -40,6 +40,13 @@ export const officerProfileSchema = z.object({
   province: z.string().trim().max(120).optional().or(z.literal("")),
 });
 
+export const officerAccountSettingsSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address."),
+  currentPassword: z.string().min(1, "Enter your current password."),
+  newPassword: z.string().min(8, "New password must be at least 8 characters.").optional().or(z.literal("")),
+  confirmPassword: z.string().optional().or(z.literal("")),
+});
+
 export const categorySchema = z.object({
   name: z.string().trim().min(2, "Category name is required."),
   description: z.string().trim().max(255).optional().or(z.literal("")),

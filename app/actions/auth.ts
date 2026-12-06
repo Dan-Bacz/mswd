@@ -14,7 +14,7 @@ import {
 } from "@/lib/email";
 import { createSession, clearSession } from "@/lib/auth/session";
 import { requireAdmin, requireAuth } from "@/lib/auth/permissions";
-import { categorySchema, loginSchema, officerProfileSchema, officerRegistrationSchema, setupSchema } from "@/lib/validation";
+import { categorySchema, loginSchema, officerAccountSettingsSchema, officerProfileSchema, officerRegistrationSchema, setupSchema } from "@/lib/validation";
 import { buildFullName } from "@/lib/identity";
 import { isPwdCategory } from "@/lib/utils";
 import {
@@ -296,6 +296,53 @@ export async function updateOfficerProfileAction(
   revalidatePath("/admin", "layout");
   revalidatePath("/officer", "layout");
   return { ok: true, message: "Profile updated successfully." };
+}
+
+export async function updateOfficerAccountAction(
+  _previousState: { ok: boolean; message: string } | null,
+  formData: FormData,
+) {
+  const user = await requireAuth();
+  const parsed = officerAccountSettingsSchema.safeParse({
+    email: String(formData.get("email") ?? "").toLowerCase(),
+    currentPassword: String(formData.get("currentPassword") ?? ""),
+    newPassword: String(formData.get("newPassword") ?? ""),
+    confirmPassword: String(formData.get("confirmPassword") ?? ""),
+  });
+
+  if (!parsed.success) {
+    return { ok: false, message: parsed.error.issues[0]?.message ?? "Please review your account settings." };
+  }
+
+  if (parsed.data.newPassword !== parsed.data.confirmPassword) {
+    return { ok: false, message: "New password and confirmation do not match." };
+  }
+
+  const account = await db.user.findUnique({ where: { id: user.id }, select: { passwordHash: true, name: true } });
+  if (!account || !(await bcrypt.compare(parsed.data.currentPassword, account.passwordHash))) {
+    return { ok: false, message: "Your current password is incorrect." };
+  }
+
+  const emailChanged = parsed.data.email !== user.email.toLowerCase();
+  if (emailChanged) {
+    const existing = await db.user.findUnique({ where: { email: parsed.data.email }, select: { id: true } });
+    if (existing && existing.id !== user.id) {
+      return { ok: false, message: "That email address is already in use." };
+    }
+  }
+
+  await db.user.update({
+    where: { id: user.id },
+    data: {
+      email: parsed.data.email,
+      ...(parsed.data.newPassword ? { passwordHash: await bcrypt.hash(parsed.data.newPassword, 12) } : {}),
+    },
+  });
+
+  await createSession({ id: user.id, name: account.name, email: parsed.data.email, role: user.role, categoryIds: user.categoryIds });
+  revalidatePath("/officer/profile");
+  revalidatePath("/officer", "layout");
+  return { ok: true, message: emailChanged || parsed.data.newPassword ? "Account settings updated successfully." : "No account changes were made." };
 }
 
 export async function registerOfficerAction(
