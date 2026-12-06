@@ -14,12 +14,12 @@ const metricIcons = {
 };
 
 const metricTones = {
-  beneficiaries: "border-[#83B4F0] bg-gradient-to-br from-[#CFE3FF] via-[#B8D4FA] to-[#9FC3F5] text-blue-900",
-  assistance: "border-[#83B4F0] bg-gradient-to-br from-[#CFE3FF] via-[#B8D4FA] to-[#9FC3F5] text-blue-900",
-  provided: "border-[#83B4F0] bg-gradient-to-br from-[#CFE3FF] via-[#B8D4FA] to-[#9FC3F5] text-blue-900",
-  officers: "border-[#83B4F0] bg-gradient-to-br from-[#CFE3FF] via-[#B8D4FA] to-[#9FC3F5] text-blue-900",
-  pending: "border-[#83B4F0] bg-gradient-to-br from-[#CFE3FF] via-[#B8D4FA] to-[#9FC3F5] text-blue-900",
-  programs: "border-[#83B4F0] bg-gradient-to-br from-[#CFE3FF] via-[#B8D4FA] to-[#9FC3F5] text-blue-900",
+  beneficiaries: "border-[#5F9BEA] bg-gradient-to-br from-[#B9D7FF] via-[#A8C8F1] to-[#8FB8EE] text-blue-950",
+  assistance: "border-[#5F9BEA] bg-gradient-to-br from-[#B9D7FF] via-[#A8C8F1] to-[#8FB8EE] text-blue-950",
+  provided: "border-[#5F9BEA] bg-gradient-to-br from-[#B9D7FF] via-[#A8C8F1] to-[#8FB8EE] text-blue-950",
+  officers: "border-[#5F9BEA] bg-gradient-to-br from-[#B9D7FF] via-[#A8C8F1] to-[#8FB8EE] text-blue-950",
+  pending: "border-[#5F9BEA] bg-gradient-to-br from-[#B9D7FF] via-[#A8C8F1] to-[#8FB8EE] text-blue-950",
+  programs: "border-[#5F9BEA] bg-gradient-to-br from-[#B9D7FF] via-[#A8C8F1] to-[#8FB8EE] text-blue-950",
 } as const;
 
 export type DashboardMetric = {
@@ -50,15 +50,15 @@ function MetricCard({ metric, index }: { metric: DashboardMetric; index: number 
       className={styles.metricEntrance}
       style={{ "--delay": `${index * 55}ms` } as CSSProperties}
     >
-      <Link href={metric.href} className={`dashboard-3d-card relative block h-full overflow-hidden rounded-[1.5rem] border p-5 shadow-[0_22px_42px_-32px_rgba(9,44,92,0.7)] transition hover:-translate-y-1 hover:shadow-[0_28px_52px_-30px_rgba(9,44,92,0.55)] ${tone}`}>
+      <Link href={metric.href} className={`${styles.metricCard} dashboard-3d-card dashboard-shine relative block h-full overflow-hidden rounded-[1.5rem] border p-5 shadow-[0_22px_42px_-32px_rgba(9,44,92,0.7)] transition hover:-translate-y-1 hover:shadow-[0_28px_52px_-30px_rgba(9,44,92,0.55)] ${tone}`}>
         <div className="absolute -right-6 -top-8 h-24 w-24 rounded-full bg-current opacity-[0.1] blur-xl" aria-hidden="true" />
         <span className="relative flex items-start justify-between gap-3">
           <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/90 shadow-sm [&>svg]:h-5 [&>svg]:w-5"><Icon aria-hidden="true" /></span>
           <span className="rounded-full bg-white/70 px-2 py-1 text-[10px] font-bold uppercase tracking-[0.16em] opacity-70">Live</span>
         </span>
-        <span className="relative mt-5 block text-xs font-bold uppercase tracking-wide text-slate-500">{metric.label}</span>
+        <span className="relative mt-5 block text-xs font-bold uppercase tracking-wide text-blue-900/75">{metric.label}</span>
         <span className="relative mt-1 block wrap-anywhere text-3xl font-black tracking-tight text-[#0B1A3E]">{number.format(metric.value)}</span>
-        <span className="relative mt-1 block text-xs font-medium text-slate-500">{metric.hint}</span>
+        <span className="relative mt-1 block text-xs font-medium text-blue-900/70">{metric.hint}</span>
         <ArrowUpRight className="absolute bottom-5 right-5 size-4 text-current opacity-50" aria-hidden="true" />
       </Link>
     </div>
@@ -226,7 +226,7 @@ export function AdminDashboardAnalytics({
   return (
     <section className="space-y-5" aria-labelledby="admin-analytics">
       <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="admin-analytics" className="text-xl font-bold text-[#0B1A3E]">Admin analytics</h2><DashboardLiveRefresh /></div>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-3">
         {metrics.map((metric, index) => <MetricCard key={metric.label} metric={metric} index={index} />)}
       </div>
       <nav aria-label="Analytics period" className="flex flex-wrap gap-2">

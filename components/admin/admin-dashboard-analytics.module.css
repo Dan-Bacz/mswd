@@ -4,6 +4,27 @@
   animation: enter 650ms cubic-bezier(.2, .75, .25, 1) var(--delay) both;
 }
 
+.metricCard {
+  isolation: isolate;
+  will-change: transform;
+}
+
+.metricCard::after {
+  position: absolute;
+  inset: -80% auto -80% -45%;
+  width: 34%;
+  content: "";
+  background: linear-gradient(105deg, transparent, rgb(255 255 255 / 48%), transparent);
+  transform: translateX(-220%) rotate(12deg);
+  transition: transform 700ms ease;
+  pointer-events: none;
+}
+
+.metricCard:hover::after,
+.metricCard:focus-visible::after {
+  transform: translateX(520%) rotate(12deg);
+}
+
 .metric {
   --base: #122b60;
   --accent: #588ff5;
@@ -254,6 +275,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .metricEntrance,
+  .metricCard::after,
   .column,
   .columnValue,
   .horizontalBar {
@@ -262,6 +284,10 @@
 
   .metric {
     transition: none;
+  }
+
+  .metricCard {
+    will-change: auto;
   }
 }
 
