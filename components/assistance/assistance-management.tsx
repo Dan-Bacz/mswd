@@ -363,7 +363,7 @@ export function AssistanceManagement({
         </div>
       )}
 
-      <section aria-label="Assistance summary" className="grid gap-4 rounded-3xl border border-[#DCE8F5] bg-linear-to-br from-[#F8FBFF] via-[#F2F7FD] to-[#EAF2FB] p-4 shadow-[0_16px_40px_-28px_rgba(11,69,153,0.45)] sm:grid-cols-2 xl:grid-cols-5">
+      <section aria-label="Assistance summary" className={`grid gap-4 rounded-3xl border border-[#DCE8F5] bg-linear-to-br from-[#F8FBFF] via-[#F2F7FD] to-[#EAF2FB] p-4 shadow-[0_16px_40px_-28px_rgba(11,69,153,0.45)] sm:grid-cols-2 ${isAdmin ? "xl:grid-cols-5" : "xl:grid-cols-4"}`}>
         {[
           { label: isAdmin ? "Total assistance records" : "Total records", value: records.length, icon: ClipboardList, filter: "all" as const, card: "border-[#BBD6F4] bg-linear-to-br from-white via-[#F2F7FF] to-[#DCEBFF]", iconBox: "bg-[#D9E9FF] text-[#0B57B7]", accent: "bg-[#2C7BE5]", hint: "All recorded transactions" },
           isAdmin
