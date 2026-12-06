@@ -7,7 +7,7 @@ const adminSections: NavSection[] = [
     items: [
       { href: "/admin/dashboard", label: "Dashboard", icon: "dashboard" },
       { href: "/admin/categories", label: "Programs & Services", icon: "categories" },
-      { href: "/admin/reports", label: "General Report", icon: "reports" },
+      { href: "/admin/reports", label: "General Reports", icon: "reports" },
       { href: "/admin/beneficiaries", label: "Beneficiaries", icon: "beneficiaries" },
       { href: "/admin/membership", label: "Membership Form", icon: "membership" },
       { href: "/admin/assistance", label: "Assistance", icon: "assistance" },
