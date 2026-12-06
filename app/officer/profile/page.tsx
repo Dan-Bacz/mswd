@@ -35,12 +35,17 @@ export default async function OfficerProfilePage() {
       <header className="relative isolate overflow-hidden rounded-[28px] border border-[#173F6B] bg-linear-to-br from-[#071C3A] via-[#0D3765] to-[#1E6097] px-5 py-7 text-white shadow-[0_22px_45px_-25px_rgba(7,28,58,0.75)] sm:px-8 sm:py-8">
         <span aria-hidden="true" className="pointer-events-none absolute -right-12 -top-28 -z-10 size-72 rounded-full border-[36px] border-white/10" />
         <span aria-hidden="true" className="pointer-events-none absolute bottom-0 left-1/3 -z-10 h-24 w-56 rounded-full bg-[#FFD21F]/10 blur-3xl" />
-        <div className="flex items-center gap-3 sm:gap-4">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
           <span className="grid size-12 shrink-0 place-items-center rounded-2xl border border-white/25 bg-white/15 text-[#FFD86B] shadow-inner sm:size-14"><UserRound className="size-6 sm:size-7" aria-hidden="true" /></span>
           <div className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#FFD86B]">Officer account</p>
             <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-4xl">My profile</h1>
             <p className="mt-2 wrap-anywhere text-sm text-[#D8EBFF]">Keep your official contact and account information up to date.</p>
+          </div>
+          </div>
+          <div className="grid size-16 shrink-0 place-items-center rounded-2xl border border-[#FFD86B]/50 bg-white p-1.5 shadow-[0_8px_20px_-10px_rgba(0,0,0,0.6)] sm:size-24 sm:rounded-3xl sm:p-2">
+            <Image src="/images/new mswd.png" alt="Mahayag MSWD logo" width={400} height={400} className="h-full w-full object-contain" />
           </div>
         </div>
         <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-white/15 pt-4 text-xs text-blue-100 sm:ml-[4.5rem] sm:mt-0 sm:border-t-0 sm:pt-0">
@@ -62,14 +67,14 @@ export default async function OfficerProfilePage() {
       />
 
       <section aria-labelledby="assigned-categories-heading" className="overflow-hidden rounded-2xl border border-[#C9D9EA] bg-white shadow-[0_16px_35px_-28px_rgba(11,69,153,0.65)]">
-        <header className="flex items-start gap-3 border-b border-[#D7E6F4] bg-linear-to-r from-[#EEF6FF] to-[#F8FBFF] px-4 py-5 sm:px-6">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#DFEDFD] text-[#0B4599]"><FolderTree className="size-5" aria-hidden="true" /></span>
+        <header className="flex items-start gap-3 border-b border-[#D7E6F4] bg-linear-to-r from-[#EEF6FF] via-[#F2FBFA] to-[#F8FBFF] px-4 py-5 sm:px-6">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#DDF4EB] text-[#116454]"><FolderTree className="size-5" aria-hidden="true" /></span>
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#0B4599]">Work assignment</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#116454]">Work assignment</p>
             <h2 id="assigned-categories-heading" className="mt-1 font-bold text-[#102A4C]">Assigned categories</h2>
             <p className="mt-1 text-xs text-[#405B80]">MSWD program categories currently assigned to your account.</p>
           </div>
-          <span className="ml-auto shrink-0 rounded-full bg-[#EAF3FF] px-3 py-1.5 text-xs font-bold tabular-nums text-[#0B4599]">{assignedCategories.length} {assignedCategories.length === 1 ? "category" : "categories"}</span>
+          <span className="ml-auto shrink-0 rounded-full bg-[#EAF8F3] px-3 py-1.5 text-xs font-bold tabular-nums text-[#116454]">{assignedCategories.length} {assignedCategories.length === 1 ? "category" : "categories"}</span>
         </header>
         {assignedCategories.length ? (
           <ul className="grid gap-3 p-4 sm:grid-cols-2 sm:p-6">
@@ -90,10 +95,10 @@ export default async function OfficerProfilePage() {
       </section>
 
       <section aria-labelledby="staff-id-heading" className="overflow-hidden rounded-2xl border border-[#C9D9EA] bg-white shadow-[0_16px_35px_-28px_rgba(11,69,153,0.65)]">
-        <header className="flex items-start gap-3 border-b border-[#D7E6F4] bg-linear-to-r from-[#EEF6FF] to-[#F8FBFF] px-4 py-5 sm:px-6">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#DFEDFD] text-[#0B4599]"><IdCard className="size-5" aria-hidden="true" /></span>
+        <header className="flex items-start gap-3 border-b border-[#EADFB8] bg-linear-to-r from-[#FFF9E8] to-[#F8FBFF] px-4 py-5 sm:px-6">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#FFF0BF] text-[#9A6B00]"><IdCard className="size-5" aria-hidden="true" /></span>
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#0B4599]">Identity verification</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#9A6B00]">Identity verification</p>
             <h2 id="staff-id-heading" className="mt-1 font-bold text-[#102A4C]">My National ID</h2>
             <p className="mt-1 flex items-start gap-1.5 text-xs text-[#405B80]"><ShieldCheck className="mt-px size-3.5 shrink-0" aria-hidden="true" />Visible to you and authorized administrators.</p>
           </div>
