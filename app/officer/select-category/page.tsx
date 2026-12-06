@@ -107,7 +107,7 @@ export default async function OfficerSelectCategoryPage({
                     <tr key={category.id} className="group transition hover:bg-[#F9FCFF]">
                       <td className="px-5 py-5 sm:px-6">
                         <div className="flex min-w-0 items-center gap-3">
-                          <span className={`size-11 shrink-0 rounded-2xl bg-linear-to-br shadow-sm ${category.colors.header}`} aria-hidden="true" />
+                          <span className={`grid size-11 shrink-0 place-items-center rounded-2xl bg-linear-to-br text-white shadow-sm ${category.colors.header}`} aria-hidden="true"><FolderTree className="size-5" /></span>
                           <div className="min-w-0">
                             <p className="wrap-break-word font-bold text-[#102A4C]">{category.name}</p>
                             <p className="mt-1 max-w-md wrap-break-word text-xs leading-5 text-[#6480A9]">{category.description || "Assigned MSWD program category"}</p>
