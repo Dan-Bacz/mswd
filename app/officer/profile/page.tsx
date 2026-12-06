@@ -1,5 +1,6 @@
 import { OfficerProfileForm } from "@/components/officer/officer-profile-form";
 import { OfficerAccountSettingsForm } from "@/components/officer/officer-account-settings-form";
+import { OfficerProfileTabs } from "@/components/officer/officer-profile-tabs";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth/permissions";
 import Image from "next/image";
@@ -50,14 +51,45 @@ export default async function OfficerProfilePage() {
         </div>
       </header>
 
-      <OfficerProfileForm
-        profile={{
-          ...identity,
-        }}
-        hasPhoto={Boolean(profile?.photoContent)}
-      />
+      <OfficerProfileTabs
+        profileInfo={
+          <div className="space-y-6">
+            <OfficerProfileForm
+              profile={{
+                ...identity,
+              }}
+              hasPhoto={Boolean(profile?.photoContent)}
+            />
+            <section aria-labelledby="staff-id-heading" className="overflow-hidden rounded-2xl border border-[#C9D9EA] bg-white shadow-[0_16px_35px_-28px_rgba(11,69,153,0.65)]">
+              <header className="flex items-start gap-3 border-b border-[#EADFB8] bg-linear-to-r from-[#FFF9E8] to-[#F8FBFF] px-4 py-5 sm:px-6">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#FFF0BF] text-[#9A6B00]"><IdCard className="size-5" aria-hidden="true" /></span>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#9A6B00]">Identity verification</p>
+                  <h2 id="staff-id-heading" className="mt-1 font-bold text-[#102A4C]">My National ID</h2>
+                  <p className="mt-1 flex items-start gap-1.5 text-xs text-[#405B80]"><ShieldCheck className="mt-px size-3.5 shrink-0" aria-hidden="true" />Visible to you and authorized administrators.</p>
+                </div>
+              </header>
+              {idSides.length ? (
+                <details className="group">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-semibold text-[#0B4599] hover:bg-[#F8FBFE] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0B4599] sm:px-5 [&::-webkit-details-marker]:hidden">
+                    View saved ID images<ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden="true" />
+                  </summary>
+                  <div className="grid gap-3 border-t border-[#D7E6F4] p-4 sm:grid-cols-2 sm:p-5">
+                    {idSides.map(({ side }) => (
+                      <figure key={side} className="overflow-hidden rounded-xl border border-[#D7E6F4] bg-[#F8FBFE]">
+                        <figcaption className="border-b border-[#D7E6F4] px-3 py-2 text-xs font-semibold capitalize text-[#405B80]">{side} of ID</figcaption>
+                        <Image src={`/api/profile/id?side=${side}`} alt={`National ID ${side}`} width={640} height={400} unoptimized className="h-auto max-h-72 w-full object-contain p-2" />
+                      </figure>
+                    ))}
+                  </div>
+                </details>
+              ) : <p className="px-4 py-4 text-sm text-[#405B80] sm:px-5">No ID images are on file.</p>}
+            </section>
+          </div>
+        }
+        accountSettings={
+          <section aria-labelledby="account-settings-heading" className="overflow-hidden rounded-2xl border border-[#C9D9EA] bg-white shadow-[0_16px_35px_-28px_rgba(11,69,153,0.65)]">
 
-      <section aria-labelledby="account-settings-heading" className="overflow-hidden rounded-2xl border border-[#C9D9EA] bg-white shadow-[0_16px_35px_-28px_rgba(11,69,153,0.65)]">
         <header className="flex items-start gap-3 border-b border-[#D7E6F4] bg-linear-to-r from-[#F3EEFF] via-[#F8F6FF] to-[#F8FBFF] px-4 py-5 sm:px-6">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#EAE0FF] text-[#6D3E9D]"><KeyRound className="size-5" aria-hidden="true" /></span>
           <div>
@@ -70,7 +102,8 @@ export default async function OfficerProfilePage() {
           <OfficerAccountSettingsForm email={identity.email} />
         </div>
       </section>
-
+        }
+        assignedCategories={
       <section aria-labelledby="assigned-categories-heading" className="overflow-hidden rounded-2xl border border-[#C9D9EA] bg-white shadow-[0_16px_35px_-28px_rgba(11,69,153,0.65)]">
         <header className="flex items-start gap-3 border-b border-[#D7E6F4] bg-linear-to-r from-[#EEF6FF] via-[#F2FBFA] to-[#F8FBFF] px-4 py-5 sm:px-6">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#DDF4EB] text-[#116454]"><FolderTree className="size-5" aria-hidden="true" /></span>
@@ -98,32 +131,8 @@ export default async function OfficerProfilePage() {
           </ul>
         ) : <p className="px-4 py-6 text-sm text-[#405B80] sm:px-6">No program categories are assigned to your account yet.</p>}
       </section>
-
-      <section aria-labelledby="staff-id-heading" className="overflow-hidden rounded-2xl border border-[#C9D9EA] bg-white shadow-[0_16px_35px_-28px_rgba(11,69,153,0.65)]">
-        <header className="flex items-start gap-3 border-b border-[#EADFB8] bg-linear-to-r from-[#FFF9E8] to-[#F8FBFF] px-4 py-5 sm:px-6">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#FFF0BF] text-[#9A6B00]"><IdCard className="size-5" aria-hidden="true" /></span>
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#9A6B00]">Identity verification</p>
-            <h2 id="staff-id-heading" className="mt-1 font-bold text-[#102A4C]">My National ID</h2>
-            <p className="mt-1 flex items-start gap-1.5 text-xs text-[#405B80]"><ShieldCheck className="mt-px size-3.5 shrink-0" aria-hidden="true" />Visible to you and authorized administrators.</p>
-          </div>
-        </header>
-        {idSides.length ? (
-          <details className="group">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-semibold text-[#0B4599] hover:bg-[#F8FBFE] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0B4599] sm:px-5 [&::-webkit-details-marker]:hidden">
-              View saved ID images<ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden="true" />
-            </summary>
-            <div className="grid gap-3 border-t border-[#D7E6F4] p-4 sm:grid-cols-2 sm:p-5">
-              {idSides.map(({ side }) => (
-                <figure key={side} className="overflow-hidden rounded-xl border border-[#D7E6F4] bg-[#F8FBFE]">
-                  <figcaption className="border-b border-[#D7E6F4] px-3 py-2 text-xs font-semibold capitalize text-[#405B80]">{side} of ID</figcaption>
-                  <Image src={`/api/profile/id?side=${side}`} alt={`National ID ${side}`} width={640} height={400} unoptimized className="h-auto max-h-72 w-full object-contain p-2" />
-                </figure>
-              ))}
-            </div>
-          </details>
-        ) : <p className="px-4 py-4 text-sm text-[#405B80] sm:px-5">No ID images are on file.</p>}
-      </section>
+        }
+      />
     </div>
   );
 }
