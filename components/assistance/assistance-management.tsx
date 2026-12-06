@@ -25,7 +25,6 @@ import { saveAssistanceAction, type AssistanceActionState } from "@/app/actions/
 import { DashboardLiveRefresh } from "@/components/admin/dashboard-live-refresh";
 import { ASSISTANCE_CASE_STEPS, assistanceDocuments, validIdRequirement } from "@/lib/assistance-workflow";
 import { MunicipalDocumentHeader } from "@/components/ui/municipal-document-header";
-import styles from "./assistance-management.module.css";
 import {
   ASSISTANCE_OUTCOME_LABELS,
   ASSISTANCE_OUTCOME_VALUES,
@@ -336,14 +335,14 @@ export function AssistanceManagement({
 
   return (
     <div className="space-y-6">
-      <header className={`flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between ${isAdmin ? "" : "rounded-[28px] bg-linear-to-br from-[#091F3B] via-[#133F66] to-[#16675D] px-6 py-7 text-white shadow-lg sm:px-8"}`}>
+      <header className="flex flex-col gap-4 rounded-[28px] bg-linear-to-br from-[#071C3A] via-[#103B70] to-[#1763AB] px-6 py-7 text-white shadow-lg sm:flex-row sm:items-end sm:justify-between sm:px-8">
         <div>
-          {isAdmin && <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-[#EEF4FF] px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[#0B1A3E]">
+          <p className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-blue-100">
             <HandHeart className="h-3.5 w-3.5" aria-hidden="true" />
             Assistance management
-          </p>}
-          <h1 className={`text-3xl font-bold tracking-tight ${isAdmin ? "text-[#0B1A3E]" : "text-white sm:text-4xl"}`}>Beneficiary Assistance</h1>
-          <p className={`mt-2 max-w-3xl text-sm ${isAdmin ? "text-[#6480A9]" : "text-[#D3EFED]"}`}>{subtitle}</p>
+          </p>
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Beneficiary Assistance</h1>
+          <p className="mt-2 max-w-3xl text-sm text-blue-100">{subtitle}</p>
         </div>
         <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
           {isAdmin && <DashboardLiveRefresh />}
@@ -364,7 +363,7 @@ export function AssistanceManagement({
         </div>
       )}
 
-      <section aria-label="Assistance summary" className={`grid gap-4 ${isAdmin ? "rounded-3xl border border-[#DCE8F5] bg-linear-to-br from-[#F8FBFF] via-[#F2F7FD] to-[#EAF2FB] p-4 shadow-[0_16px_40px_-28px_rgba(11,69,153,0.45)] sm:grid-cols-2 xl:grid-cols-5" : "grid-cols-2 xl:grid-cols-4"}`}>
+      <section aria-label="Assistance summary" className="grid gap-4 rounded-3xl border border-[#DCE8F5] bg-linear-to-br from-[#F8FBFF] via-[#F2F7FD] to-[#EAF2FB] p-4 shadow-[0_16px_40px_-28px_rgba(11,69,153,0.45)] sm:grid-cols-2 xl:grid-cols-5">
         {[
           { label: isAdmin ? "Total assistance records" : "Total records", value: records.length, icon: ClipboardList, filter: "all" as const, card: "border-[#BBD6F4] bg-linear-to-br from-white via-[#F2F7FF] to-[#DCEBFF]", iconBox: "bg-[#D9E9FF] text-[#0B57B7]", accent: "bg-[#2C7BE5]", hint: "All recorded transactions" },
           isAdmin
@@ -374,18 +373,16 @@ export function AssistanceManagement({
           { label: isAdmin ? "Beneficiaries assisted" : "People assisted", value: beneficiariesAssisted, icon: Users, card: "border-[#D7C9F5] bg-linear-to-br from-white via-[#F8F4FF] to-[#E9DFFF]", iconBox: "bg-[#E6D8FF] text-[#7045B5]", accent: "bg-[#9569D6]", hint: "Unique people served" },
           ...(isAdmin ? [{ label: "For follow-up", value: followUpCount, icon: History, card: "border-[#F3C5C5] bg-linear-to-br from-white via-[#FFF5F2] to-[#FFE0D8]", iconBox: "bg-[#FFD8CE] text-[#C45A35]", accent: "bg-[#E47752]", hint: "Requires additional action" }] : []),
         ].map(({ label, value, icon: Icon, card, iconBox, accent, hint }) => (
-          <button type="button" key={label} onClick={() => selectSummaryFilter(label === "Recorded today" ? "today" : label === "Pending cases" ? "pending" : label === "For follow-up" ? "follow-up" : label === "Assistance provided" || label === "Beneficiaries assisted" || label === "People assisted" ? "provided" : "all")} className={isAdmin
-            ? `group relative isolate min-w-0 overflow-hidden rounded-2xl border p-5 text-left shadow-[0_10px_24px_-20px_rgba(11,26,62,0.55)] transition duration-200 hover:-translate-y-1 hover:shadow-[0_18px_30px_-20px_rgba(11,26,62,0.5)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B4599] ${card}`
-            : `${styles.metricCard} relative isolate min-w-0 overflow-hidden rounded-2xl border-b-4 border-[#08284D] bg-linear-to-br from-[#0B3562] to-[#176DAD] px-3.5 py-3 text-left text-white transition hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B4599] sm:px-4`}>
-            {isAdmin && <span className={`absolute inset-x-0 top-0 h-1 ${accent}`} aria-hidden="true" />}
-            {isAdmin && <span className="pointer-events-none absolute -right-8 -top-10 size-28 rounded-full bg-white/45 blur-2xl" aria-hidden="true" />}
+          <button type="button" key={label} onClick={() => selectSummaryFilter(label === "Recorded today" ? "today" : label === "Pending cases" ? "pending" : label === "For follow-up" ? "follow-up" : label === "Assistance provided" || label === "Beneficiaries assisted" || label === "People assisted" ? "provided" : "all")} className={`group relative isolate min-w-0 overflow-hidden rounded-2xl border p-5 text-left shadow-[0_10px_24px_-20px_rgba(11,26,62,0.55)] transition duration-200 hover:-translate-y-1 hover:shadow-[0_18px_30px_-20px_rgba(11,26,62,0.5)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B4599] ${card}`}>
+            <span className={`absolute inset-x-0 top-0 h-1 ${accent}`} aria-hidden="true" />
+            <span className="pointer-events-none absolute -right-8 -top-10 size-28 rounded-full bg-white/45 blur-2xl" aria-hidden="true" />
             <div className="relative flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className={`text-xs font-bold uppercase tracking-[0.08em] ${isAdmin ? "text-[#55708E]" : "text-white/90"}`}>{label}</p>
-                <p className={`mt-2 text-3xl font-black tabular-nums tracking-tight ${isAdmin ? "text-[#0B1A3E]" : "text-white"}`}>{value.toLocaleString()}</p>
-                <p className={`mt-1 text-[11px] font-medium ${isAdmin ? "text-[#6C829D]" : "text-white/80"}`}>{isAdmin ? hint : "Live registry count"}</p>
+                <p className="text-xs font-bold uppercase tracking-[0.08em] text-[#55708E]">{label}</p>
+                <p className="mt-2 text-3xl font-black tabular-nums tracking-tight text-[#0B1A3E]">{value.toLocaleString()}</p>
+                <p className="mt-1 text-[11px] font-medium text-[#6C829D]">{hint}</p>
               </div>
-              <span className={`grid shrink-0 place-items-center rounded-2xl ${isAdmin ? `size-12 shadow-sm ${iconBox}` : `${styles.metricIcon} size-8 sm:size-10`}`}>
+              <span className={`grid size-12 shrink-0 place-items-center rounded-2xl shadow-sm ${iconBox}`}>
                 <Icon className="size-5 sm:size-6" aria-hidden="true" />
               </span>
             </div>
@@ -394,13 +391,13 @@ export function AssistanceManagement({
       </section>
 
       <section className="overflow-hidden rounded-2xl border border-[#E1E8F1] bg-white shadow-[0_2px_10px_rgba(11,26,62,0.04)]">
-        <div className={`flex flex-col gap-3 border-b border-[#E8EDF4] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${isAdmin ? "" : "bg-linear-to-r from-[#F2F7FE] to-[#EBF8F4]"}`}>
+        <div className="flex flex-col gap-3 border-b border-[#E8EDF4] bg-white px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div>
             <h2 className="flex items-center gap-2 text-lg font-bold text-[#0B1A3E]">
               <ClipboardList className="h-5 w-5 text-[#0645AD]" aria-hidden="true" />
               Assistance records
             </h2>
-            {isAdmin && <p className="mt-1 text-xs text-[#7184A0]">Office visits and recorded outcomes, saved in the shared assistance registry.</p>}
+            <p className="mt-1 text-xs text-[#7184A0]">Office visits and recorded outcomes saved in the assistance registry.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {isAdmin && (
@@ -429,7 +426,7 @@ export function AssistanceManagement({
           </div>
         </div>
 
-        <div className={`grid gap-3 border-b border-[#E8EDF4] bg-[#FAFBFD] p-4 sm:grid-cols-2 lg:grid-cols-3 ${!isAdmin && showCategory ? "xl:grid-cols-7" : "xl:grid-cols-6"}`}>
+        <div className="grid gap-3 border-b border-[#E8EDF4] bg-[#FAFBFD] p-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           <label className="relative block xl:col-span-2">
             <span className="sr-only">Search beneficiary or reference</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8293AA]" aria-hidden="true" />
