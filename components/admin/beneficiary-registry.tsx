@@ -278,7 +278,12 @@ export function BeneficiaryRegistry({
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Back to dashboard
           </Link>
-          {officerMode ? null : dedicatedPageHref ? (
+          {officerMode ? (
+            <button type="button" onClick={() => setCategoryPickerOpen(true)} className={addClass}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Choose category to add
+            </button>
+          ) : dedicatedPageHref ? (
             <Link href={dedicatedPageHref} className={addClass}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               Add beneficiaries
