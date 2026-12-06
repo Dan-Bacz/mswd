@@ -2,7 +2,8 @@ import { OfficerProfileForm } from "@/components/officer/officer-profile-form";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth/permissions";
 import Image from "next/image";
-import { ChevronDown, IdCard, ShieldCheck, UserRound } from "lucide-react";
+import { ChevronDown, FolderTree, IdCard, ShieldCheck, UserRound } from "lucide-react";
+import { officerCategoryColor } from "@/lib/officer-category-colors";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,11 @@ export default async function OfficerProfilePage() {
   });
 
   const { profile, staffIdDocument, ...identity } = account;
+  const assignedCategories = await db.category.findMany({
+    where: { id: { in: user.categoryIds } },
+    orderBy: { name: "asc" },
+    select: { id: true, name: true, description: true },
+  });
   const idSides = [
     { side: "front", available: Boolean(staffIdDocument?.frontContent || staffIdDocument?.content) },
     { side: "back", available: Boolean(staffIdDocument?.backContent) },
@@ -54,6 +60,34 @@ export default async function OfficerProfilePage() {
         }}
         hasPhoto={Boolean(profile?.photoContent)}
       />
+
+      <section aria-labelledby="assigned-categories-heading" className="overflow-hidden rounded-2xl border border-[#C9D9EA] bg-white shadow-[0_16px_35px_-28px_rgba(11,69,153,0.65)]">
+        <header className="flex items-start gap-3 border-b border-[#D7E6F4] bg-linear-to-r from-[#EEF6FF] to-[#F8FBFF] px-4 py-5 sm:px-6">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#DFEDFD] text-[#0B4599]"><FolderTree className="size-5" aria-hidden="true" /></span>
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#0B4599]">Work assignment</p>
+            <h2 id="assigned-categories-heading" className="mt-1 font-bold text-[#102A4C]">Assigned categories</h2>
+            <p className="mt-1 text-xs text-[#405B80]">MSWD program categories currently assigned to your account.</p>
+          </div>
+          <span className="ml-auto shrink-0 rounded-full bg-[#EAF3FF] px-3 py-1.5 text-xs font-bold tabular-nums text-[#0B4599]">{assignedCategories.length} {assignedCategories.length === 1 ? "category" : "categories"}</span>
+        </header>
+        {assignedCategories.length ? (
+          <ul className="grid gap-3 p-4 sm:grid-cols-2 sm:p-6">
+            {assignedCategories.map((category, index) => {
+              const colors = officerCategoryColor(index);
+              return (
+                <li key={category.id} className="flex min-w-0 items-center gap-3 rounded-2xl border border-[#DCE8F5] bg-[#FBFDFF] p-3.5 transition hover:border-[#B7D0E8] hover:shadow-sm">
+                  <span className={`grid size-11 shrink-0 place-items-center rounded-xl bg-linear-to-br text-white shadow-sm ${colors.header}`}><FolderTree className="size-5" aria-hidden="true" /></span>
+                  <div className="min-w-0">
+                    <p className="wrap-break-word text-sm font-bold text-[#102A4C]">{category.name}</p>
+                    <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#6480A9]">{category.description?.trim() || "Assigned MSWD program category"}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : <p className="px-4 py-6 text-sm text-[#405B80] sm:px-6">No program categories are assigned to your account yet.</p>}
+      </section>
 
       <section aria-labelledby="staff-id-heading" className="overflow-hidden rounded-2xl border border-[#C9D9EA] bg-white shadow-[0_16px_35px_-28px_rgba(11,69,153,0.65)]">
         <header className="flex items-start gap-3 border-b border-[#D7E6F4] bg-linear-to-r from-[#EEF6FF] to-[#F8FBFF] px-4 py-5 sm:px-6">
