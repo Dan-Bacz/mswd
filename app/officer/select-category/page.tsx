@@ -21,6 +21,8 @@ export default async function OfficerSelectCategoryPage({
     select: categoryAnalyticsSelect,
   });
   const categoryCards = await getCategoryAnalytics(categories);
+  const totalBeneficiaries = categoryCards.reduce((total, category) => total + category._count.beneficiaries, 0);
+  const totalAssistance = categoryCards.reduce((total, category) => total + category.assistanceTotal, 0);
 
   const selectedCategory = categoryCards.find((category) => category.id === params.categoryId);
   const visibleCategories = selectedCategory ? [selectedCategory] : sortCategoryAnalytics(categoryCards, currentSort.id);
@@ -33,15 +35,26 @@ export default async function OfficerSelectCategoryPage({
   }
 
   return (
-    <div className="space-y-6">
-      <header className="rounded-[28px] bg-linear-to-br from-[#071C3A] via-[#103B70] to-[#1763AB] px-6 py-8 text-white shadow-lg sm:px-8">
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">My assigned categories</h1>
+    <div className="space-y-6 pb-8">
+      <header className="relative isolate overflow-hidden rounded-[28px] border border-[#173F6B] bg-linear-to-br from-[#071C3A] via-[#103B70] to-[#1763AB] px-6 py-8 text-white shadow-[0_22px_45px_-25px_rgba(7,28,58,0.75)] sm:px-8 sm:py-9">
+        <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 -z-10 size-72 rounded-full border-[34px] border-white/10" />
+        <span aria-hidden="true" className="pointer-events-none absolute bottom-0 left-1/3 -z-10 h-20 w-64 rounded-full bg-[#FFD21F]/10 blur-3xl" />
+        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#FFD86B]">Officer workspace</p>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">My assigned categories</h1>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-[#D8EBFF]">Choose a program category to quickly manage its beneficiaries and assistance records.</p>
+        <div className="mt-6 flex flex-wrap items-center gap-2 text-xs text-blue-100">
+          <span className="rounded-full border border-emerald-200/25 bg-emerald-300/15 px-3 py-1.5 font-semibold text-emerald-100"><span className="mr-1.5 inline-block size-1.5 rounded-full bg-emerald-300" />{categoryCards.length} active {categoryCards.length === 1 ? "category" : "categories"}</span>
+          <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1.5">Mahayag MSWD service directory</span>
+        </div>
       </header>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="rounded-2xl border border-[#C9D9EA] bg-linear-to-br from-[#EEF6FF] to-white p-4 shadow-[0_14px_30px_-25px_rgba(11,69,153,0.7)]"><div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[#6480A9]"><FolderTree className="size-4 text-[#0B4599]" aria-hidden="true" />Assigned programs</div><p className="mt-2 text-2xl font-bold tabular-nums text-[#102A4C]">{categoryCards.length.toLocaleString("en-PH")}</p><p className="mt-1 text-xs text-[#6480A9]">Categories available to you</p></div>
+        <div className="rounded-2xl border border-[#BFE2D6] bg-linear-to-br from-[#EAF8F3] to-white p-4 shadow-[0_14px_30px_-25px_rgba(17,100,84,0.55)]"><div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[#568576]"><Users className="size-4 text-[#116454]" aria-hidden="true" />Beneficiaries</div><p className="mt-2 text-2xl font-bold tabular-nums text-[#104F45]">{totalBeneficiaries.toLocaleString("en-PH")}</p><p className="mt-1 text-xs text-[#568576]">Across assigned categories</p></div>
+        <div className="rounded-2xl border border-[#EADFB8] bg-linear-to-br from-[#FFF9E8] to-white p-4 shadow-[0_14px_30px_-25px_rgba(154,107,0,0.45)]"><div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[#9A6B00]"><HandHeart className="size-4" aria-hidden="true" />Assistance records</div><p className="mt-2 text-2xl font-bold tabular-nums text-[#795400]">{totalAssistance.toLocaleString("en-PH")}</p><p className="mt-1 text-xs text-[#9A6B00]">Available service history</p></div>
+      </div>
       <section aria-label="Assigned categories">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div><h2 className="text-lg font-bold text-[#0B1A3E]">Assigned category directory</h2><p className="mt-1 text-sm text-[#6480A9]">Open beneficiary and assistance records for each category assigned to you.</p></div>
-          </div>
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0B4599]">Program directory</p><h2 className="mt-1 text-xl font-bold text-[#0B1A3E]">Assigned category directory</h2><p className="mt-1 text-sm text-[#6480A9]">Open beneficiary and assistance records for each category assigned to you.</p></div>
           {categoryCards.length > 0 && (
             <details key={`${currentSort.id}-${selectedCategory?.id ?? ""}`} className="group relative w-full sm:w-auto">
               <summary className={`flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl bg-linear-to-br px-4 py-2 text-sm font-semibold text-white shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B4599] [&::-webkit-details-marker]:hidden ${selectedCategory?.colors.header ?? officerCategoryColor(0).header}`}>
