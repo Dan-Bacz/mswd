@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { Check, ChevronDown, FolderTree, SlidersHorizontal } from "lucide-react";
-import { CategoryAnalyticsCard } from "@/components/dashboard/category-analytics-card";
+import { ArrowUpRight, Check, ChevronDown, FolderTree, HandHeart, SlidersHorizontal, Users } from "lucide-react";
 import { categoryAnalyticsSelect, categorySortOptions, getCategoryAnalytics, sortCategoryAnalytics } from "@/lib/category-analytics";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth/permissions";
@@ -41,7 +40,7 @@ export default async function OfficerSelectCategoryPage({
       <section aria-label="Assigned categories">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-[#0B1A3E]">Category analytics</h2>
+            <div><h2 className="text-lg font-bold text-[#0B1A3E]">Assigned category directory</h2><p className="mt-1 text-sm text-[#6480A9]">Open beneficiary and assistance records for each category assigned to you.</p></div>
           </div>
           {categoryCards.length > 0 && (
             <details key={`${currentSort.id}-${selectedCategory?.id ?? ""}`} className="group relative w-full sm:w-auto">
@@ -77,10 +76,44 @@ export default async function OfficerSelectCategoryPage({
         </div>
 
         {categories.length ? (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {visibleCategories.map((category) => (
-              <CategoryAnalyticsCard key={category.id} category={category} basePath="/officer" />
-            ))}
+          <div className="overflow-hidden rounded-[28px] border border-[#CFE0F1] bg-white shadow-[0_20px_45px_-32px_rgba(11,69,153,0.7)]">
+            <div className="h-1.5 bg-linear-to-r from-[#0B4599] via-[#19716D] to-[#FFD21F]" aria-hidden="true" />
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[760px] text-left text-sm">
+                <caption className="sr-only">Categories assigned to this officer</caption>
+                <thead className="bg-[#F5F9FE] text-[10px] uppercase tracking-[0.14em] text-[#6480A9]">
+                  <tr>
+                    <th scope="col" className="px-5 py-4 font-bold sm:px-6">Assigned category</th>
+                    <th scope="col" className="px-4 py-4 font-bold">Beneficiaries</th>
+                    <th scope="col" className="px-4 py-4 font-bold">Assistance records</th>
+                    <th scope="col" className="px-5 py-4 text-right font-bold sm:px-6">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E5EDF6]">
+                  {visibleCategories.map((category) => (
+                    <tr key={category.id} className="group transition hover:bg-[#F9FCFF]">
+                      <td className="px-5 py-5 sm:px-6">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className={`size-11 shrink-0 rounded-2xl bg-linear-to-br shadow-sm ${category.colors.header}`} aria-hidden="true" />
+                          <div className="min-w-0">
+                            <p className="wrap-break-word font-bold text-[#102A4C]">{category.name}</p>
+                            <p className="mt-1 max-w-md wrap-break-word text-xs leading-5 text-[#6480A9]">{category.description || "Assigned MSWD program category"}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-5"><span className="inline-flex items-center gap-2 rounded-xl bg-[#EEF6FF] px-3 py-2 font-bold tabular-nums text-[#0B4599]"><Users className="size-4" aria-hidden="true" />{category._count.beneficiaries.toLocaleString()}</span></td>
+                      <td className="px-4 py-5"><span className="inline-flex items-center gap-2 rounded-xl bg-[#EAF8F3] px-3 py-2 font-bold tabular-nums text-[#116454]"><HandHeart className="size-4" aria-hidden="true" />{category.assistanceTotal.toLocaleString()}</span></td>
+                      <td className="px-5 py-5 sm:px-6">
+                        <div className="flex flex-wrap justify-end gap-2">
+                          <Link href={`/officer/beneficiaries?categoryId=${encodeURIComponent(category.id)}`} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#0B4599] px-3.5 text-xs font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#073783] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B4599]" aria-label={`View beneficiaries in ${category.name}`}><Users className="size-4" aria-hidden="true" />Beneficiaries</Link>
+                          <Link href={`/officer/assistance?categoryId=${encodeURIComponent(category.id)}`} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[#A8D8CB] bg-[#F0FBF7] px-3.5 text-xs font-bold text-[#116454] transition hover:-translate-y-0.5 hover:bg-[#DDF4EB] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#19716D]" aria-label={`View assistance in ${category.name}`}>Assistance<ArrowUpRight className="size-4" aria-hidden="true" /></Link>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         ) : (
           <div className="rounded-2xl border border-dashed border-[#B8C9DF] bg-white p-8 text-center">
