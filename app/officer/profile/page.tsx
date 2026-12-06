@@ -14,7 +14,7 @@ export default async function OfficerProfilePage() {
     select: {
       firstName: true, middleName: true, lastName: true,
       email: true, employeeId: true,
-      profile: { select: { contactNumber: true, address: true, barangay: true, municipality: true, province: true, photoContent: true } },
+      profile: { select: { photoContent: true } },
       staffIdDocument: { select: { frontContent: true, backContent: true, content: true } },
     },
   });
@@ -35,17 +35,12 @@ export default async function OfficerProfilePage() {
       <header className="relative isolate overflow-hidden rounded-[28px] border border-[#173F6B] bg-linear-to-br from-[#071C3A] via-[#0D3765] to-[#1E6097] px-5 py-7 text-white shadow-[0_22px_45px_-25px_rgba(7,28,58,0.75)] sm:px-8 sm:py-8">
         <span aria-hidden="true" className="pointer-events-none absolute -right-12 -top-28 -z-10 size-72 rounded-full border-[36px] border-white/10" />
         <span aria-hidden="true" className="pointer-events-none absolute bottom-0 left-1/3 -z-10 h-24 w-56 rounded-full bg-[#FFD21F]/10 blur-3xl" />
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
           <span className="grid size-12 shrink-0 place-items-center rounded-2xl border border-white/25 bg-white/15 text-[#FFD86B] shadow-inner sm:size-14"><UserRound className="size-6 sm:size-7" aria-hidden="true" /></span>
           <div className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#FFD86B]">Officer account</p>
             <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-4xl">My profile</h1>
-            <p className="mt-2 wrap-anywhere text-sm text-[#D8EBFF]">Keep your official contact and account information up to date.</p>
-          </div>
-          </div>
-          <div className="grid size-16 shrink-0 place-items-center rounded-2xl border border-[#FFD86B]/50 bg-white p-1.5 shadow-[0_8px_20px_-10px_rgba(0,0,0,0.6)] sm:size-24 sm:rounded-3xl sm:p-2">
-            <Image src="/images/new mswd.png" alt="Mahayag MSWD logo" width={400} height={400} className="h-full w-full object-contain" />
+            <p className="mt-2 wrap-anywhere text-sm text-[#D8EBFF]">Review your official registration and account details.</p>
           </div>
         </div>
         <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-white/15 pt-4 text-xs text-blue-100 sm:ml-[4.5rem] sm:mt-0 sm:border-t-0 sm:pt-0">
@@ -57,11 +52,6 @@ export default async function OfficerProfilePage() {
       <OfficerProfileForm
         profile={{
           ...identity,
-          contactNumber: profile?.contactNumber ?? null,
-          address: profile?.address ?? null,
-          barangay: profile?.barangay ?? null,
-          municipality: profile?.municipality ?? null,
-          province: profile?.province ?? null,
         }}
         hasPhoto={Boolean(profile?.photoContent)}
       />

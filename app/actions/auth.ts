@@ -243,11 +243,6 @@ export async function updateOfficerProfileAction(
     firstName: String(formData.get("firstName") ?? ""),
     middleName: String(formData.get("middleName") ?? ""),
     lastName: String(formData.get("lastName") ?? ""),
-    contactNumber: String(formData.get("contactNumber") ?? ""),
-    address: String(formData.get("address") ?? ""),
-    barangay: String(formData.get("barangay") ?? ""),
-    municipality: String(formData.get("municipality") ?? ""),
-    province: String(formData.get("province") ?? ""),
   });
 
   if (!parsed.success) {
@@ -276,11 +271,6 @@ export async function updateOfficerProfileAction(
     await transaction.userProfile.upsert({
       where: { userId: user.id },
       update: {
-        contactNumber: parsed.data.contactNumber || null,
-        address: parsed.data.address || null,
-        barangay: parsed.data.barangay || null,
-        municipality: parsed.data.municipality || null,
-        province: parsed.data.province || null,
         ...(photo ? {
           photoFileName: photo.fileName,
           photoMimeType: photo.mimeType,
@@ -290,11 +280,6 @@ export async function updateOfficerProfileAction(
       },
       create: {
         userId: user.id,
-        contactNumber: parsed.data.contactNumber || null,
-        address: parsed.data.address || null,
-        barangay: parsed.data.barangay || null,
-        municipality: parsed.data.municipality || null,
-        province: parsed.data.province || null,
         ...(photo ? {
           photoFileName: photo.fileName,
           photoMimeType: photo.mimeType,

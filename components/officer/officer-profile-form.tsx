@@ -2,9 +2,8 @@
 
 import Image from "next/image";
 import { useActionState } from "react";
-import { Camera, ContactRound, MapPin, Save, UserCircle2 } from "lucide-react";
+import { Camera, ContactRound, Save, UserCircle2 } from "lucide-react";
 import { updateOfficerProfileAction } from "@/app/actions/auth";
-import { MAHAYAG_BARANGAYS, MAHAYAG_MUNICIPALITY } from "@/lib/locations";
 
 const initialState = { ok: true, message: "" };
 const inputClass = "h-11 w-full rounded-xl border border-[#CBD9E8] bg-white px-3 text-sm text-[#17324F] outline-none transition placeholder:text-slate-400 focus:border-[#0B4599] focus:ring-4 focus:ring-[#DDEBFA]";
@@ -19,11 +18,11 @@ export function OfficerProfileForm({
     lastName: string | null;
     email: string;
     employeeId: string | null;
-    contactNumber: string | null;
-    address: string | null;
-    barangay: string | null;
-    municipality: string | null;
-    province: string | null;
+    contactNumber?: string | null;
+    address?: string | null;
+    barangay?: string | null;
+    municipality?: string | null;
+    province?: string | null;
   };
   hasPhoto: boolean;
 }) {
@@ -50,24 +49,13 @@ export function OfficerProfileForm({
 
         <div className="space-y-4">
           <fieldset className="min-w-0 rounded-2xl border border-[#C9D9EA] bg-white p-4 shadow-[0_16px_35px_-28px_rgba(11,69,153,0.65)] sm:p-6">
-            <legend className="sr-only">Personal information</legend>
-            <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-[#102A4C]"><ContactRound className="size-5 text-[#0B4599]" aria-hidden="true" />Personal information</h2>
+            <legend className="sr-only">Registration details</legend>
+            <h2 className="mb-1 flex items-center gap-2 text-base font-bold text-[#102A4C]"><ContactRound className="size-5 text-[#0B4599]" aria-hidden="true" />Registration details</h2>
+            <p className="mb-4 text-xs text-[#6480A9]">Official details submitted during officer registration.</p>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="text-sm font-medium text-[#365575]">First name<input name="firstName" required autoComplete="given-name" defaultValue={profile.firstName ?? ""} className={`${inputClass} mt-1.5`} /></label>
               <label className="text-sm font-medium text-[#365575]">Middle name<input name="middleName" autoComplete="additional-name" defaultValue={profile.middleName ?? ""} className={`${inputClass} mt-1.5`} /></label>
               <label className="text-sm font-medium text-[#365575]">Last name<input name="lastName" required autoComplete="family-name" defaultValue={profile.lastName ?? ""} className={`${inputClass} mt-1.5`} /></label>
-              <label className="text-sm font-medium text-[#365575]">Contact number<input name="contactNumber" type="tel" autoComplete="tel" defaultValue={profile.contactNumber ?? ""} className={`${inputClass} mt-1.5`} /></label>
-            </div>
-          </fieldset>
-
-          <fieldset className="min-w-0 rounded-2xl border border-[#C9D9EA] bg-white p-4 shadow-[0_16px_35px_-28px_rgba(11,69,153,0.65)] sm:p-6">
-            <legend className="sr-only">Address</legend>
-            <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-[#102A4C]"><MapPin className="size-5 text-[#0B4599]" aria-hidden="true" />Address</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="text-sm font-medium text-[#365575] sm:col-span-2">Street address<input name="address" defaultValue={profile.address ?? ""} className={`${inputClass} mt-1.5`} /></label>
-              <label className="text-sm font-medium text-[#365575]">Barangay<select name="barangay" defaultValue={profile.barangay ?? ""} className={`${inputClass} mt-1.5`}><option value="">Select barangay</option>{MAHAYAG_BARANGAYS.map((barangay) => <option key={barangay} value={barangay}>{barangay}</option>)}</select></label>
-              <label className="text-sm font-medium text-[#365575]">Municipality<input name="municipality" defaultValue={profile.municipality ?? MAHAYAG_MUNICIPALITY} className={`${inputClass} mt-1.5`} /></label>
-              <label className="text-sm font-medium text-[#365575]">Province<input name="province" defaultValue={profile.province ?? ""} className={`${inputClass} mt-1.5`} /></label>
             </div>
           </fieldset>
 
