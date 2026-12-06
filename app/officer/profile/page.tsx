@@ -25,15 +25,21 @@ export default async function OfficerProfilePage() {
   ].filter(({ available }) => available);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 pb-8">
-      <header className="relative isolate overflow-hidden rounded-[28px] bg-linear-to-br from-[#081F40] via-[#123F72] to-[#216BA3] px-5 py-6 text-white shadow-[0_18px_36px_-22px_#102d4d] sm:px-7">
+    <div className="mx-auto max-w-6xl space-y-6 pb-10">
+      <header className="relative isolate overflow-hidden rounded-[28px] border border-[#173F6B] bg-linear-to-br from-[#071C3A] via-[#0D3765] to-[#1E6097] px-5 py-7 text-white shadow-[0_22px_45px_-25px_rgba(7,28,58,0.75)] sm:px-8 sm:py-8">
         <span aria-hidden="true" className="pointer-events-none absolute -right-12 -top-28 -z-10 size-72 rounded-full border-[36px] border-white/10" />
+        <span aria-hidden="true" className="pointer-events-none absolute bottom-0 left-1/3 -z-10 h-24 w-56 rounded-full bg-[#FFD21F]/10 blur-3xl" />
         <div className="flex items-center gap-3 sm:gap-4">
-          <span className="grid size-12 shrink-0 place-items-center rounded-2xl border border-white/25 bg-white/15 text-[#F5CF75]"><UserRound className="size-6" aria-hidden="true" /></span>
+          <span className="grid size-12 shrink-0 place-items-center rounded-2xl border border-white/25 bg-white/15 text-[#FFD86B] shadow-inner sm:size-14"><UserRound className="size-6 sm:size-7" aria-hidden="true" /></span>
           <div className="min-w-0">
-            <h1 className="text-2xl font-bold tracking-tight sm:text-4xl">My profile</h1>
-            <p className="mt-1 wrap-anywhere text-sm text-[#D8EBFF]">{user.name}</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#FFD86B]">Officer account</p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-4xl">My profile</h1>
+            <p className="mt-2 wrap-anywhere text-sm text-[#D8EBFF]">Keep your official contact and account information up to date.</p>
           </div>
+        </div>
+        <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-white/15 pt-4 text-xs text-blue-100 sm:ml-[4.5rem] sm:mt-0 sm:border-t-0 sm:pt-0">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/25 bg-emerald-300/15 px-3 py-1.5 font-semibold text-emerald-100"><span className="size-1.5 rounded-full bg-emerald-300" />Active account</span>
+          <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1.5">{user.name}</span>
         </div>
       </header>
 
@@ -49,11 +55,12 @@ export default async function OfficerProfilePage() {
         hasPhoto={Boolean(profile?.photoContent)}
       />
 
-      <section aria-labelledby="staff-id-heading" className="overflow-hidden rounded-2xl border border-[#D7E6F4] bg-white shadow-sm">
-        <header className="flex items-start gap-3 border-b border-[#D7E6F4] bg-[#F1F7FE] px-4 py-4 sm:px-5">
+      <section aria-labelledby="staff-id-heading" className="overflow-hidden rounded-2xl border border-[#C9D9EA] bg-white shadow-[0_16px_35px_-28px_rgba(11,69,153,0.65)]">
+        <header className="flex items-start gap-3 border-b border-[#D7E6F4] bg-linear-to-r from-[#EEF6FF] to-[#F8FBFF] px-4 py-5 sm:px-6">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#DFEDFD] text-[#0B4599]"><IdCard className="size-5" aria-hidden="true" /></span>
           <div>
-            <h2 id="staff-id-heading" className="font-bold text-[#102A4C]">My National ID</h2>
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#0B4599]">Identity verification</p>
+            <h2 id="staff-id-heading" className="mt-1 font-bold text-[#102A4C]">My National ID</h2>
             <p className="mt-1 flex items-start gap-1.5 text-xs text-[#405B80]"><ShieldCheck className="mt-px size-3.5 shrink-0" aria-hidden="true" />Visible to you and authorized administrators.</p>
           </div>
         </header>
