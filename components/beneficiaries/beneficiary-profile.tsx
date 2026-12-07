@@ -18,6 +18,12 @@ function fullName(beneficiary: { firstName: string; middleName: string | null; l
   return [beneficiary.firstName, beneficiary.middleName, beneficiary.lastName, beneficiary.suffix].filter(Boolean).join(" ");
 }
 
+function printDocument(url: string) {
+  const printWindow = window.open(url, "_blank", "noopener,noreferrer");
+  if (!printWindow) return;
+  printWindow.addEventListener("load", () => printWindow.print(), { once: true });
+}
+
 type BeneficiaryProfileData = {
   id: string; beneficiaryNumber: string; firstName: string; middleName: string | null; lastName: string; suffix: string | null; sex: string; dateOfBirth: string | null; age: number | null; civilStatus: string | null; contactNumber: string | null; email: string | null; address: string; barangay: string | null; municipality: string | null; province: string | null; categoryId: string; categoryName: string; assignedOfficerName: string | null; status: string; remarks: string | null; assistanceCount: number; hasPhoto: boolean; generalIntakeData: Record<string, unknown> | null; soloParentData: Record<string, unknown> | null;
 };
@@ -144,14 +150,19 @@ function BeneficiaryDocuments({ beneficiaryId, documents, intakeHref, intakeLabe
                     <p className="mt-0.5 wrap-break-word text-xs text-[#4D6482]">{document.originalName} · <time dateTime={document.uploadedAt}>{documentDate.format(new Date(document.uploadedAt))}</time></p>
                   </div>
                 </div>
-                <Link
-                  href={`/api/beneficiaries/${encodeURIComponent(beneficiaryId)}/documents/${encodeURIComponent(document.id)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={linkClass}
-                >
-                  View image <ArrowUpRight className="size-3.5" aria-hidden="true" /><span className="sr-only"> ({label}, opens in a new tab)</span>
-                </Link>
+                <div className="flex flex-wrap gap-2">
+                  <Link
+                    href={`/api/beneficiaries/${encodeURIComponent(beneficiaryId)}/documents/${encodeURIComponent(document.id)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={linkClass}
+                  >
+                    View document <ArrowUpRight className="size-3.5" aria-hidden="true" /><span className="sr-only"> ({label}, opens in a new tab)</span>
+                  </Link>
+                  <button type="button" onClick={() => printDocument(`/api/beneficiaries/${encodeURIComponent(beneficiaryId)}/documents/${encodeURIComponent(document.id)}`)} className={linkClass}>
+                    Print <Printer className="size-3.5" aria-hidden="true" />
+                  </button>
+                </div>
               </li>
             );
           })}
