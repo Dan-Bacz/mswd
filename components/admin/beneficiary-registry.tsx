@@ -304,9 +304,9 @@ export function BeneficiaryRegistry({
           <p className="mt-1 text-xs text-[#6480A9]">Current active cases</p>
         </Link>
         <Link href={`${registryBase}?status=closed${selectedCategoryId ? `&categoryId=${encodeURIComponent(selectedCategoryId)}` : ""}`} className={`rounded-xl border border-[#DCE3EE] border-t-2 border-t-[#168653] bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-[#168653] ${statusFilter === "closed" ? "ring-2 ring-[#168653]/15" : ""}`}>
-          <p className="text-xs font-medium text-[#6480A9]">Closed cases</p>
+          <p className="text-xs font-medium text-[#6480A9]">Completed assistance</p>
           <p className="mt-2 text-2xl font-bold text-[#0B1A3E]">{closedCount.toLocaleString()}</p>
-          <p className="mt-1 text-xs text-[#6480A9]">Resolved or archived records</p>
+          <p className="mt-1 text-xs text-[#6480A9]">Beneficiaries with completed assistance</p>
         </Link>
       </section>
 
@@ -464,7 +464,7 @@ export function BeneficiaryRegistry({
         <MunicipalDocumentHeader />
         <div className="mt-5 border-b border-black pb-2 text-center">
           <h1 className="text-xl font-bold uppercase tracking-wide">Beneficiary List</h1>
-          <p className="mt-1 text-sm">{selectedCategory?.name ?? "All categories"} · {statusFilter === "active" ? "Active beneficiaries" : "Closed beneficiaries"}</p>
+              <p className="mt-1 text-sm">{selectedCategory?.name ?? "All categories"} · {statusFilter === "active" ? "Active beneficiaries" : "Completed assistance"}</p>
           {normalizedSearch && <p className="text-xs">Search: {search}</p>}
         </div>
         <table className="mt-4 w-full border-collapse text-[10px] leading-tight">
