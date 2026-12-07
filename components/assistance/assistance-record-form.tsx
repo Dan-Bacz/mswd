@@ -2,13 +2,17 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
+  ArrowRight,
   CheckCircle2,
   LoaderCircle,
   Save,
   ShieldCheck,
+  UserRound,
+  ClipboardList,
+  BadgeCheck,
 } from "lucide-react";
 import {
   saveAssistanceAction,
@@ -102,6 +106,8 @@ export function AssistanceRecordForm({
   const [selectedId, setSelectedId] = useState(initialBeneficiaryId);
   const [type, setType] = useState<AssistanceType | "">("");
   const [outcome, setOutcome] = useState<Outcome>("PROVIDED");
+  const [step, setStep] = useState(1);
+  const formRef = useRef<HTMLFormElement>(null);
   const selected = beneficiaries.find(
     (beneficiary) => beneficiary.id === selectedId,
   );
@@ -109,6 +115,35 @@ export function AssistanceRecordForm({
   useEffect(() => {
     if (state.ok && state.savedId) window.location.assign(backHref);
   }, [state, backHref]);
+
+  function goToNextStep() {
+    const currentStep = formRef.current?.querySelector<HTMLElement>(
+      `[data-assistance-step="${step}"]`,
+    );
+    const invalid = Array.from(
+      currentStep?.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+        "input, select, textarea",
+      ) ?? [],
+    ).find((field) => !field.checkValidity());
+    if (invalid) {
+      invalid.reportValidity();
+      invalid.focus();
+      return;
+    }
+    setStep((current) => Math.min(3, current + 1));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function goToPreviousStep() {
+    setStep((current) => Math.max(1, current - 1));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  const steps = [
+    { number: 1, label: "Client", description: "Choose beneficiary", icon: UserRound },
+    { number: 2, label: "Request", description: "Record assistance", icon: ClipboardList },
+    { number: 3, label: "Outcome", description: "Complete details", icon: BadgeCheck },
+  ];
 
   return (
     <main className="mx-auto max-w-6xl space-y-5 pb-12">
@@ -126,13 +161,14 @@ export function AssistanceRecordForm({
         </span>
       </div>
       <form
+        ref={formRef}
         action={formAction}
-        className="overflow-hidden border-[10px] border-double border-[#0B1C3A] bg-white p-1 text-[#142A46] shadow-xl print:border-[8px] print:shadow-none"
+        className="assistance-wizard overflow-hidden rounded-[1.75rem] border border-[#d9e5f3] bg-white p-2 text-[#142A46] shadow-[0_24px_70px_-32px_rgba(8,43,89,0.55)] print:rounded-none print:border-[8px] print:border-double print:border-[#0B1C3A] print:p-1 print:shadow-none"
       >
         <input type="hidden" name="recordId" value="" />
         <input type="hidden" name="beneficiaryId" value={selectedId} />
         <input type="hidden" name="printProof" value="false" />
-        <div className="border border-[#C9A93F] p-4 sm:p-7">
+        <div className="rounded-[1.25rem] border border-[#e7d49a] p-4 sm:p-7">
           <header className="grid grid-cols-[64px_1fr_64px] items-center gap-3 border-b-2 border-[#0B1C3A] pb-4 sm:grid-cols-[78px_1fr_78px]">
             <Image
               src="/images/municipal-seal.png"
@@ -161,7 +197,7 @@ export function AssistanceRecordForm({
               className="h-14 w-14 object-contain sm:h-[74px] sm:w-[74px]"
             />
           </header>
-          <div className="mt-5 text-center">
+          <div className="mt-5 text-center print:hidden">
             <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#A88724]">
               Official beneficiary service record
             </p>
@@ -171,6 +207,28 @@ export function AssistanceRecordForm({
             <p className="mt-1 text-xs text-slate-500">
               Municipal Social Welfare and Development Office
             </p>
+          </div>
+
+          <div className="mt-7 rounded-2xl border border-[#dce8f5] bg-[#f7faff] p-3 sm:p-4 print:hidden">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0B4599]">New assistance record</p>
+                <p className="mt-1 text-xs text-[#6480A9]">Step {step} of {steps.length} · Complete the details below</p>
+              </div>
+              <span className="rounded-full bg-[#0B4599] px-3 py-1 text-xs font-bold text-white">{Math.round((step / steps.length) * 100)}%</span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-[#e3ecf7]">
+              <div className="h-full rounded-full bg-gradient-to-r from-[#0B4599] to-[#2f80d7] transition-all duration-500 ease-out" style={{ width: `${(step / steps.length) * 100}%` }} />
+            </div>
+            <div className="mt-4 grid grid-cols-3 gap-2">
+              {steps.map(({ number, label, description, icon: Icon }) => (
+                <button key={number} type="button" onClick={() => number < step && setStep(number)} disabled={number > step} className={`group rounded-xl p-2 text-left transition-all duration-300 ${number === step ? "bg-white shadow-sm ring-1 ring-[#b9d1ed]" : number < step ? "cursor-pointer hover:bg-white" : "opacity-50"}`}>
+                  <span className={`inline-flex h-8 w-8 items-center justify-center rounded-lg ${number <= step ? "bg-[#0B4599] text-white" : "bg-[#e5edf7] text-[#7890ae]"}`}><Icon className="h-4 w-4" /></span>
+                  <span className="mt-2 block text-xs font-bold text-[#173B70]">{label}</span>
+                  <span className="hidden text-[10px] text-[#7890ae] sm:block">{description}</span>
+                </button>
+              ))}
+            </div>
           </div>
 
           {!state.ok && state.message && (
@@ -192,7 +250,9 @@ export function AssistanceRecordForm({
           )}
 
           <section
-            className="mt-6 border border-[#0B1C3A]"
+            data-assistance-step="1"
+            hidden={step !== 1}
+            className="assistance-wizard-step mt-6 border border-[#0B1C3A]"
             aria-labelledby="client-heading"
           >
             <h2
@@ -269,7 +329,9 @@ export function AssistanceRecordForm({
           </section>
 
           <section
-            className="mt-5 border border-[#0B1C3A]"
+            data-assistance-step="2"
+            hidden={step !== 2}
+            className="assistance-wizard-step mt-5 border border-[#0B1C3A]"
             aria-labelledby="visit-heading"
           >
             <h2
@@ -356,7 +418,9 @@ export function AssistanceRecordForm({
           </section>
 
           <section
-            className="mt-5 border border-[#0B1C3A]"
+            data-assistance-step="3"
+            hidden={step !== 3}
+            className="assistance-wizard-step mt-5 border border-[#0B1C3A]"
             aria-labelledby="outcome-heading"
           >
             <h2
@@ -562,7 +626,7 @@ export function AssistanceRecordForm({
             </div>
           </section>
 
-          <footer className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t-2 border-[#0B1C3A] pt-5">
+          <footer className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t-2 border-[#0B1C3A] pt-5 print:hidden">
             <p className="text-[10px] text-slate-500">
               This record is maintained by the Municipal Social Welfare and
               Development Office.
@@ -574,18 +638,8 @@ export function AssistanceRecordForm({
               >
                 Cancel
               </Link>
-              <button
-                type="submit"
-                disabled={pending}
-                className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#0B4599] px-5 text-sm font-semibold text-white shadow-sm hover:bg-[#073783] disabled:opacity-60"
-              >
-                {pending ? (
-                  <LoaderCircle className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Save className="h-4 w-4" />
-                )}
-                {pending ? "Saving record..." : "Save assistance record"}
-              </button>
+              {step > 1 && <button type="button" onClick={goToPreviousStep} disabled={pending} className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#cbd9e8] bg-white px-5 text-sm font-semibold text-[#405B80] transition hover:border-[#9eb9d8] hover:bg-[#f7faff]"> <ArrowLeft className="h-4 w-4" />Back</button>}
+              {step < 3 ? <button type="button" onClick={goToNextStep} disabled={pending} className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#0B4599] px-5 text-sm font-semibold text-white shadow-lg shadow-blue-900/15 transition hover:-translate-y-0.5 hover:bg-[#073783] disabled:opacity-60">Continue <ArrowRight className="h-4 w-4" /></button> : <button type="submit" disabled={pending} className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#0B4599] px-5 text-sm font-semibold text-white shadow-lg shadow-blue-900/15 transition hover:-translate-y-0.5 hover:bg-[#073783] disabled:opacity-60">{pending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{pending ? "Saving record..." : "Save assistance record"}</button>}
             </div>
           </footer>
         </div>

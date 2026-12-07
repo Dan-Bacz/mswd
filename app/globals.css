@@ -111,6 +111,21 @@ button {
   animation: beneficiary-panel-in 180ms ease-out both;
 }
 
+.assistance-wizard-step {
+  animation: assistance-step-in 360ms ease-out both;
+}
+
+@keyframes assistance-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @keyframes beneficiary-backdrop-in {
   from {
     opacity: 0;
@@ -133,7 +148,8 @@ button {
 
 @media (prefers-reduced-motion: reduce) {
   .beneficiary-modal-backdrop,
-  .beneficiary-modal-panel {
+  .beneficiary-modal-panel,
+  .assistance-wizard-step {
     animation: none;
   }
 }
