@@ -61,7 +61,7 @@ export function BeneficiaryProfile({
           <h1 className="text-lg font-bold text-[#102748]">Beneficiary intake form</h1>
           <div className="flex flex-wrap gap-2">
             <Link href={backHref} className="inline-flex min-h-10 items-center rounded-lg border border-[#D4E3F0] bg-white px-4 text-sm font-semibold text-[#0B4599] hover:bg-[#ECF5FF]">Back to profile</Link>
-            {!canEdit && <button type="button" onClick={() => window.print()} className="print:hidden inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#0B4599] px-4 text-sm font-semibold text-white hover:bg-[#073783]"><Printer className="size-4" aria-hidden="true" />Print intake form</button>}
+            {(officerDocuments !== undefined || !canEdit) && <button type="button" onClick={() => window.print()} className="print:hidden inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#0B4599] px-4 text-sm font-semibold text-white hover:bg-[#073783]"><Printer className="size-4" aria-hidden="true" />Print intake form</button>}
             {canEdit && <button form="beneficiary-intake-editor" type="submit" disabled={pending} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#0B4599] px-4 text-sm font-semibold text-white hover:bg-[#073783] disabled:opacity-60">
               <Save className="size-4" aria-hidden="true" />{pending ? "Saving..." : "Save changes"}
             </button>}
