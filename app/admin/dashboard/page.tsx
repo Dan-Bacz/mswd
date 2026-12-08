@@ -1,6 +1,6 @@
 import { AdminDashboardAnalytics, type AnalyticsPeriod, type DashboardMetric } from "@/components/admin/admin-dashboard-analytics";
-import { DashboardActivity } from "@/components/dashboard/dashboard-activity";
-import { DashboardHeader } from "@/components/dashboard/dashboard-header";
+import { AdminDashboardActivity } from "@/components/admin/admin-dashboard-activity";
+import { AdminDashboardHeader } from "@/components/admin/admin-dashboard-header";
 import { categoryColors } from "@/components/dashboard/pie-chart";
 import { ASSISTANCE_OUTCOME_LABELS, ASSISTANCE_OUTCOME_VALUES, ASSISTANCE_TYPE_LABELS } from "@/lib/assistance";
 import { requireAdmin } from "@/lib/auth/permissions";
@@ -211,8 +211,8 @@ export default async function AdminDashboardPage({
   ];
 
   return (
-    <div className="space-y-6">
-      <DashboardHeader title="Administrator dashboard" name={user.name} initialTime={now.toISOString()} href="/admin/categories" action="Manage categories" />
+    <div className="mx-auto max-w-[1800px] space-y-6 pb-4">
+      <AdminDashboardHeader name={user.name} initialTime={now.toISOString()} />
 
       <AdminDashboardAnalytics
         metrics={metrics}
@@ -232,7 +232,7 @@ export default async function AdminDashboardPage({
         periodLabel={`${period === "day" ? "Today" : period === "week" ? selectedWeekLabel : monthYearLabel.format(selectedDateValue)} · ${assistanceRecords.toLocaleString("en-PH")} assistance records`}
       />
 
-      <DashboardActivity events={events} />
+      <AdminDashboardActivity events={events} />
     </div>
   );
 }

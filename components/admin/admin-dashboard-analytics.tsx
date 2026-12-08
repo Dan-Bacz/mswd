@@ -14,12 +14,12 @@ const metricIcons = {
 };
 
 const metricTones = {
-  beneficiaries: "border-[#5F9BEA] bg-gradient-to-br from-[#B9D7FF] via-[#A8C8F1] to-[#8FB8EE] text-blue-950",
-  assistance: "border-[#5F9BEA] bg-gradient-to-br from-[#B9D7FF] via-[#A8C8F1] to-[#8FB8EE] text-blue-950",
-  provided: "border-[#5F9BEA] bg-gradient-to-br from-[#B9D7FF] via-[#A8C8F1] to-[#8FB8EE] text-blue-950",
-  officers: "border-[#5F9BEA] bg-gradient-to-br from-[#B9D7FF] via-[#A8C8F1] to-[#8FB8EE] text-blue-950",
-  pending: "border-[#5F9BEA] bg-gradient-to-br from-[#B9D7FF] via-[#A8C8F1] to-[#8FB8EE] text-blue-950",
-  programs: "border-[#5F9BEA] bg-gradient-to-br from-[#B9D7FF] via-[#A8C8F1] to-[#8FB8EE] text-blue-950",
+  beneficiaries: "border-[#C8DCF5] bg-white text-[#0F2748]",
+  assistance: "border-[#C8DCF5] bg-white text-[#0F2748]",
+  provided: "border-[#C8DCF5] bg-white text-[#0F2748]",
+  officers: "border-[#C8DCF5] bg-white text-[#0F2748]",
+  pending: "border-[#C8DCF5] bg-white text-[#0F2748]",
+  programs: "border-[#C8DCF5] bg-white text-[#0F2748]",
 } as const;
 
 export type DashboardMetric = {
@@ -50,16 +50,16 @@ function MetricCard({ metric, index }: { metric: DashboardMetric; index: number 
       className={styles.metricEntrance}
       style={{ "--delay": `${index * 55}ms` } as CSSProperties}
     >
-      <Link href={metric.href} className={`${styles.metricCard} dashboard-3d-card dashboard-shine relative block h-full overflow-hidden rounded-[1.5rem] border p-5 shadow-[0_22px_42px_-32px_rgba(9,44,92,0.7)] transition hover:-translate-y-1 hover:shadow-[0_28px_52px_-30px_rgba(9,44,92,0.55)] ${tone}`}>
-        <div className="absolute -right-6 -top-8 h-24 w-24 rounded-full bg-current opacity-[0.1] blur-xl" aria-hidden="true" />
+      <Link href={metric.href} className={`${styles.metricCard} relative block h-full overflow-hidden rounded-2xl border p-5 shadow-[0_12px_28px_-22px_rgba(15,52,102,0.8)] transition hover:-translate-y-1 hover:border-[#8EB6E8] hover:shadow-[0_20px_34px_-22px_rgba(15,52,102,0.65)] ${tone}`}>
+        <div className="absolute -right-8 -top-10 size-28 rounded-full bg-[#EAF3FF]" aria-hidden="true" />
         <span className="relative flex items-start justify-between gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/90 shadow-sm [&>svg]:h-5 [&>svg]:w-5"><Icon aria-hidden="true" /></span>
-          <span className="rounded-full bg-white/70 px-2 py-1 text-[10px] font-bold uppercase tracking-[0.16em] opacity-70">Live</span>
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#E8F1FF] text-[#245AA4] shadow-sm [&>svg]:h-5 [&>svg]:w-5"><Icon aria-hidden="true" /></span>
+          <span className="rounded-full border border-[#D9E4F2] bg-[#F8FBFF] px-2 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#5E7693]">Live</span>
         </span>
-        <span className="relative mt-5 block text-xs font-bold uppercase tracking-wide text-blue-900/75">{metric.label}</span>
-        <span className="relative mt-1 block wrap-anywhere text-3xl font-black tracking-tight text-[#0B1A3E]">{number.format(metric.value)}</span>
-        <span className="relative mt-1 block text-xs font-medium text-blue-900/70">{metric.hint}</span>
-        <ArrowUpRight className="absolute bottom-5 right-5 size-4 text-current opacity-50" aria-hidden="true" />
+        <span className="relative mt-5 block text-[11px] font-bold uppercase tracking-[0.08em] text-[#58708D]">{metric.label}</span>
+        <span className="relative mt-1 block wrap-anywhere text-3xl font-black tracking-tight text-[#0F2748]">{number.format(metric.value)}</span>
+        <span className="relative mt-1 block max-w-[18rem] text-xs font-medium text-[#6B7F99]">{metric.hint}</span>
+        <ArrowUpRight className="absolute bottom-5 right-5 size-4 text-[#6282A8]" aria-hidden="true" />
       </Link>
     </div>
   );
@@ -75,7 +75,7 @@ function MonthlyChart({ trend, period }: { trend: TrendPoint[]; period: Analytic
     <figure className={styles.panel}>
       <figcaption className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h3 className="text-lg font-bold text-[#0B1A3E]">Registrations and assistance</h3>
+          <h3 className="text-lg font-bold text-[#0F2748]">Registrations and assistance</h3>
           <p className="mt-1 text-sm text-[#6480A9]">{period === "day" ? "Hourly registrations and assistance" : period === "week" ? "Monday–Friday only" : "Selected month only"}</p>
         </div>
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-[#405B80]">
@@ -155,7 +155,7 @@ function AssistanceBars({ title, period, data }: { title: string; period: string
   return (
     <figure className={styles.panel}>
       <figcaption>
-        <h3 className="text-lg font-bold text-[#0B1A3E]">{title}</h3>
+        <h3 className="text-lg font-bold text-[#0F2748]">{title}</h3>
         <p className="mt-1 text-sm text-[#6480A9]">{period}</p>
       </figcaption>
       {data.length ? (
@@ -226,7 +226,7 @@ export function AdminDashboardAnalytics({
   return (
     <section className="space-y-5" aria-labelledby="admin-analytics">
       <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="admin-analytics" className="text-xl font-bold text-[#0B1A3E]">Admin analytics</h2><DashboardLiveRefresh /></div>
-      <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
         {metrics.map((metric, index) => <MetricCard key={metric.label} metric={metric} index={index} />)}
       </div>
       <nav aria-label="Analytics period" className="flex flex-wrap gap-2">
