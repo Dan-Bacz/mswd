@@ -58,9 +58,7 @@ function DefaultIntakeDate() {
   }, []);
 
   return (
-    <div className="mt-1 border-t border-[#111827] pt-1 text-left">
-      <p className="text-[7px] font-bold uppercase tracking-wide">Date</p>
-      <div className="mt-0.5 grid grid-cols-3 gap-1 text-center text-[6px] font-semibold">
+    <div className="grid grid-cols-3 text-center text-[6px] font-semibold">
         {(["month", "day", "year"] as const).map((part) => (
           <label key={part} className="min-w-0">
             <span className="block">{part}</span>
@@ -76,7 +74,6 @@ function DefaultIntakeDate() {
           </label>
         ))}
       </div>
-    </div>
   );
 }
 
@@ -89,9 +86,9 @@ export function GeneralIntakeOfficialFields({ category, officers, officerMode, f
         <header className="grid grid-cols-[58px_1fr_58px] items-center border-b-2 border-[#111827] pb-2 sm:grid-cols-[78px_1fr_78px]">
           <Image src="/images/municipal-seal.png" alt="Municipality of Mahayag seal" width={78} height={78} className="h-14 w-14 object-contain sm:h-[72px] sm:w-[72px]" />
           <div className="text-center text-[8px] leading-[1.15] sm:text-[10px]"><p className="font-semibold">Republic of the Philippines</p><p>Municipality of Mahayag</p><p className="font-bold uppercase">Municipal Social Welfare and Development</p><p>MAHAYAG, ZAMBOANGA DEL SUR</p></div>
-          <div className="border border-[#111827] px-1 py-1 text-center text-[12px] font-bold sm:text-[15px]">GENERAL<br />INTAKE SHEET{showDefaultDate && <DefaultIntakeDate />}</div>
+          <div className="border border-[#111827] px-1 py-1 text-center text-[12px] font-bold sm:text-[15px]">GENERAL<br />INTAKE SHEET</div>
         </header>
-        <div className="mt-1 border border-[#111827] p-1 text-[8px] font-bold uppercase">I. Client&apos;s identifying information:</div>
+        <div className="mt-1 grid grid-cols-[1fr_155px] border border-[#111827] text-[8px]"><div className="p-1 font-bold uppercase">I. Client&apos;s identifying information:</div><div className={showDefaultDate ? "" : "grid grid-cols-3 text-center"}>{showDefaultDate ? <DefaultIntakeDate /> : <><span className="border-l border-[#111827] p-1">MONTH</span><span className="border-l border-[#111827] p-1">DAY</span><span className="border-l border-[#111827] p-1">YEAR</span></>}</div></div>
 
         <section className="border-x border-b border-[#111827] p-2 text-[9px]">
           <div className="grid gap-1 sm:grid-cols-[1fr_1fr_1fr_1fr]"><LineField label="PCN" name="pcn" /><LineField label="Status:" name="clientStatus" /><span className="flex gap-3"><CheckField name="statusOption" label="Approved" /><CheckField name="statusOption" label="Disapproved" /></span><LineField label="Remarks" name="remarks" /></div>
