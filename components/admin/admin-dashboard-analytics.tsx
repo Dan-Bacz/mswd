@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { ArrowUpRight, ClipboardCheck, Clock, HandHeart, Layers3, ShieldCheck, Users } from "lucide-react";
+import { ClipboardCheck, Clock, HandHeart, Layers3, ShieldCheck, Users } from "lucide-react";
 import { DashboardLiveRefresh } from "@/components/admin/dashboard-live-refresh";
+import { AdminDashboardMetricCard } from "@/components/admin/admin-dashboard-metric-card";
 import styles from "./admin-dashboard-analytics.module.css";
 
 const metricIcons = {
@@ -12,15 +13,6 @@ const metricIcons = {
   pending: Clock,
   programs: Layers3,
 };
-
-const metricTones = {
-  beneficiaries: "border-[#C8DCF5] bg-white text-[#0F2748]",
-  assistance: "border-[#C8DCF5] bg-white text-[#0F2748]",
-  provided: "border-[#C8DCF5] bg-white text-[#0F2748]",
-  officers: "border-[#C8DCF5] bg-white text-[#0F2748]",
-  pending: "border-[#C8DCF5] bg-white text-[#0F2748]",
-  programs: "border-[#C8DCF5] bg-white text-[#0F2748]",
-} as const;
 
 export type DashboardMetric = {
   label: string;
@@ -40,30 +32,6 @@ const series = [
   { key: "beneficiaries", label: "Beneficiary registrations", color: "#4f86f7" },
   { key: "assistance", label: "Assistance records", color: "#2dcdb0" },
 ] as const;
-
-function MetricCard({ metric, index }: { metric: DashboardMetric; index: number }) {
-  const Icon = metricIcons[metric.icon];
-  const tone = metricTones[metric.icon];
-
-  return (
-    <div
-      className={styles.metricEntrance}
-      style={{ "--delay": `${index * 55}ms` } as CSSProperties}
-    >
-      <Link href={metric.href} className={`${styles.metricCard} relative block h-full overflow-hidden rounded-2xl border p-5 shadow-[0_12px_28px_-22px_rgba(15,52,102,0.8)] transition hover:-translate-y-1 hover:border-[#8EB6E8] hover:shadow-[0_20px_34px_-22px_rgba(15,52,102,0.65)] ${tone}`}>
-        <div className="absolute -right-8 -top-10 size-28 rounded-full bg-[#EAF3FF]" aria-hidden="true" />
-        <span className="relative flex items-start justify-between gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#E8F1FF] text-[#245AA4] shadow-sm [&>svg]:h-5 [&>svg]:w-5"><Icon aria-hidden="true" /></span>
-          <span className="rounded-full border border-[#D9E4F2] bg-[#F8FBFF] px-2 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#5E7693]">Live</span>
-        </span>
-        <span className="relative mt-5 block text-[11px] font-bold uppercase tracking-[0.08em] text-[#58708D]">{metric.label}</span>
-        <span className="relative mt-1 block wrap-anywhere text-3xl font-black tracking-tight text-[#0F2748]">{number.format(metric.value)}</span>
-        <span className="relative mt-1 block max-w-[18rem] text-xs font-medium text-[#6B7F99]">{metric.hint}</span>
-        <ArrowUpRight className="absolute bottom-5 right-5 size-4 text-[#6282A8]" aria-hidden="true" />
-      </Link>
-    </div>
-  );
-}
 
 function MonthlyChart({ trend, period }: { trend: TrendPoint[]; period: AnalyticsPeriod }) {
   const maximum = Math.max(4, ...trend.flatMap((month) => [month.beneficiaries, month.assistance]));
@@ -244,7 +212,7 @@ export function AdminDashboardAnalytics({
     <section className="space-y-5" aria-labelledby="admin-analytics">
       <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="admin-analytics" className="text-xl font-bold text-[#0B1A3E]">Admin analytics</h2><DashboardLiveRefresh /></div>
       <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
-        {metrics.map((metric, index) => <MetricCard key={metric.label} metric={metric} index={index} />)}
+        {metrics.map((metric, index) => <AdminDashboardMetricCard key={metric.label} metric={metric} index={index} />)}
       </div>
       <nav aria-label="Analytics period" className="flex flex-wrap gap-2">
         {[{ id: "day", label: "By day" }, { id: "week", label: "By week" }, { id: "month", label: "By month" }]
