@@ -108,6 +108,7 @@ model User {
   userCategories        UserCategory[]
   households            Household[]
   assignedBeneficiaries Beneficiary[]               @relation("OfficerBeneficiaries")
+  createdBeneficiaries  Beneficiary[]               @relation("BeneficiaryCreators")
   providedAssistance    BeneficiaryAssistance[]     @relation("AssistanceProvider")
   documents             Document[]                  @relation("UploaderDocuments")
   assignments           Assignment[]                @relation("AssignedOfficer")
@@ -223,6 +224,7 @@ model Beneficiary {
   subcategory       String?
   householdId       String?
   assignedOfficerId String?
+  createdById       String?
   registrationDate  DateTime                @default(now())
   status            BeneficiaryStatus       @default(ACTIVE)
   remarks           String?
@@ -231,6 +233,7 @@ model Beneficiary {
   category          Category                @relation(fields: [categoryId], references: [id])
   household         Household?              @relation(fields: [householdId], references: [id])
   assignedOfficer   User?                   @relation("OfficerBeneficiaries", fields: [assignedOfficerId], references: [id])
+  createdBy         User?                   @relation("BeneficiaryCreators", fields: [createdById], references: [id], onDelete: SetNull)
   documents         Document[]
   assignments       Assignment[]
   assistanceRecords BeneficiaryAssistance[]
@@ -239,6 +242,7 @@ model Beneficiary {
 
   @@unique([categoryId, identityKey])
   @@unique([categoryId, nameIdentityKey])
+  @@index([createdById, registrationDate])
 }
 
 model BeneficiaryAssistance {

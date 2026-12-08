@@ -454,6 +454,7 @@ export async function createBeneficiaryAction(
           assignedOfficerId: user.role === "OFFICER"
             ? user.id
             : parsed.data.assignedOfficerId || null,
+          createdById: user.id,
           remarks: parsed.data.remarks || null,
           soloParentData,
           generalIntakeData,

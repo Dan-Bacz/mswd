@@ -1,0 +1,100 @@
+.page {
+  max-width: 1500px;
+  margin: 0 auto;
+}
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 1.5rem;
+  border: 1px solid #1d5aa1;
+  border-radius: 1.5rem;
+  background: linear-gradient(120deg, #071d49, #0b4599 65%, #1976d2);
+  box-shadow: 0 24px 48px -32px rgb(7 55 123 / 65%);
+}
+
+.hero::after {
+  position: absolute;
+  right: -5rem;
+  bottom: -5rem;
+  width: 22rem;
+  height: 12rem;
+  border: 1.25rem solid rgb(56 189 248 / 28%);
+  border-radius: 50%;
+  content: "";
+  transform: rotate(-8deg);
+}
+
+.summaryCard {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: .85rem;
+  padding: 1rem;
+  border: 1px solid;
+  border-radius: 1rem;
+  background: white;
+  box-shadow: 0 15px 30px -25px rgb(15 52 102 / 60%);
+}
+
+.summaryCard p {
+  color: #526b89;
+  font-size: .72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+.summaryCard strong {
+  display: block;
+  margin-top: .15rem;
+  color: #102a4c;
+  font-size: 1.55rem;
+  font-weight: 900;
+}
+
+.summaryIcon,
+.sectionIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  border-radius: .8rem;
+}
+
+.summaryIcon { width: 2.75rem; height: 2.75rem; }
+.summaryIcon svg { width: 1.25rem; height: 1.25rem; }
+.blue { border-color: #93c5fd; background: linear-gradient(135deg, #f0f9ff, #dbeafe); }
+.blue .summaryIcon { color: #0754b8; background: #bfdbfe; }
+.green { border-color: #86efac; background: linear-gradient(135deg, #f0fdf4, #d1fae5); }
+.green .summaryIcon { color: #047857; background: #a7f3d0; }
+.gold { border-color: #fcd34d; background: linear-gradient(135deg, #fffbeb, #fef3c7); }
+.gold .summaryIcon { color: #a16207; background: #fde68a; }
+
+.reportPanel {
+  padding: 1.25rem;
+  border: 1px solid #d9e4f2;
+  border-radius: 1.25rem;
+  background: white;
+  box-shadow: 0 18px 40px -32px rgb(15 52 102 / 80%);
+}
+
+.sectionIcon { width: 2.25rem; height: 2.25rem; color: #0b4599; background: #e8f1ff; }
+.sectionIcon svg { width: 1.15rem; height: 1.15rem; }
+
+.reportPanel table { border-collapse: separate; border-spacing: 0; }
+.reportPanel th { padding: .7rem .75rem; color: #526b89; background: #f7faff; font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+.reportPanel td { padding: .75rem; border-top: 1px solid #e7eef7; color: #385574; vertical-align: top; }
+.reportPanel tbody tr:hover { background: #f8fbff; }
+
+@media print {
+  @page { size: landscape; margin: 12mm; }
+  :global(body:has(.officer-accomplishment-report)) { background: white; }
+  :global(body:has(.officer-accomplishment-report) .app-shell > :first-child),
+  :global(body:has(.officer-accomplishment-report) .app-content > header) { display: none !important; }
+  :global(body:has(.officer-accomplishment-report) .app-main) { max-width: none; padding: 0; }
+  .page { max-width: none; }
+  .hero { padding: 1rem; color: white; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .summaryCard, .reportPanel { box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .reportPanel { break-inside: avoid; }
+}
