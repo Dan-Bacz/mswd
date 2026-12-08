@@ -63,6 +63,12 @@ enum BeneficiaryFileType {
   PROFILE_IMAGE
 }
 
+enum DocumentRecoveryStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 enum OfficerVerificationStatus {
   NOT_STARTED
   QR_DECODED
@@ -108,6 +114,8 @@ model User {
   assignedBy            Assignment[]                @relation("AssignedBy")
   notifications         Notification[]
   auditLogs             AuditLog[]
+  documentRecoveryRequests         DocumentRecoveryRequest[] @relation("DocumentRecoveryRequester")
+  reviewedDocumentRecoveryRequests DocumentRecoveryRequest[] @relation("DocumentRecoveryReviewer")
 }
 
 model OfficerVerificationSession {
@@ -296,9 +304,30 @@ model Document {
   size          Int
   content       Bytes?               @db.ByteA
   storageUrl    String
+  deletedAt     DateTime?
   uploadedAt    DateTime             @default(now())
   beneficiary   Beneficiary?         @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
   uploader      User                 @relation("UploaderDocuments", fields: [uploaderId], references: [id])
+  recoveryRequests DocumentRecoveryRequest[]
+
+  @@index([beneficiaryId, deletedAt])
+}
+
+model DocumentRecoveryRequest {
+  id            String                 @id @default(uuid())
+  documentId    String
+  requestedById String
+  reviewedById  String?
+  reason        String?
+  status        DocumentRecoveryStatus @default(PENDING)
+  createdAt     DateTime               @default(now())
+  reviewedAt    DateTime?
+  document      Document               @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  requestedBy   User                   @relation("DocumentRecoveryRequester", fields: [requestedById], references: [id], onDelete: Restrict)
+  reviewedBy    User?                  @relation("DocumentRecoveryReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([documentId, status])
+  @@index([requestedById, status])
 }
 
 model Assignment {

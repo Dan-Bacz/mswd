@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUpRight, CalendarDays, ClipboardList, FileText, IdCard, MapPin, Pencil, Printer, Save, ShieldCheck, UserCircle2 } from "lucide-react";
 import { updateBeneficiaryAction, updateBeneficiaryIntakeAction, type BeneficiaryActionState } from "@/app/actions/mswd";
+import { archiveBeneficiaryDocumentAction, requestBeneficiaryDocumentRecoveryAction, restoreBeneficiaryDocumentAction } from "@/app/actions/beneficiary-documents";
 import { MAHAYAG_BARANGAYS } from "@/lib/locations";
 import { VawcIntakeProfile } from "@/components/beneficiaries/vawc-intake-profile";
 import { GeneralIntakeOfficialFields } from "@/components/beneficiaries/general-intake-page-form";
@@ -28,7 +29,14 @@ type BeneficiaryProfileData = {
   id: string; beneficiaryNumber: string; firstName: string; middleName: string | null; lastName: string; suffix: string | null; sex: string; dateOfBirth: string | null; age: number | null; civilStatus: string | null; contactNumber: string | null; email: string | null; address: string; barangay: string | null; municipality: string | null; province: string | null; categoryId: string; categoryName: string; assignedOfficerName: string | null; status: string; remarks: string | null; assistanceCount: number; hasPhoto: boolean; generalIntakeData: Record<string, unknown> | null; soloParentData: Record<string, unknown> | null;
 };
 
-type ProfileDocument = { id: string; fileType: string | null; originalName: string; uploadedAt: string };
+type ProfileDocument = {
+  id: string;
+  fileType: string | null;
+  originalName: string;
+  uploadedAt: string;
+  deletedAt: string | null;
+  recoveryRequests: { id: string; status: string; reason: string | null; createdAt: string; requestedByName: string }[];
+};
 
 const documentDate = new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeZone: "Asia/Manila" });
 
@@ -39,6 +47,7 @@ export function BeneficiaryProfile({
   officerDocuments,
   intakeHref,
   intakeMode = false,
+  adminMode = false,
 }: {
   beneficiary: BeneficiaryProfileData;
   canEdit: boolean;
@@ -46,6 +55,7 @@ export function BeneficiaryProfile({
   officerDocuments?: ProfileDocument[];
   intakeHref?: string;
   intakeMode?: boolean;
+  adminMode?: boolean;
 }) {
   const [state, formAction, pending] = useActionState(intakeMode ? updateBeneficiaryIntakeAction : updateBeneficiaryAction, initialState);
   const [editing, setEditing] = useState(false);
@@ -75,7 +85,7 @@ export function BeneficiaryProfile({
         </header>
         {!state.ok && state.message && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
           <p>{state.message}</p>
-          {state.fieldErrors && <ul className="mt-2 list-inside list-disc">{Object.entries(state.fieldErrors).map(([key, message]) => <li key={key}>{formLabel(key)} · {message}</li>)}</ul>}
+          {state.fieldErrors && <ul className="mt-2 list-inside list-disc">{Object.entries(state.fieldErrors).map(([key, message]) => <li key={key}>{formLabel(key)} Â· {message}</li>)}</ul>}
         </div>}
         <form id="beneficiary-intake-editor" action={canEdit ? formAction : undefined} onSubmit={(event) => saveIntakeInputDefaults(event.currentTarget)}>
           <input type="hidden" name="beneficiaryId" value={beneficiary.id} />
@@ -106,6 +116,7 @@ export function BeneficiaryProfile({
         documents={officerDocuments}
         intakeHref={categoryFormData ? intakeHref : undefined}
         intakeLabel={isVawc ? "VAWC intake form" : beneficiary.soloParentData ? "Solo Parent application" : "General intake form"}
+        adminMode={adminMode}
       />
     )}
     {!officerProfile && !canEdit && isVawc && beneficiary.generalIntakeData && <VawcIntakeProfile data={beneficiary.generalIntakeData} />}
@@ -113,11 +124,12 @@ export function BeneficiaryProfile({
   </div>;
 }
 
-function BeneficiaryDocuments({ beneficiaryId, documents, intakeHref, intakeLabel }: {
+function BeneficiaryDocuments({ beneficiaryId, documents, intakeHref, intakeLabel, adminMode }: {
   beneficiaryId: string;
   documents: ProfileDocument[];
   intakeHref?: string;
   intakeLabel: string;
+  adminMode: boolean;
 }) {
   const linkClass = "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[#C9DFF0] bg-white px-3 text-xs font-bold text-[#0B4599] hover:bg-[#EAF5FF] focus-visible:outline-2 focus-visible:outline-[#0B4599]";
   return (
@@ -141,27 +153,59 @@ function BeneficiaryDocuments({ beneficiaryId, documents, intakeHref, intakeLabe
           )}
           {documents.map((document) => {
             const label = document.fileType === "VALID_ID_FRONT" ? "Valid ID · Front" : document.fileType === "VALID_ID_BACK" ? "Valid ID · Back" : "Profile photo";
+            const pendingRequest = document.recoveryRequests.find((request) => request.status === "PENDING");
+            const archived = Boolean(document.deletedAt);
+            const documentUrl = `/api/beneficiaries/${encodeURIComponent(beneficiaryId)}/documents/${encodeURIComponent(document.id)}`;
             return (
-              <li key={document.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+              <li key={document.id} className={`flex flex-wrap items-center justify-between gap-3 px-5 py-4 ${archived ? "bg-[#FFF9ED]" : ""}`}>
                 <div className="flex min-w-0 items-center gap-3">
-                  <IdCard className="size-5 shrink-0 text-[#18796B]" aria-hidden="true" />
+                  <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${archived ? "bg-[#FBE8B5] text-[#966B18]" : "bg-[#DDF4EB] text-[#18796B]"}`}>
+                    <IdCard className="size-5" aria-hidden="true" />
+                  </span>
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-[#102748]">{label}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-bold text-[#102748]">{label}</p>
+                      {archived && <span className="rounded-full bg-[#FBE8B5] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#805E17]">Archived</span>}
+                    </div>
                     <p className="mt-0.5 wrap-break-word text-xs text-[#4D6482]">{document.originalName} · <time dateTime={document.uploadedAt}>{documentDate.format(new Date(document.uploadedAt))}</time></p>
+                    {pendingRequest && <p className="mt-1 text-xs font-semibold text-[#9A6817]">Recovery requested by {pendingRequest.requestedByName}</p>}
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Link
-                    href={`/api/beneficiaries/${encodeURIComponent(beneficiaryId)}/documents/${encodeURIComponent(document.id)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={linkClass}
-                  >
+                  <Link href={documentUrl} target="_blank" rel="noopener noreferrer" className={linkClass}>
                     View document <ArrowUpRight className="size-3.5" aria-hidden="true" /><span className="sr-only"> ({label}, opens in a new tab)</span>
                   </Link>
-                  <button type="button" onClick={() => printDocument(`/api/beneficiaries/${encodeURIComponent(beneficiaryId)}/documents/${encodeURIComponent(document.id)}`)} className={linkClass}>
+                  <button type="button" onClick={() => printDocument(documentUrl)} className={linkClass}>
                     Print <Printer className="size-3.5" aria-hidden="true" />
                   </button>
+                  {!archived ? (
+                    <form action={archiveBeneficiaryDocumentAction}>
+                      <input type="hidden" name="documentId" value={document.id} />
+                      <input type="hidden" name="beneficiaryId" value={beneficiaryId} />
+                      <button type="submit" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 text-xs font-bold text-rose-700 hover:bg-rose-100">
+                        Archive
+                      </button>
+                    </form>
+                  ) : adminMode ? (
+                    <form action={restoreBeneficiaryDocumentAction}>
+                      <input type="hidden" name="documentId" value={document.id} />
+                      <input type="hidden" name="beneficiaryId" value={beneficiaryId} />
+                      <input type="hidden" name="requestId" value={pendingRequest?.id ?? ""} />
+                      <button type="submit" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#0B7A68] px-3 text-xs font-bold text-white hover:bg-[#096653]">
+                        Restore
+                      </button>
+                    </form>
+                  ) : pendingRequest ? (
+                    <span className="inline-flex min-h-9 items-center rounded-lg border border-[#E7C978] bg-[#FFF7D9] px-3 text-xs font-bold text-[#8A6518]">Awaiting admin</span>
+                  ) : (
+                    <form action={requestBeneficiaryDocumentRecoveryAction}>
+                      <input type="hidden" name="documentId" value={document.id} />
+                      <input type="hidden" name="beneficiaryId" value={beneficiaryId} />
+                      <button type="submit" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#B17A1B] px-3 text-xs font-bold text-white hover:bg-[#966615]">
+                        Request recovery
+                      </button>
+                    </form>
+                  )}
                 </div>
               </li>
             );
@@ -308,3 +352,4 @@ function SavedOfficialIntakeForm({ data, category, soloParent, vawc = false, dis
     </fieldset>
   );
 }
+

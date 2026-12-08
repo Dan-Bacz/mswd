@@ -35,7 +35,18 @@ export async function OfficerBeneficiaryRecord({ beneficiaryId, intakeMode = fal
       fileType: { in: ["PROFILE_IMAGE", "VALID_ID_FRONT", "VALID_ID_BACK"] },
       storageUrl: "database",
     },
-    select: { id: true, fileType: true, originalName: true, uploadedAt: true },
+    select: {
+      id: true,
+      fileType: true,
+      originalName: true,
+      uploadedAt: true,
+      deletedAt: true,
+      recoveryRequests: {
+        orderBy: { createdAt: "desc" },
+        take: 5,
+        select: { id: true, status: true, reason: true, createdAt: true, requestedBy: { select: { name: true } } },
+      },
+    },
     orderBy: [{ uploadedAt: "desc" }, { id: "desc" }],
   }) : [];
   const general = formData(beneficiary.generalIntakeData);
@@ -63,7 +74,7 @@ export async function OfficerBeneficiaryRecord({ beneficiaryId, intakeMode = fal
         ...beneficiary,
         categoryName: beneficiary.category.name,
         assignedOfficerName: beneficiary.assignedOfficer?.name ?? null,
-        hasPhoto: documents.some((document) => document.fileType === "PROFILE_IMAGE"),
+        hasPhoto: documents.some((document) => document.fileType === "PROFILE_IMAGE" && !document.deletedAt),
         assistanceCount: beneficiary._count.assistanceRecords,
         dateOfBirth: beneficiary.dateOfBirth?.toISOString() ?? null,
         generalIntakeData: general ? { ...general, ...identity } : null,
@@ -71,7 +82,7 @@ export async function OfficerBeneficiaryRecord({ beneficiaryId, intakeMode = fal
       }}
       canEdit={intakeMode || canEdit}
       backHref={intakeMode ? profileHref : `/officer/beneficiaries?categoryId=${encodeURIComponent(beneficiary.categoryId)}`}
-      officerDocuments={documents.map(({ uploadedAt, ...document }) => ({ ...document, uploadedAt: uploadedAt.toISOString() }))}
+      officerDocuments={documents.map(({ uploadedAt, recoveryRequests, ...document }) => ({ ...document, uploadedAt: uploadedAt.toISOString(), deletedAt: document.deletedAt?.toISOString() ?? null, recoveryRequests: recoveryRequests.map((request) => ({ ...request, requestedByName: request.requestedBy.name, createdAt: request.createdAt.toISOString() })) }))}
       intakeHref={officerIntakeHref(beneficiary.id)}
       intakeMode={intakeMode}
     />

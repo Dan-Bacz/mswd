@@ -21,7 +21,18 @@ export default async function AdminBeneficiaryProfilePage({ params }: { params: 
       assignedOfficer: { select: { name: true } },
       documents: {
         where: { fileType: { in: ["PROFILE_IMAGE", "VALID_ID_FRONT", "VALID_ID_BACK"] }, storageUrl: "database" },
-        select: { id: true, fileType: true, originalName: true, uploadedAt: true },
+        select: {
+          id: true,
+          fileType: true,
+          originalName: true,
+          uploadedAt: true,
+          deletedAt: true,
+          recoveryRequests: {
+            orderBy: { createdAt: "desc" },
+            take: 5,
+            select: { id: true, status: true, reason: true, createdAt: true, requestedBy: { select: { name: true } } },
+          },
+        },
         orderBy: [{ uploadedAt: "desc" }, { id: "desc" }],
       },
       _count: { select: { assistanceRecords: true } },
@@ -51,7 +62,7 @@ export default async function AdminBeneficiaryProfilePage({ params }: { params: 
         ...beneficiary,
         categoryName: beneficiary.category.name,
         assignedOfficerName: beneficiary.assignedOfficer?.name ?? null,
-        hasPhoto: beneficiary.documents.some((document) => document.fileType === "PROFILE_IMAGE"),
+        hasPhoto: beneficiary.documents.some((document) => document.fileType === "PROFILE_IMAGE" && !document.deletedAt),
         assistanceCount: beneficiary._count.assistanceRecords,
         dateOfBirth: beneficiary.dateOfBirth?.toISOString() ?? null,
         generalIntakeData: general ? { ...general, ...identity } : null,
@@ -59,7 +70,8 @@ export default async function AdminBeneficiaryProfilePage({ params }: { params: 
       }}
       canEdit
       backHref="/admin/beneficiaries"
-      officerDocuments={beneficiary.documents.map(({ uploadedAt, ...document }) => ({ ...document, uploadedAt: uploadedAt.toISOString() }))}
+      officerDocuments={beneficiary.documents.map(({ uploadedAt, recoveryRequests, ...document }) => ({ ...document, uploadedAt: uploadedAt.toISOString(), deletedAt: document.deletedAt?.toISOString() ?? null, recoveryRequests: recoveryRequests.map((request) => ({ ...request, requestedByName: request.requestedBy.name, createdAt: request.createdAt.toISOString() })) }))}
+      adminMode
       intakeHref={general || solo ? `/admin/beneficiaries/${encodeURIComponent(beneficiary.id)}/intake` : undefined}
     />
   );

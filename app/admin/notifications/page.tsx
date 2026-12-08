@@ -77,7 +77,7 @@ export default async function AdminNotificationsPage() {
                           href={notification.link}
                           className="inline-flex items-center gap-1.5 rounded-lg bg-[#073783] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#0B4599]"
                         >
-                          View registration
+                          {notification.type === "DOCUMENT_RECOVERY" ? "Review recovery request" : "View registration"}
                           <ExternalLink className="h-3 w-3" aria-hidden="true" />
                         </Link>
                       )}
