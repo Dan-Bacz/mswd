@@ -10,10 +10,10 @@ export function AdminDashboardHeader({
   initialTime: string;
 }) {
   return (
-    <header className="relative isolate overflow-hidden rounded-3xl border border-[#214D85] bg-[linear-gradient(120deg,#081D3D_0%,#0D3470_58%,#1B5BB5_100%)] px-5 py-6 text-white shadow-[0_24px_55px_-32px_rgba(9,47,105,0.9)] sm:px-8 sm:py-7">
+    <header className="relative isolate overflow-hidden rounded-3xl border border-[#214D85] bg-[linear-gradient(90deg,rgba(7,29,61,0.98),rgba(13,52,112,0.9)),url('/images/background.png')] bg-cover bg-center px-5 py-6 text-white shadow-[0_24px_55px_-32px_rgba(9,47,105,0.9)] sm:px-8 sm:py-7">
       <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-28 size-80 rounded-full border-[28px] border-white/10" />
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 right-[18%] size-52 rounded-full border border-[#74B5FF]/25 bg-[#74B5FF]/10 blur-[1px]" />
-      <div aria-hidden="true" className="pointer-events-none absolute bottom-0 left-0 h-24 w-1/2 -skew-x-12 bg-gradient-to-r from-[#60A5FA]/15 to-transparent" />
+      <div aria-hidden="true" className="pointer-events-none absolute bottom-[-3rem] left-[38%] h-28 w-[70%] -skew-x-12 rounded-[50%] border-t-[18px] border-[#69B7FF]/45 bg-[#69B7FF]/10" />
       <div className="relative flex flex-wrap items-center justify-between gap-6">
         <div className="min-w-0">
           <div className="mb-3 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#BBD7FF]">

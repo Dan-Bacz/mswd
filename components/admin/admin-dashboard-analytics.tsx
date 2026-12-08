@@ -67,9 +67,15 @@ function MetricCard({ metric, index }: { metric: DashboardMetric; index: number 
 
 function MonthlyChart({ trend, period }: { trend: TrendPoint[]; period: AnalyticsPeriod }) {
   const maximum = Math.max(4, ...trend.flatMap((month) => [month.beneficiaries, month.assistance]));
-  const magnitude = 10 ** Math.floor(Math.log10(maximum));
-  const axisStep = maximum <= 10 ? 1 : magnitude;
-  const ceiling = Math.ceil(maximum / (axisStep * 2)) * axisStep * 2;
+  const chartWidth = 720;
+  const chartHeight = 190;
+  const chartTop = 14;
+  const chartBottom = 158;
+  const chartRange = chartBottom - chartTop;
+  const pointX = (index: number) => trend.length <= 1 ? chartWidth / 2 : index / (trend.length - 1) * chartWidth;
+  const pointY = (value: number) => chartBottom - value / maximum * chartRange;
+  const points = (key: keyof Omit<TrendPoint, "label">) => trend.map((item, index) => `${pointX(index)},${pointY(item[key])}`).join(" ");
+  const yTicks = [maximum, Math.round(maximum / 2), 0];
 
   return (
     <figure className={styles.panel}>
@@ -88,40 +94,22 @@ function MonthlyChart({ trend, period }: { trend: TrendPoint[]; period: Analytic
         </ul>
       </figcaption>
 
-      <div className={styles.monthlyChart}>
-        <div className={styles.axis} aria-hidden="true">
-          {[ceiling, ceiling / 2, 0].map((tick) => <span key={tick}>{compactNumber.format(tick)}</span>)}
-        </div>
-        <div className={styles.plot}>
-          <ol className={styles.months} style={{ "--bucket-count": trend.length } as CSSProperties} aria-label={`${period} record counts`}>
-            {trend.map((month, monthIndex) => (
-              <li key={month.label} className={styles.month}>
-                <div className={styles.columns}>
-                  {series.map(({ key, label, color }, seriesIndex) => {
-                    const count = month[key];
-                    const fullCount = `${label}: ${number.format(count)}`;
-                    return (
-                      <div
-                        key={key}
-                        className={styles.columnSlot}
-                        style={{
-                          "--size": `${count / ceiling * 100}%`,
-                          "--bar-color": color,
-                          "--delay": `${monthIndex * 65 + seriesIndex * 90}ms`,
-                        } as CSSProperties}
-                        title={fullCount}
-                      >
-                        <span className="sr-only">{fullCount}</span>
-                        <span className={styles.columnValue} aria-hidden="true">{compactNumber.format(count)}</span>
-                        {count > 0 && <span className={styles.column} aria-hidden="true" />}
-                      </div>
-                    );
-                  })}
-                </div>
-                <span className={styles.monthLabel}>{month.label}</span>
-              </li>
-            ))}
-          </ol>
+      <div className="mt-5 overflow-hidden rounded-xl border border-[#E0EAF6] bg-[#FBFDFF] px-2 pt-3 sm:px-4">
+        <div className="h-56 min-w-0">
+          <svg viewBox={`0 0 ${chartWidth} 205`} className="h-full w-full" role="img" aria-label={`${period} registrations and assistance trend`}>
+            {yTicks.map((tick, index) => {
+              const y = chartTop + index * (chartRange / 2);
+              return <g key={tick}><line x1="0" x2={chartWidth} y1={y} y2={y} stroke="#DCE7F5" strokeDasharray="3 5" /><text x="4" y={y - 5} fill="#7184A0" fontSize="11">{compactNumber.format(tick)}</text></g>;
+            })}
+            <polygon points={`0,${chartBottom} ${points("beneficiaries")} ${chartWidth},${chartBottom}`} fill="#2F80ED" opacity="0.1" />
+            <polyline points={points("beneficiaries")} fill="none" stroke="#1672E8" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+            <polyline points={points("assistance")} fill="none" stroke="#42B8A3" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+            {trend.map((item, index) => <g key={item.label}>
+              <circle cx={pointX(index)} cy={pointY(item.beneficiaries)} r="5" fill="#1672E8" stroke="white" strokeWidth="3" />
+              <circle cx={pointX(index)} cy={pointY(item.assistance)} r="5" fill="#42B8A3" stroke="white" strokeWidth="3" />
+              <text x={pointX(index)} y="190" textAnchor="middle" fill="#526B89" fontSize="11">{item.label}</text>
+            </g>)}
+          </svg>
         </div>
       </div>
       <details className="mt-4 border-t border-[#DCE7F5] pt-3 text-sm text-[#405B80]">
@@ -145,6 +133,35 @@ function MonthlyChart({ trend, period }: { trend: TrendPoint[]; period: Analytic
           </tbody>
         </table>
       </details>
+    </figure>
+  );
+}
+
+function AssistanceDonut({ data, period }: { data: BarDatum[]; period: string }) {
+  const total = data.reduce((sum, item) => sum + item.value, 0);
+  let cursor = 0;
+  const segments = data.map((item) => {
+    const start = total ? cursor / total * 100 : 0;
+    cursor += item.value;
+    return `${item.color} ${start}% ${total ? cursor / total * 100 : 0}%`;
+  });
+
+  return (
+    <figure className={styles.panel}>
+      <figcaption>
+        <h3 className="text-lg font-bold text-[#0F2748]">Assistance type summary</h3>
+        <p className="mt-1 text-sm text-[#6B7F99]">{period}</p>
+      </figcaption>
+      {data.length ? <>
+        <div className="mt-5 grid items-center gap-5 min-[520px]:grid-cols-[minmax(150px,0.9fr)_minmax(0,1.1fr)]">
+          <div className="mx-auto grid size-36 place-items-center rounded-full" style={{ background: `conic-gradient(${segments.join(", ")})` }} role="img" aria-label={`${total} assistance records by type`}>
+            <div className="grid size-20 place-items-center rounded-full bg-white text-center shadow-inner"><span className="text-2xl font-black text-[#0F2748]">{number.format(total)}</span><span className="text-[9px] font-bold uppercase tracking-wider text-[#6B7F99]">Records</span></div>
+          </div>
+          <ul className="space-y-3">
+            {data.map((item) => <li key={item.label} className="flex items-center justify-between gap-3 text-xs"><span className="flex min-w-0 items-center gap-2 text-[#405B80]"><span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.color }} /> <span className="truncate">{item.label}</span></span><span className="font-bold tabular-nums text-[#0F2748]">{number.format(item.value)}</span></li>)}
+          </ul>
+        </div>
+      </> : <p className="mt-5 rounded-xl border border-dashed border-[#C9D9EB] px-4 py-6 text-sm text-[#6B7F99]">No assistance records in this period.</p>}
     </figure>
   );
 }
@@ -260,10 +277,10 @@ export function AdminDashboardAnalytics({
           </div>
         )}
       </div>
-      <MonthlyChart trend={trend} period={period} />
-      <div className="grid items-start gap-5 lg:grid-cols-2">
-        <AssistanceBars title="Assistance by type" period={periodLabel} data={assistanceTypes} />
-        <AssistanceBars title="Assistance outcomes" period={periodLabel} data={assistanceOutcomes} />
+      <div className="grid items-start gap-5 lg:grid-cols-[1.2fr_0.9fr_0.9fr]">
+        <MonthlyChart trend={trend} period={period} />
+        <AssistanceDonut period={periodLabel} data={assistanceTypes} />
+        <AssistanceBars title="Transaction summary" period={periodLabel} data={assistanceOutcomes} />
       </div>
     </section>
   );
