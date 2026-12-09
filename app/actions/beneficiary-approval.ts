@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/permissions";
 
@@ -91,16 +92,25 @@ export async function updateBeneficiaryApprovalAction(formData: FormData) {
   const admin = await requireAdmin();
   const beneficiaryId = value(formData, "beneficiaryId");
   const decision = value(formData, "decision");
+  const submittedRejectionReason = value(formData, "rejectionReason").slice(0, 1000);
   if (!beneficiaryId || !["ACTIVE", "INACTIVE"].includes(decision)) return;
 
   const beneficiary = await db.beneficiary.findUnique({
     where: { id: beneficiaryId },
-    select: { id: true, status: true, firstName: true, lastName: true, createdById: true },
+    select: { id: true, status: true, firstName: true, lastName: true, createdById: true, reviewNote: true },
   });
   if (!beneficiary || beneficiary.status !== "PENDING_APPROVAL") return;
+  const rejectionReason = submittedRejectionReason || (decision === "INACTIVE" ? beneficiary.reviewNote?.trim().slice(0, 1000) ?? "" : "");
+  if (decision === "INACTIVE" && !rejectionReason) return;
 
   await db.$transaction(async (transaction) => {
-    await transaction.beneficiary.update({ where: { id: beneficiary.id }, data: { status: decision as "ACTIVE" | "INACTIVE" } });
+    await transaction.beneficiary.update({
+      where: { id: beneficiary.id },
+      data: {
+        status: decision as "ACTIVE" | "INACTIVE",
+        ...(decision === "INACTIVE" ? { reviewNote: rejectionReason } : {}),
+      },
+    });
     if (beneficiary.createdById) {
       await transaction.notification.create({
         data: {
@@ -108,7 +118,7 @@ export async function updateBeneficiaryApprovalAction(formData: FormData) {
           title: decision === "ACTIVE" ? "Beneficiary registration approved" : "Beneficiary registration needs attention",
           message: decision === "ACTIVE"
             ? `${beneficiary.firstName} ${beneficiary.lastName}'s beneficiary registration was approved by ${admin.name}.`
-            : `${beneficiary.firstName} ${beneficiary.lastName}'s beneficiary registration was not approved. Please review the missing details or documents.`,
+            : `${beneficiary.firstName} ${beneficiary.lastName}'s beneficiary registration was rejected by ${admin.name}. Reason: ${rejectionReason}`,
           type: "BENEFICIARY_APPROVAL",
           link: `/officer/beneficiaries/${beneficiary.id}`,
           dedupeKey: `beneficiary-approval:${beneficiary.id}:${decision}`,
@@ -123,4 +133,5 @@ export async function updateBeneficiaryApprovalAction(formData: FormData) {
   revalidatePath(`/officer/beneficiaries/${beneficiary.id}`);
   revalidatePath("/admin/notifications");
   revalidatePath("/officer/notifications");
+  redirect(`/admin/beneficiaries?status=${decision === "ACTIVE" ? "active" : "closed"}`);
 }

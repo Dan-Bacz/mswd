@@ -65,6 +65,7 @@ export default async function OfficerBeneficiariesPage({
           barangay: beneficiary.barangay,
           officerName: user.name,
           status: beneficiary.status,
+          reviewNote: beneficiary.reviewNote,
         }))}
         selectedCategoryId={selectedCategory?.id}
         statusFilter={statusFilter}

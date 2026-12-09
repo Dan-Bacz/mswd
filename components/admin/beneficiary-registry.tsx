@@ -38,6 +38,7 @@ type RegistryBeneficiary = {
   barangay: string | null;
   officerName: string | null;
   status: string;
+  reviewNote: string | null;
 };
 
 function StatusCard({ href, title, count, description, tone, active }: { href: string; title: string; count: number; description: string; tone: "blue" | "amber" | "green"; active: boolean }) {
@@ -415,7 +416,7 @@ export function BeneficiaryRegistry({
                 {filteredBeneficiaries.map((beneficiary) => (
                   <tr key={beneficiary.id} className="hover:bg-[#FAFBFD]">
                     <td className="whitespace-nowrap px-4 py-3 font-medium text-[#405B80]">{beneficiary.beneficiaryNumber}</td>
-                    <td className="px-4 py-3 font-semibold text-[#172B4D]">{beneficiary.fullName}</td>
+                    <td className="px-4 py-3 font-semibold text-[#172B4D]">{beneficiary.fullName}{officerMode && beneficiary.status === "INACTIVE" && beneficiary.reviewNote && <p className="mt-1 max-w-xs text-xs font-normal text-rose-700">Rejection reason: {beneficiary.reviewNote}</p>}</td>
                     <td className="px-4 py-3 text-[#405B80]">{beneficiary.categoryName}</td>
                     <td className="px-4 py-3 text-[#405B80]">{beneficiary.barangay ?? "—"}</td>
                     {!officerMode && <td className="px-4 py-3 text-[#405B80]">{beneficiary.officerName ?? "Unassigned"}</td>}
