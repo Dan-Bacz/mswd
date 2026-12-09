@@ -28,22 +28,11 @@ export function SoloParentPageForm({
   useEffect(() => {
     if (state.saved) window.location.assign(backHref);
   }, [backHref, state.saved]);
+  useEffect(() => {
+    if (formRef.current) formRef.current.noValidate = true;
+  }, []);
 
   function nextStep() {
-    const controls = formRef.current?.querySelectorAll<HTMLElement>(
-      '[data-solo-step="1"] input, [data-solo-step="1"] select, [data-solo-step="1"] textarea',
-    );
-    const invalid = Array.from(controls ?? []).find(
-      (control): control is HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement =>
-        control instanceof HTMLInputElement || control instanceof HTMLSelectElement || control instanceof HTMLTextAreaElement
-          ? !control.checkValidity()
-          : false,
-    );
-    if (invalid) {
-      invalid.reportValidity();
-      invalid.focus();
-      return;
-    }
     setStep(2);
   }
 
@@ -66,7 +55,7 @@ export function SoloParentPageForm({
           ))}
         </div>
 
-        <form ref={formRef} action={formAction} encType="multipart/form-data">
+        <form ref={formRef} action={formAction} encType="multipart/form-data" noValidate>
           {!state.ok && <div role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{state.message}</div>}
           <div data-solo-step="1" hidden={step !== 1}>
             <SoloParentOfficialFields

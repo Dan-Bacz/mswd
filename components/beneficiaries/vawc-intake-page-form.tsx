@@ -111,16 +111,9 @@ export function VawcIntakePageForm({ category, officers, officerMode, backHref }
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => { if (state.saved) window.location.assign(backHref); }, [backHref, state.saved]);
   useEffect(() => {
-    const fields = formRef.current?.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("[data-vawc-page] input, [data-vawc-page] select, [data-vawc-page] textarea");
-    fields?.forEach((field) => {
-      const page = Number(field.closest("[data-vawc-page]")?.getAttribute("data-vawc-page"));
-      field.disabled = step <= 5 ? page !== step : false;
-    });
-  }, [step]);
+    if (formRef.current) formRef.current.noValidate = true;
+  }, []);
   function nextStep() {
-    const fields = formRef.current?.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(`[data-vawc-page="${step}"] input, [data-vawc-page="${step}"] select, [data-vawc-page="${step}"] textarea`);
-    const invalid = Array.from(fields ?? []).find((field) => !field.checkValidity());
-    if (invalid) { invalid.reportValidity(); invalid.focus(); return; }
     setStep((current) => Math.min(6, current + 1));
   }
   const steps = [1, 2, 3, 4, 5, 6];

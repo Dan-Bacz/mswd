@@ -124,11 +124,11 @@ export function GeneralIntakePageForm({ category, officers, officerMode, backHre
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => { if (state.saved) window.location.assign(backHref); }, [backHref, state.saved]);
+  useEffect(() => {
+    if (formRef.current) formRef.current.noValidate = true;
+  }, []);
 
   function nextStep() {
-    const fields = formRef.current?.querySelectorAll<HTMLElement>('[data-general-step="1"] input, [data-general-step="1"] select, [data-general-step="1"] textarea');
-    const invalid = Array.from(fields ?? []).find((field): field is HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement => (field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement) && !field.checkValidity());
-    if (invalid) { invalid.reportValidity(); invalid.focus(); return; }
     setStep(2);
   }
 
