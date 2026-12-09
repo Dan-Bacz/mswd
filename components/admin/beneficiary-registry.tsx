@@ -41,6 +41,15 @@ type RegistryBeneficiary = {
   status: string;
 };
 
+function StatusCard({ href, title, count, description, tone, active }: { href: string; title: string; count: number; description: string; tone: "blue" | "amber" | "green"; active: boolean }) {
+  const styles = {
+    blue: { border: "border-t-[#0645AD]", icon: "bg-[#EAF3FF] text-[#0B4599]", button: "bg-[#0B4599] hover:bg-[#073783]" },
+    amber: { border: "border-t-[#C58A18]", icon: "bg-[#FFF6DD] text-[#9A6A12]", button: "bg-[#9A6A12] hover:bg-[#7F560C]" },
+    green: { border: "border-t-[#168653]", icon: "bg-[#E8F8F0] text-[#16704A]", button: "bg-[#16704A] hover:bg-[#10563A]" },
+  }[tone];
+  return <article className={`rounded-2xl border border-[#DCE3EE] border-t-4 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${styles.border} ${active ? "ring-2 ring-[#0B68C5]/15" : ""}`}><div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wide text-[#6480A9]">{title}</p><p className="mt-2 text-3xl font-bold tracking-tight text-[#0B1A3E]">{count.toLocaleString()}</p></div><span className={`grid size-10 place-items-center rounded-xl text-lg font-bold ${styles.icon}`}>{count > 99 ? "99+" : count}</span></div><p className="mt-2 min-h-10 text-xs leading-relaxed text-[#6480A9]">{description}</p><Link href={href} className={`mt-4 inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold text-white transition ${styles.button}`}>View list <ArrowUpRight className="size-3.5" aria-hidden="true" /></Link></article>;
+}
+
 const initialActionState: BeneficiaryActionState = { ok: true, message: "" };
 const inputClass =
   "h-11 w-full rounded-lg border border-[#DCE3EE] bg-white px-3 text-sm text-[#172B4D] outline-none transition placeholder:text-slate-400 focus:border-[#C9A93F] focus:ring-4 focus:ring-[#C9A93F]/15";
@@ -190,6 +199,7 @@ export function BeneficiaryRegistry({
   officerMode = false,
   statusFilter = "active",
   activeCount = beneficiaries.filter((beneficiary) => beneficiary.status === "ACTIVE").length,
+  pendingCount = beneficiaries.filter((beneficiary) => beneficiary.status === "PENDING_APPROVAL").length,
   closedCount = beneficiaries.filter((beneficiary) => beneficiary.status !== "ACTIVE").length,
   initialSearch = "",
 }: {
@@ -201,6 +211,7 @@ export function BeneficiaryRegistry({
   officerMode?: boolean;
   statusFilter?: "active" | "pending" | "closed";
   activeCount?: number;
+  pendingCount?: number;
   closedCount?: number;
   initialSearch?: string;
 }) {
@@ -290,21 +301,9 @@ export function BeneficiaryRegistry({
       </header>
 
       <section aria-label="Beneficiary case status" className="grid gap-3 print:hidden sm:grid-cols-3">
-        <Link href={`${registryBase}${selectedCategoryId ? `?categoryId=${encodeURIComponent(selectedCategoryId)}` : ""}`} className={`rounded-xl border border-[#DCE3EE] border-t-2 border-t-[#0645AD] bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-[#0B68C5] ${statusFilter === "active" ? "ring-2 ring-[#0B68C5]/15" : ""}`}>
-          <p className="text-xs font-medium text-[#6480A9]">Active beneficiaries</p>
-          <p className="mt-2 text-2xl font-bold text-[#0B1A3E]">{activeCount.toLocaleString()}</p>
-          <p className="mt-1 text-xs text-[#6480A9]">Current active cases</p>
-        </Link>
-        <Link href={`${registryBase}?status=pending${selectedCategoryId ? `&categoryId=${encodeURIComponent(selectedCategoryId)}` : ""}`} className={`rounded-xl border border-[#DCE3EE] border-t-2 border-t-[#C58A18] bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-[#C58A18] ${statusFilter === "pending" ? "ring-2 ring-[#C58A18]/15" : ""}`}>
-          <p className="text-xs font-medium text-[#6480A9]">Pending approval</p>
-          <p className="mt-2 text-2xl font-bold text-[#0B1A3E]">{beneficiaries.filter((beneficiary) => beneficiary.status === "PENDING_APPROVAL").length.toLocaleString()}</p>
-          <p className="mt-1 text-xs text-[#6480A9]">Awaiting administrator review</p>
-        </Link>
-        <Link href={`${registryBase}?status=closed${selectedCategoryId ? `&categoryId=${encodeURIComponent(selectedCategoryId)}` : ""}`} className={`rounded-xl border border-[#DCE3EE] border-t-2 border-t-[#168653] bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-[#168653] ${statusFilter === "closed" ? "ring-2 ring-[#168653]/15" : ""}`}>
-          <p className="text-xs font-medium text-[#6480A9]">Completed assistance</p>
-          <p className="mt-2 text-2xl font-bold text-[#0B1A3E]">{closedCount.toLocaleString()}</p>
-          <p className="mt-1 text-xs text-[#6480A9]">Beneficiaries with completed assistance</p>
-        </Link>
+        <StatusCard href={`${registryBase}${selectedCategoryId ? `?categoryId=${encodeURIComponent(selectedCategoryId)}` : ""}`} title="Active beneficiaries" count={activeCount} description="Current active cases" tone="blue" active={statusFilter === "active"} />
+        <StatusCard href={`${registryBase}?status=pending${selectedCategoryId ? `&categoryId=${encodeURIComponent(selectedCategoryId)}` : ""}`} title="Pending approval" count={pendingCount} description="Awaiting administrator review" tone="amber" active={statusFilter === "pending"} />
+        <StatusCard href={`${registryBase}?status=closed${selectedCategoryId ? `&categoryId=${encodeURIComponent(selectedCategoryId)}` : ""}`} title="Completed assistance" count={closedCount} description="Beneficiaries with completed assistance" tone="green" active={statusFilter === "closed"} />
       </section>
 
       <section className="rounded-xl border border-[#DCE3EE] bg-white shadow-sm print:hidden">

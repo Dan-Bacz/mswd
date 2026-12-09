@@ -31,13 +31,14 @@ export default async function BeneficiariesPage({
     filterCategories.find((category) => category.id === requestedCategoryId) ??
     filterCategories.find((category) => category.name === requestedCategory);
   const categoryScope = selectedCategory ? { categoryId: selectedCategory.id } : {};
-  const [beneficiaries, activeCount, closedCount] = await Promise.all([
+  const [beneficiaries, activeCount, pendingCount, closedCount] = await Promise.all([
     db.beneficiary.findMany({
       where: { ...categoryScope, status: statusFilter === "pending" ? "PENDING_APPROVAL" : statusFilter === "closed" ? { in: ["INACTIVE", "ARCHIVED"] as const } : "ACTIVE" as const },
       include: { category: { select: { id: true, name: true } }, assignedOfficer: { select: { name: true } } },
       orderBy: { registrationDate: "desc" },
     }),
     db.beneficiary.count({ where: { ...categoryScope, status: "ACTIVE" } }),
+    db.beneficiary.count({ where: { ...categoryScope, status: "PENDING_APPROVAL" } }),
     db.beneficiary.count({ where: { ...categoryScope, status: { in: ["INACTIVE", "ARCHIVED"] } } }),
   ]);
 
@@ -63,6 +64,7 @@ export default async function BeneficiariesPage({
       selectedCategoryId={selectedCategory?.id}
       statusFilter={statusFilter}
       activeCount={activeCount}
+      pendingCount={pendingCount}
       closedCount={closedCount}
       initialSearch={initialSearch}
     />
