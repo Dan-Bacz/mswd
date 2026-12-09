@@ -203,6 +203,12 @@ export async function createBeneficiaryAction(
   formData: FormData,
 ): Promise<BeneficiaryActionState> {
   const user = await requireAuth();
+  if (user.role === "OFFICER" && String(formData.get("wizardCompleted") ?? "") !== "yes") {
+    return {
+      ok: false,
+      message: "Please continue to the Supporting Documents step before submitting this beneficiary for approval.",
+    };
+  }
 
   const raw = {
     firstName: capitalizePersonName(String(formData.get("firstName") ?? formData.get("vawcVictimFirstName") ?? "")),

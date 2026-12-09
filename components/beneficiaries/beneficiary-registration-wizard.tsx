@@ -45,8 +45,18 @@ export function BeneficiaryRegistrationWizard({ category, backHref, officers = [
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => { if (state.saved) window.location.assign(backHref); }, [backHref, state.saved]);
   useEffect(() => {
-    if (formRef.current) formRef.current.noValidate = true;
-  }, []);
+    if (formRef.current) {
+      formRef.current.noValidate = true;
+      let marker = formRef.current.elements.namedItem("wizardCompleted") as HTMLInputElement | null;
+      if (!marker) {
+        marker = document.createElement("input");
+        marker.type = "hidden";
+        marker.name = "wizardCompleted";
+        formRef.current.appendChild(marker);
+      }
+      marker.value = step === 2 ? "yes" : "no";
+    }
+  }, [step]);
   function nextStep() { setStep(2); }
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     if (step !== 2) {
