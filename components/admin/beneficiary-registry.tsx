@@ -21,7 +21,6 @@ import {
   createBeneficiaryAction,
   type BeneficiaryActionState,
 } from "@/app/actions/mswd";
-import { updateBeneficiaryApprovalAction } from "@/app/actions/beneficiary-approval";
 import { MAHAYAG_BARANGAYS, MAHAYAG_MUNICIPALITY } from "@/lib/locations";
 import { calculateAge } from "@/lib/age";
 import { beneficiaryIntakeHref } from "@/lib/utils";
@@ -426,9 +425,8 @@ export function BeneficiaryRegistry({
                       </span>
                     </td>
                     <td className="space-y-2 px-4 py-3">
-                      <Link href={`/${officerMode ? "officer" : "admin"}/beneficiaries/${beneficiary.id}`} className="inline-flex rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-700 hover:bg-sky-100">View profile</Link>
+                      {(!officerMode && beneficiary.status === "PENDING_APPROVAL") ? <Link href={`/admin/beneficiaries/${beneficiary.id}/review`} className="inline-flex rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100">View details</Link> : <Link href={`/${officerMode ? "officer" : "admin"}/beneficiaries/${beneficiary.id}`} className="inline-flex rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-700 hover:bg-sky-100">View profile</Link>}
                       {officerMode && selectedCategoryId && <Link href={`/officer/assistance/new?categoryId=${encodeURIComponent(selectedCategoryId)}&beneficiaryId=${encodeURIComponent(beneficiary.id)}${statusFilter === "closed" ? "&status=closed" : ""}`} className="ml-2 inline-flex rounded-lg bg-[#DDF4EB] px-3 py-2 text-xs font-semibold text-[#116454] hover:bg-[#C8EBDD]">Record assistance</Link>}
-                      {!officerMode && beneficiary.status === "PENDING_APPROVAL" && <div className="mt-2 flex flex-wrap gap-2"><form action={updateBeneficiaryApprovalAction}><input type="hidden" name="beneficiaryId" value={beneficiary.id} /><input type="hidden" name="decision" value="ACTIVE" /><button type="submit" className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700">Approve</button></form><form action={updateBeneficiaryApprovalAction}><input type="hidden" name="beneficiaryId" value={beneficiary.id} /><input type="hidden" name="decision" value="INACTIVE" /><button type="submit" className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100">Return for correction</button></form></div>}
                     </td>
                   </tr>
                 ))}

@@ -308,7 +308,7 @@ function saveIntakeInputDefaults(form: HTMLFormElement) {
   }
 }
 
-function SavedOfficialIntakeForm({ data, category, soloParent, vawc = false, disabled = true }: {
+export function SavedOfficialIntakeForm({ data, category, soloParent, vawc = false, disabled = true }: {
   data: Record<string, unknown>;
   category: { id: string; name: string };
   soloParent: boolean;

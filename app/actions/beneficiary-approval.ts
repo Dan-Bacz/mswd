@@ -51,6 +51,42 @@ export async function saveBeneficiaryRequirementsAction(formData: FormData) {
   revalidatePath("/officer/notifications");
 }
 
+export async function reviewBeneficiaryDocumentAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const documentId = value(formData, "documentId");
+  const beneficiaryId = value(formData, "beneficiaryId");
+  const status = value(formData, "status");
+  const reviewNote = value(formData, "reviewNote").slice(0, 500);
+  if (!documentId || !beneficiaryId || !["VERIFIED", "REJECTED"].includes(status)) return;
+
+  const document = await db.document.findFirst({
+    where: { id: documentId, beneficiaryId, beneficiary: { status: "PENDING_APPROVAL" } },
+    select: { id: true, originalName: true, beneficiary: { select: { createdById: true, firstName: true, lastName: true } } },
+  });
+  if (!document) return;
+
+  await db.$transaction(async (transaction) => {
+    await transaction.document.update({ where: { id: document.id }, data: { reviewStatus: status as "VERIFIED" | "REJECTED", reviewNote: reviewNote || null } });
+    if (document.beneficiary?.createdById) {
+      await transaction.notification.create({
+        data: {
+          userId: document.beneficiary.createdById,
+          title: status === "VERIFIED" ? "Supporting document verified" : "Supporting document needs correction",
+          message: `${admin.name} marked ${document.originalName} as ${status === "VERIFIED" ? "verified" : "requiring correction"} for ${document.beneficiary.firstName} ${document.beneficiary.lastName}.`,
+          type: "BENEFICIARY_DOCUMENT_REVIEW",
+          link: `/officer/beneficiaries/${beneficiaryId}`,
+          dedupeKey: `beneficiary-document-review:${document.id}:${Date.now()}`,
+        },
+      });
+    }
+  });
+
+  revalidatePath(`/admin/beneficiaries/${beneficiaryId}/review`);
+  revalidatePath(`/officer/beneficiaries/${beneficiaryId}`);
+  revalidatePath("/admin/notifications");
+  revalidatePath("/officer/notifications");
+}
+
 export async function updateBeneficiaryApprovalAction(formData: FormData) {
   const admin = await requireAdmin();
   const beneficiaryId = value(formData, "beneficiaryId");

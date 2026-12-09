@@ -70,6 +70,12 @@ enum DocumentRecoveryStatus {
   REJECTED
 }
 
+enum BeneficiaryDocumentReviewStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
 enum OfficerVerificationStatus {
   NOT_STARTED
   QR_DECODED
@@ -312,6 +318,8 @@ model Document {
   content       Bytes?               @db.ByteA
   storageUrl    String
   deletedAt     DateTime?
+  reviewStatus  BeneficiaryDocumentReviewStatus @default(PENDING)
+  reviewNote    String?
   uploadedAt    DateTime             @default(now())
   beneficiary   Beneficiary?         @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
   uploader      User                 @relation("UploaderDocuments", fields: [uploaderId], references: [id])
