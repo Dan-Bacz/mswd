@@ -326,6 +326,13 @@ export async function createBeneficiaryAction(
     images = [idFront, idBack, profileCapture ?? profileUpload].filter(
       (image): image is BeneficiaryImage => image !== null,
     );
+    if (user.role === "OFFICER" && images.length === 0) {
+      return {
+        ok: false,
+        message: "Upload at least one supporting document before submitting this beneficiary for approval.",
+        fieldErrors: { idFront: "At least one supporting document is required." },
+      };
+    }
     if (images.reduce((total, image) => total + image.size, 0) > MAX_TOTAL_IMAGE_SIZE) {
       return {
         ok: false,
