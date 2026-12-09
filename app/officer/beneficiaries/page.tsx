@@ -29,7 +29,7 @@ export default async function OfficerBeneficiariesPage({
     ? { categoryId: selectedCategory.id }
     : { categoryId: { in: user.categoryIds } };
 
-  const [beneficiaries, activeCount, closedCount] = await Promise.all([
+  const [beneficiaries, activeCount, pendingCount, closedCount] = await Promise.all([
     db.beneficiary.findMany({
       where: {
         ...scope,
@@ -40,6 +40,7 @@ export default async function OfficerBeneficiariesPage({
       take: selectedCategory ? undefined : 25,
     }),
     db.beneficiary.count({ where: { ...scope, status: "ACTIVE" } }),
+    db.beneficiary.count({ where: { ...scope, status: "PENDING_APPROVAL" } }),
     db.beneficiary.count({ where: { ...scope, status: { in: ["INACTIVE", "ARCHIVED"] } } }),
   ]);
 
@@ -68,6 +69,7 @@ export default async function OfficerBeneficiariesPage({
         selectedCategoryId={selectedCategory?.id}
         statusFilter={statusFilter}
         activeCount={activeCount}
+        pendingCount={pendingCount}
         closedCount={closedCount}
         officerMode
         initialSearch={initialSearch}

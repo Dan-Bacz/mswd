@@ -25,7 +25,7 @@ function Checks({ name, title, options }: { name: string; title: string; options
   return <fieldset><legend className="text-sm font-semibold text-[#405B80]">{title}</legend><div className="mt-2 grid gap-2 sm:grid-cols-2">{options.map((option) => <label key={option} className="flex items-center gap-2 text-sm text-[#405B80]"><input type="checkbox" name={name} value={option} className="size-4 accent-[#0B4599]" />{option}</label>)}</div></fieldset>;
 }
 
-function AllIntakeFields({ category, officers = [] }: { category: RegistryCategory; officers?: RegistryOfficer[] }) {
+export function AllIntakeFields({ category, officers = [] }: { category: RegistryCategory; officers?: RegistryOfficer[] }) {
   const sex = [["MALE", "Male"], ["FEMALE", "Female"], ["OTHER", "Other"]] as const;
   const civil = [["SINGLE", "Single"], ["MARRIED", "Married"], ["WIDOWED", "Widowed"], ["SEPARATED", "Separated"], ["DIVORCED", "Divorced"], ["OTHERS", "Others"]] as const;
   return <div className="space-y-5">

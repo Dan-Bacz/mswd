@@ -712,6 +712,20 @@ async function updateBeneficiary(formData: FormData, mode: "profile" | "intake")
           ...(updatedFormData ? (categoryName.includes("solo parent") ? { soloParentData: updatedFormData } : { generalIntakeData: updatedFormData }) : {}),
         },
       });
+      if (user.role === "OFFICER" && mode === "intake") {
+        const admins = await transaction.user.findMany({ where: { role: { name: "ADMIN" }, status: "ACTIVE" }, select: { id: true } });
+        await transaction.notification.createMany({
+          data: admins.map((admin) => ({
+            userId: admin.id,
+            title: "Beneficiary follow-up submitted",
+            message: `${user.name} updated the pending beneficiary intake and submitted follow-up information for administrator review.`,
+            type: "BENEFICIARY_FOLLOW_UP",
+            link: `/admin/beneficiaries/${beneficiaryId}/review`,
+            dedupeKey: `beneficiary-follow-up:${beneficiaryId}:${Date.now()}:${admin.id}`,
+          })),
+          skipDuplicates: true,
+        });
+      }
       if (photo) {
         await transaction.document.deleteMany({ where: { beneficiaryId, fileType: "PROFILE_IMAGE" } });
         await transaction.document.create({
