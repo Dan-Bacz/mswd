@@ -303,7 +303,7 @@ export function BeneficiaryRegistry({
       <section aria-label="Beneficiary case status" className="grid gap-3 print:hidden sm:grid-cols-3">
         <StatusCard href={`${registryBase}${selectedCategoryId ? `?categoryId=${encodeURIComponent(selectedCategoryId)}` : ""}`} title="Active beneficiaries" count={activeCount} description="Current active cases" tone="blue" active={statusFilter === "active"} />
         <StatusCard href={`${registryBase}?status=pending${selectedCategoryId ? `&categoryId=${encodeURIComponent(selectedCategoryId)}` : ""}`} title="Pending approval" count={pendingCount} description="Awaiting administrator review" tone="amber" active={statusFilter === "pending"} />
-        <StatusCard href={`${registryBase}?status=closed${selectedCategoryId ? `&categoryId=${encodeURIComponent(selectedCategoryId)}` : ""}`} title="Completed assistance" count={closedCount} description="Beneficiaries with completed assistance" tone="green" active={statusFilter === "closed"} />
+        {officerMode && <StatusCard href={`${registryBase}?status=closed${selectedCategoryId ? `&categoryId=${encodeURIComponent(selectedCategoryId)}` : ""}`} title="Completed assistance" count={closedCount} description="Beneficiaries with completed assistance" tone="green" active={statusFilter === "closed"} />}
       </section>
 
       <section className="rounded-xl border border-[#DCE3EE] bg-white shadow-sm print:hidden">

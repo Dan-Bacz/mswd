@@ -1,6 +1,7 @@
 import { BeneficiaryRegistry } from "@/components/admin/beneficiary-registry";
 import { db } from "@/lib/db";
 import { shouldShowBeneficiaryCategory } from "@/lib/utils";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,7 @@ export default async function BeneficiariesPage({
   const requestedCategory = typeof params.category === "string" ? params.category : undefined;
   const requestedCategoryId = typeof params.categoryId === "string" ? params.categoryId : undefined;
   const initialSearch = typeof params.q === "string" ? params.q : "";
+  if (params.status === "closed") redirect("/admin/beneficiaries");
   const statusFilter = params.status === "pending" ? "pending" : params.status === "closed" ? "closed" : "active";
 
   const [categories, officers] = await Promise.all([

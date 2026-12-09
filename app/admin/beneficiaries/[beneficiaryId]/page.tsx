@@ -38,7 +38,7 @@ export default async function AdminBeneficiaryProfilePage({ params }: { params: 
       _count: { select: { assistanceRecords: true } },
     },
   });
-  if (!beneficiary) notFound();
+  if (!beneficiary || beneficiary.status === "INACTIVE" || beneficiary.status === "ARCHIVED") notFound();
 
   const general = formData(beneficiary.generalIntakeData);
   const solo = formData(beneficiary.soloParentData);
