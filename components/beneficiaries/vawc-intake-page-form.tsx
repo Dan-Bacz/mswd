@@ -125,6 +125,7 @@ export function VawcIntakePageForm({ category, officers, officerMode, backHref }
     }
   }, [step]);
   function nextStep() {
+    if (formRef.current && !formRef.current.reportValidity()) return;
     setStep(2);
   }
   function handleSubmit(event: FormEvent<HTMLFormElement>) {

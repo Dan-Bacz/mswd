@@ -228,6 +228,18 @@ export async function createBeneficiaryAction(
     remarks: String(formData.get("remarks") ?? ""),
   };
 
+  if (user.role === "OFFICER") {
+    const requiredFields = ["firstName", "lastName", "dateOfBirth", "sex", "address", "barangay"] as const;
+    const missingFields = requiredFields.filter((field) => !raw[field].trim());
+    if (missingFields.length) {
+      return {
+        ok: false,
+        message: "Please complete the required beneficiary fields before continuing to supporting documents.",
+        fieldErrors: Object.fromEntries(missingFields.map((field) => [field, "This field is required."])),
+      };
+    }
+  }
+
   const parsed = beneficiarySchema.safeParse(raw);
 
   if (!parsed.success) {

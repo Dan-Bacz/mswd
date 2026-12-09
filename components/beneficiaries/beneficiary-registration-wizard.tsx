@@ -11,15 +11,19 @@ import { MAHAYAG_BARANGAYS } from "@/lib/locations";
 const initialState: BeneficiaryActionState = { ok: true, message: "" };
 const input = "mt-1.5 h-10 w-full rounded-lg border border-[#D9E5F5] bg-white px-3 text-sm text-[#172B4D] outline-none focus:border-[#0B4599] focus:ring-4 focus:ring-blue-100";
 const area = `${input} h-auto py-2`;
+const requiredFieldNames = new Set(["firstName", "lastName", "dateOfBirth", "sex", "address", "barangay"]);
 
 function Field({ name, label, type = "text", required = false }: { name: string; label: string; type?: string; required?: boolean }) {
-  return <label className="text-sm font-medium text-[#405B80]">{label}{required && " *"}<input name={name} type={type} required={required} className={input} /></label>;
+  const isRequired = required || requiredFieldNames.has(name);
+  return <label className="text-sm font-medium text-[#405B80]">{label}{isRequired && " *"}<input name={name} type={type} required={isRequired} className={input} /></label>;
 }
 function Area({ name, label, rows = 3, required = false }: { name: string; label: string; rows?: number; required?: boolean }) {
-  return <label className="text-sm font-medium text-[#405B80]">{label}{required && " *"}<textarea name={name} rows={rows} required={required} className={area} /></label>;
+  const isRequired = required || requiredFieldNames.has(name);
+  return <label className="text-sm font-medium text-[#405B80]">{label}{isRequired && " *"}<textarea name={name} rows={rows} required={isRequired} className={area} /></label>;
 }
 function Select({ name, label, options, required = false }: { name: string; label: string; options: readonly (readonly [string, string])[]; required?: boolean }) {
-  return <label className="text-sm font-medium text-[#405B80]">{label}{required && " *"}<select name={name} required={required} defaultValue="" className={input}><option value="">Select</option>{options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select></label>;
+  const isRequired = required || requiredFieldNames.has(name);
+  return <label className="text-sm font-medium text-[#405B80]">{label}{isRequired && " *"}<select name={name} required={isRequired} defaultValue="" className={input}><option value="">Select</option>{options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select></label>;
 }
 function Checks({ name, title, options }: { name: string; title: string; options: readonly string[] }) {
   return <fieldset><legend className="text-sm font-semibold text-[#405B80]">{title}</legend><div className="mt-2 grid gap-2 sm:grid-cols-2">{options.map((option) => <label key={option} className="flex items-center gap-2 text-sm text-[#405B80]"><input type="checkbox" name={name} value={option} className="size-4 accent-[#0B4599]" />{option}</label>)}</div></fieldset>;
@@ -57,7 +61,10 @@ export function BeneficiaryRegistrationWizard({ category, backHref, officers = [
       marker.value = step === 2 ? "yes" : "no";
     }
   }, [step]);
-  function nextStep() { setStep(2); }
+  function nextStep() {
+    if (formRef.current && !formRef.current.reportValidity()) return;
+    setStep(2);
+  }
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     if (step !== 2) {
       event.preventDefault();

@@ -4,9 +4,11 @@ import type { RegistryCategory } from "@/components/admin/beneficiary-registry";
 
 const input = "h-10 w-full rounded-lg border border-[#D9E5F5] bg-white px-3 text-sm text-[#172B4D] outline-none focus:border-[#0B4599] focus:ring-4 focus:ring-blue-100";
 const area = `${input} min-h-20 py-2`;
+const requiredFieldNames = new Set(["firstName", "lastName", "dateOfBirth", "sex", "address", "barangay", "vawcVictimFirstName", "vawcVictimLastName", "vawcVictimBirthdate"]);
 
 function Field({ name, label, type = "text" }: { name: string; label: string; type?: string }) {
-  return <label className="grid gap-1 text-xs font-semibold text-[#405B80]"><span>{label}</span><input name={name} type={type} className={input} /></label>;
+  const required = requiredFieldNames.has(name);
+  return <label className="grid gap-1 text-xs font-semibold text-[#405B80]"><span>{label}{required ? " *" : ""}</span><input name={name} type={type} required={required} className={input} /></label>;
 }
 
 function Area({ name, label }: { name: string; label: string }) {
