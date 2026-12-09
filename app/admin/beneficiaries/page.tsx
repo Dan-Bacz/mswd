@@ -15,7 +15,7 @@ export default async function BeneficiariesPage({
   const requestedCategory = typeof params.category === "string" ? params.category : undefined;
   const requestedCategoryId = typeof params.categoryId === "string" ? params.categoryId : undefined;
   const initialSearch = typeof params.q === "string" ? params.q : "";
-  const statusFilter = params.status === "closed" ? "closed" : "active";
+  const statusFilter = params.status === "pending" ? "pending" : params.status === "closed" ? "closed" : "active";
 
   const [categories, officers] = await Promise.all([
     db.category.findMany({ orderBy: { name: "asc" } }),
@@ -33,7 +33,7 @@ export default async function BeneficiariesPage({
   const categoryScope = selectedCategory ? { categoryId: selectedCategory.id } : {};
   const [beneficiaries, activeCount, closedCount] = await Promise.all([
     db.beneficiary.findMany({
-      where: { ...categoryScope, status: statusFilter === "closed" ? { in: ["INACTIVE", "ARCHIVED"] as const } : "ACTIVE" as const },
+      where: { ...categoryScope, status: statusFilter === "pending" ? "PENDING_APPROVAL" : statusFilter === "closed" ? { in: ["INACTIVE", "ARCHIVED"] as const } : "ACTIVE" as const },
       include: { category: { select: { id: true, name: true } }, assignedOfficer: { select: { name: true } } },
       orderBy: { registrationDate: "desc" },
     }),

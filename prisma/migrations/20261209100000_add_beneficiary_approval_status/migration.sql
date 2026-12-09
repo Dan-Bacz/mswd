@@ -1,0 +1,1 @@
+ALTER TYPE "BeneficiaryStatus" ADD VALUE 'PENDING_APPROVAL';

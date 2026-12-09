@@ -458,7 +458,7 @@ export async function createBeneficiaryAction(
           remarks: parsed.data.remarks || null,
           soloParentData,
           generalIntakeData,
-          status: "ACTIVE",
+          status: user.role === "OFFICER" ? "PENDING_APPROVAL" : "ACTIVE",
         },
       });
 
@@ -475,6 +475,24 @@ export async function createBeneficiaryAction(
           storageUrl: "database",
         })),
       });
+
+      if (user.role === "OFFICER") {
+        const admins = await transaction.user.findMany({
+          where: { role: { name: "ADMIN" }, status: "ACTIVE" },
+          select: { id: true },
+        });
+        await transaction.notification.createMany({
+          data: admins.map((admin) => ({
+            userId: admin.id,
+            title: "Beneficiary registration awaiting approval",
+            message: `${parsed.data.firstName} ${parsed.data.lastName} was added by ${user.name} and is awaiting administrator review.`,
+            type: "BENEFICIARY_REGISTRATION",
+            link: `/admin/beneficiaries/${beneficiary.id}`,
+            dedupeKey: `beneficiary-registration:${beneficiary.id}:${admin.id}`,
+          })),
+          skipDuplicates: true,
+        });
+      }
     });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
@@ -516,7 +534,13 @@ export async function createBeneficiaryAction(
   revalidatePath("/officer/dashboard");
   revalidatePath(`/admin/categories/${parsed.data.categoryId}`);
   revalidatePath(`/officer/beneficiaries`);
-  return { ok: true, message: "Beneficiary saved successfully.", saved: true };
+  return {
+    ok: true,
+    message: user.role === "OFFICER"
+      ? "Beneficiary submitted for administrator approval."
+      : "Beneficiary saved successfully.",
+    saved: true,
+  };
 }
 
 export async function updateBeneficiaryAction(

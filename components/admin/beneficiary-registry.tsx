@@ -21,6 +21,7 @@ import {
   createBeneficiaryAction,
   type BeneficiaryActionState,
 } from "@/app/actions/mswd";
+import { updateBeneficiaryApprovalAction } from "@/app/actions/beneficiary-approval";
 import { MAHAYAG_BARANGAYS, MAHAYAG_MUNICIPALITY } from "@/lib/locations";
 import { calculateAge } from "@/lib/age";
 import { beneficiaryIntakeHref } from "@/lib/utils";
@@ -198,7 +199,7 @@ export function BeneficiaryRegistry({
   beneficiaries: RegistryBeneficiary[];
   selectedCategoryId?: string;
   officerMode?: boolean;
-  statusFilter?: "active" | "closed";
+  statusFilter?: "active" | "pending" | "closed";
   activeCount?: number;
   closedCount?: number;
   initialSearch?: string;
@@ -234,7 +235,8 @@ export function BeneficiaryRegistry({
   function categoryFilterHref(categoryId?: string) {
     const query = new URLSearchParams();
     if (categoryId) query.set("categoryId", categoryId);
-    if (officerMode && statusFilter === "closed") query.set("status", "closed");
+    if (statusFilter === "pending") query.set("status", "pending");
+    else if (statusFilter === "closed") query.set("status", "closed");
     return query.size ? `${registryBase}?${query}` : registryBase;
   }
 
@@ -297,11 +299,16 @@ export function BeneficiaryRegistry({
         </div>
       </header>
 
-      <section aria-label="Beneficiary case status" className="grid gap-3 print:hidden sm:grid-cols-2">
+      <section aria-label="Beneficiary case status" className="grid gap-3 print:hidden sm:grid-cols-3">
         <Link href={`${registryBase}${selectedCategoryId ? `?categoryId=${encodeURIComponent(selectedCategoryId)}` : ""}`} className={`rounded-xl border border-[#DCE3EE] border-t-2 border-t-[#0645AD] bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-[#0B68C5] ${statusFilter === "active" ? "ring-2 ring-[#0B68C5]/15" : ""}`}>
           <p className="text-xs font-medium text-[#6480A9]">Active beneficiaries</p>
           <p className="mt-2 text-2xl font-bold text-[#0B1A3E]">{activeCount.toLocaleString()}</p>
           <p className="mt-1 text-xs text-[#6480A9]">Current active cases</p>
+        </Link>
+        <Link href={`${registryBase}?status=pending${selectedCategoryId ? `&categoryId=${encodeURIComponent(selectedCategoryId)}` : ""}`} className={`rounded-xl border border-[#DCE3EE] border-t-2 border-t-[#C58A18] bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-[#C58A18] ${statusFilter === "pending" ? "ring-2 ring-[#C58A18]/15" : ""}`}>
+          <p className="text-xs font-medium text-[#6480A9]">Pending approval</p>
+          <p className="mt-2 text-2xl font-bold text-[#0B1A3E]">{beneficiaries.filter((beneficiary) => beneficiary.status === "PENDING_APPROVAL").length.toLocaleString()}</p>
+          <p className="mt-1 text-xs text-[#6480A9]">Awaiting administrator review</p>
         </Link>
         <Link href={`${registryBase}?status=closed${selectedCategoryId ? `&categoryId=${encodeURIComponent(selectedCategoryId)}` : ""}`} className={`rounded-xl border border-[#DCE3EE] border-t-2 border-t-[#168653] bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-[#168653] ${statusFilter === "closed" ? "ring-2 ring-[#168653]/15" : ""}`}>
           <p className="text-xs font-medium text-[#6480A9]">Completed assistance</p>
@@ -426,12 +433,13 @@ export function BeneficiaryRegistry({
                     {!officerMode && <td className="px-4 py-3 text-[#405B80]">{beneficiary.officerName ?? "Unassigned"}</td>}
                     <td className="px-4 py-3">
                       <span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ${beneficiary.status === "ACTIVE" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
-                        {beneficiary.status}
+                        {beneficiary.status === "PENDING_APPROVAL" ? "PENDING APPROVAL" : beneficiary.status}
                       </span>
                     </td>
                     <td className="space-y-2 px-4 py-3">
                       <Link href={`/${officerMode ? "officer" : "admin"}/beneficiaries/${beneficiary.id}`} className="inline-flex rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-700 hover:bg-sky-100">View profile</Link>
                       {officerMode && selectedCategoryId && <Link href={`/officer/assistance/new?categoryId=${encodeURIComponent(selectedCategoryId)}&beneficiaryId=${encodeURIComponent(beneficiary.id)}${statusFilter === "closed" ? "&status=closed" : ""}`} className="ml-2 inline-flex rounded-lg bg-[#DDF4EB] px-3 py-2 text-xs font-semibold text-[#116454] hover:bg-[#C8EBDD]">Record assistance</Link>}
+                      {!officerMode && beneficiary.status === "PENDING_APPROVAL" && <div className="mt-2 flex flex-wrap gap-2"><form action={updateBeneficiaryApprovalAction}><input type="hidden" name="beneficiaryId" value={beneficiary.id} /><input type="hidden" name="decision" value="ACTIVE" /><button type="submit" className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700">Approve</button></form><form action={updateBeneficiaryApprovalAction}><input type="hidden" name="beneficiaryId" value={beneficiary.id} /><input type="hidden" name="decision" value="INACTIVE" /><button type="submit" className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100">Return for correction</button></form></div>}
                     </td>
                   </tr>
                 ))}
@@ -464,7 +472,7 @@ export function BeneficiaryRegistry({
         <MunicipalDocumentHeader />
         <div className="mt-5 border-b border-black pb-2 text-center">
           <h1 className="text-xl font-bold uppercase tracking-wide">Beneficiary List</h1>
-              <p className="mt-1 text-sm">{selectedCategory?.name ?? "All categories"} · {statusFilter === "active" ? "Active beneficiaries" : "Completed assistance"}</p>
+              <p className="mt-1 text-sm">{selectedCategory?.name ?? "All categories"} · {statusFilter === "pending" ? "Pending approval" : statusFilter === "active" ? "Active beneficiaries" : "Completed assistance"}</p>
           {normalizedSearch && <p className="text-xs">Search: {search}</p>}
         </div>
         <table className="mt-4 w-full border-collapse text-[10px] leading-tight">

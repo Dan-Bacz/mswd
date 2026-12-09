@@ -33,6 +33,7 @@ enum CivilStatus {
 }
 
 enum BeneficiaryStatus {
+  PENDING_APPROVAL
   ACTIVE
   INACTIVE
   ARCHIVED

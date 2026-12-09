@@ -15,7 +15,7 @@ export default async function OfficerBeneficiariesPage({
   const params = await searchParams;
   const initialSearch = typeof params.q === "string" ? params.q : "";
   const requestedCategoryId = params.categoryId;
-  const statusFilter = params.status === "closed" ? "closed" : "active";
+  const statusFilter = params.status === "pending" ? "pending" : params.status === "closed" ? "closed" : "active";
   const user = await requireRole("OFFICER");
 
   const categories = await db.category.findMany({
@@ -33,7 +33,7 @@ export default async function OfficerBeneficiariesPage({
     db.beneficiary.findMany({
       where: {
         ...scope,
-        status: statusFilter === "closed" ? { in: ["INACTIVE", "ARCHIVED"] as const } : ("ACTIVE" as const),
+        status: statusFilter === "pending" ? "PENDING_APPROVAL" : statusFilter === "closed" ? { in: ["INACTIVE", "ARCHIVED"] as const } : ("ACTIVE" as const),
       },
       include: { category: true },
       orderBy: { registrationDate: "desc" },

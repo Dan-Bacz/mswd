@@ -1,0 +1,47 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { db } from "@/lib/db";
+import { requireAdmin } from "@/lib/auth/permissions";
+
+function value(formData: FormData, name: string) {
+  return String(formData.get(name) ?? "").trim();
+}
+
+export async function updateBeneficiaryApprovalAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const beneficiaryId = value(formData, "beneficiaryId");
+  const decision = value(formData, "decision");
+  if (!beneficiaryId || !["ACTIVE", "INACTIVE"].includes(decision)) return;
+
+  const beneficiary = await db.beneficiary.findUnique({
+    where: { id: beneficiaryId },
+    select: { id: true, status: true, firstName: true, lastName: true, createdById: true },
+  });
+  if (!beneficiary || beneficiary.status !== "PENDING_APPROVAL") return;
+
+  await db.$transaction(async (transaction) => {
+    await transaction.beneficiary.update({ where: { id: beneficiary.id }, data: { status: decision as "ACTIVE" | "INACTIVE" } });
+    if (beneficiary.createdById) {
+      await transaction.notification.create({
+        data: {
+          userId: beneficiary.createdById,
+          title: decision === "ACTIVE" ? "Beneficiary registration approved" : "Beneficiary registration needs attention",
+          message: decision === "ACTIVE"
+            ? `${beneficiary.firstName} ${beneficiary.lastName}'s beneficiary registration was approved by ${admin.name}.`
+            : `${beneficiary.firstName} ${beneficiary.lastName}'s beneficiary registration was not approved. Please review the missing details or documents.`,
+          type: "BENEFICIARY_APPROVAL",
+          link: `/officer/beneficiaries/${beneficiary.id}`,
+          dedupeKey: `beneficiary-approval:${beneficiary.id}:${decision}`,
+        },
+      });
+    }
+  });
+
+  revalidatePath("/admin/beneficiaries");
+  revalidatePath(`/admin/beneficiaries/${beneficiary.id}`);
+  revalidatePath("/officer/beneficiaries");
+  revalidatePath(`/officer/beneficiaries/${beneficiary.id}`);
+  revalidatePath("/admin/notifications");
+  revalidatePath("/officer/notifications");
+}
