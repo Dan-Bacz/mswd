@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, LoaderCircle, Save } from "lucide-react";
 import { createBeneficiaryAction, type BeneficiaryActionState } from "@/app/actions/mswd";
 import { type RegistryCategory, type RegistryOfficer } from "@/components/admin/beneficiary-registry";
@@ -35,6 +35,12 @@ export function SoloParentPageForm({
   function nextStep() {
     setStep(2);
   }
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    if (step !== 2) {
+      event.preventDefault();
+      setStep(2);
+    }
+  }
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
@@ -55,7 +61,7 @@ export function SoloParentPageForm({
           ))}
         </div>
 
-        <form ref={formRef} action={formAction} encType="multipart/form-data" noValidate>
+        <form ref={formRef} action={formAction} encType="multipart/form-data" noValidate onSubmit={handleSubmit}>
           {!state.ok && <div role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{state.message}</div>}
           <div data-solo-step="1" hidden={step !== 1}>
             <SoloParentFieldsOnly category={category} />
