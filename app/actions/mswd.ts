@@ -78,15 +78,6 @@ function collectGeneralIntakeData(formData: FormData, editing = false): Prisma.I
   return data as Prisma.InputJsonObject;
 }
 
-const REQUIRED_VAWC_FIELDS = [
-  "vawcIntakeDate", "vawcInterviewedBy", "vawcHandlingOrganization", "vawcReportingType",
-  "lastName", "firstName", "middleName", "sex", "dateOfBirth", "address", "vawcVictimNationality",
-  "vawcVictimCivilStatus", "vawcVictimAge", "vawcVictimEthnicity", "vawcVictimOccupation",
-  "vawcVictimEmployment", "vawcVictimMigratoryStatus", "vawcVictimCurrentAddress",
-  "vawcIncidentDescription", "vawcIncidentDate", "vawcIncidentLocation", "vawcPerpetratorLastName",
-  "vawcPerpetratorFirstName", "vawcPerpetratorAddress",
-] as const;
-
 function parseSoloParentIntake(formData: FormData) {
   const familyNames = formData.getAll("familyMemberName").map(String);
   const familyRelationships = formData.getAll("familyMemberRelationship").map(String);
@@ -128,10 +119,6 @@ function parseSoloParentIntake(formData: FormData) {
     applicantSignatureName: String(formData.get("applicantSignatureName") ?? ""),
     signatureDate: String(formData.get("signatureDate") ?? ""),
   });
-}
-
-function missingVawcFields(formData: FormData) {
-  return REQUIRED_VAWC_FIELDS.filter((field) => String(formData.get(field) ?? "").trim().length === 0);
 }
 
 type BeneficiaryImage = {
@@ -287,16 +274,6 @@ export async function createBeneficiaryAction(
 
   const categoryName = category.name.toLowerCase();
   if (!categoryName.includes("solo parent")) {
-    if (categoryName.includes("vawc") || (categoryName.includes("special protection") && !categoryName.includes("children in need of special protection"))) {
-      const missingFields = missingVawcFields(formData);
-      if (missingFields.length > 0) {
-        return {
-          ok: false,
-          message: "Please complete all required Annex D fields before saving the beneficiary.",
-          fieldErrors: Object.fromEntries(missingFields.map((field) => [field, "This field is required."])),
-        };
-      }
-    }
     generalIntakeData = collectGeneralIntakeData(formData);
   }
 
@@ -326,13 +303,6 @@ export async function createBeneficiaryAction(
     images = [idFront, idBack, profileCapture ?? profileUpload].filter(
       (image): image is BeneficiaryImage => image !== null,
     );
-    if (user.role === "OFFICER" && images.length === 0) {
-      return {
-        ok: false,
-        message: "Upload at least one supporting document before submitting this beneficiary for approval.",
-        fieldErrors: { idFront: "At least one supporting document is required." },
-      };
-    }
     if (images.reduce((total, image) => total + image.size, 0) > MAX_TOTAL_IMAGE_SIZE) {
       return {
         ok: false,
@@ -384,22 +354,6 @@ export async function createBeneficiaryAction(
         name: buildFullName(duplicate),
         categoryName: duplicate.category.name,
       },
-    };
-  }
-
-  if (category.name.toLowerCase().includes("senior") && age === null) {
-    return {
-      ok: false,
-      message: "A date of birth is required to register a senior citizen beneficiary.",
-      fieldErrors: { dateOfBirth: "Date of birth is required for the Senior Citizens category." },
-    };
-  }
-
-  if (category.name.toLowerCase().includes("senior") && age !== null && age < 60) {
-    return {
-      ok: false,
-      message: "Beneficiaries must be at least 60 years old to be registered under Senior Citizens.",
-      fieldErrors: { age: "Must be at least 60 years old for the Senior Citizens category." },
     };
   }
 

@@ -53,9 +53,9 @@ export const categorySchema = z.object({
 });
 
 export const beneficiarySchema = z.object({
-  firstName: z.string().trim().min(2, "First name is required."),
+  firstName: z.string().trim().max(80).default(""),
   middleName: z.string().trim().max(80).optional().or(z.literal("")),
-  lastName: z.string().trim().min(2, "Last name is required."),
+  lastName: z.string().trim().max(80).default(""),
   suffix: z.string().trim().max(20).optional().or(z.literal("")),
   sex: z.enum(["MALE", "FEMALE", "OTHER"]).optional().or(z.literal("")),
   dateOfBirth: z.string().trim().optional().or(z.literal("")),
