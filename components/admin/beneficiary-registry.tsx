@@ -280,17 +280,7 @@ export function BeneficiaryRegistry({
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Back to dashboard
           </Link>
-          {officerMode ? (
-            <button type="button" onClick={() => setCategoryPickerOpen(true)} className={addClass}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Choose category to add
-            </button>
-          ) : dedicatedPageHref ? (
-            <Link href={dedicatedPageHref} className={addClass}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Add beneficiaries
-            </Link>
-          ) : (
+          {officerMode && (
             <button type="button" onClick={() => setCategoryPickerOpen(true)} className={addClass}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               Choose category to add
@@ -459,7 +449,7 @@ export function BeneficiaryRegistry({
                 ? "Try another name or beneficiary ID."
                 : "There are no records for this view yet. Add a beneficiary to get started."}
             </p>
-            {!normalizedSearch && (dedicatedPageHref ? (
+            {!normalizedSearch && officerMode && (dedicatedPageHref ? (
               <Link href={dedicatedPageHref} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#0B1A3E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#172B4D] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#C9A93F]/30"><Plus className="h-4 w-4" aria-hidden="true" />Add beneficiaries</Link>
             ) : (
               <button type="button" onClick={() => setCategoryPickerOpen(true)} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#0B1A3E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#172B4D] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#C9A93F]/30"><Plus className="h-4 w-4" aria-hidden="true" />Choose category to add</button>

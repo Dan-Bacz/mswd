@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { VawcIntakePageForm } from "@/components/beneficiaries/vawc-intake-page-form";
 import { requireAdmin } from "@/lib/auth/permissions";
 import { db } from "@/lib/db";
@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 
 export default async function NewVawcIntakeBeneficiaryPage({ searchParams }: { searchParams?: Promise<{ categoryId?: string }> | { categoryId?: string } }) {
   await requireAdmin();
+  redirect("/admin/beneficiaries");
   const params = await Promise.resolve(searchParams ?? {});
   const categoryId = typeof params.categoryId === "string" ? params.categoryId : "";
   const category = await db.category.findUnique({ where: { id: categoryId }, select: { id: true, name: true } });

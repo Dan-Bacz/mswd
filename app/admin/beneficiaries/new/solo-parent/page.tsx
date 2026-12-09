@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { SoloParentPageForm } from "@/components/beneficiaries/solo-parent-page-form";
 import { requireAdmin } from "@/lib/auth/permissions";
 import { db } from "@/lib/db";
@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 
 export default async function NewSoloParentBeneficiaryPage() {
   await requireAdmin();
+  redirect("/admin/beneficiaries");
   const category = await db.category.findFirst({ where: { name: { contains: "Solo Parent" } }, select: { id: true, name: true } });
   if (!category) notFound();
   const officers = await db.user.findMany({

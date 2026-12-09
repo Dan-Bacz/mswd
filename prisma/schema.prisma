@@ -229,6 +229,8 @@ model Beneficiary {
   registrationDate  DateTime                @default(now())
   status            BeneficiaryStatus       @default(ACTIVE)
   remarks           String?
+  reviewNote        String?
+  missingRequirements String[]              @default([])
   soloParentData    Json?
   generalIntakeData Json?
   category          Category                @relation(fields: [categoryId], references: [id])

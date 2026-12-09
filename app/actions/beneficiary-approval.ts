@@ -8,6 +8,49 @@ function value(formData: FormData, name: string) {
   return String(formData.get(name) ?? "").trim();
 }
 
+export async function saveBeneficiaryRequirementsAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const beneficiaryId = value(formData, "beneficiaryId");
+  const reviewNote = value(formData, "reviewNote").slice(0, 1000);
+  const missingRequirements = value(formData, "missingRequirements")
+    .split(/[\r\n,]+/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .slice(0, 20);
+  if (!beneficiaryId) return;
+
+  const beneficiary = await db.beneficiary.findUnique({
+    where: { id: beneficiaryId },
+    select: { id: true, status: true, firstName: true, lastName: true, createdById: true },
+  });
+  if (!beneficiary || beneficiary.status !== "PENDING_APPROVAL") return;
+
+  await db.$transaction(async (transaction) => {
+    await transaction.beneficiary.update({
+      where: { id: beneficiary.id },
+      data: { reviewNote: reviewNote || null, missingRequirements },
+    });
+    if (beneficiary.createdById) {
+      await transaction.notification.create({
+        data: {
+          userId: beneficiary.createdById,
+          title: "Beneficiary requirements updated",
+          message: `${admin.name} updated the requirements for ${beneficiary.firstName} ${beneficiary.lastName}. The registration is still pending approval.`,
+          type: "BENEFICIARY_REQUIREMENTS",
+          link: `/officer/beneficiaries/${beneficiary.id}`,
+          dedupeKey: `beneficiary-requirements:${beneficiary.id}:${Date.now()}`,
+        },
+      });
+    }
+  });
+
+  revalidatePath(`/admin/beneficiaries/${beneficiary.id}`);
+  revalidatePath(`/admin/beneficiaries/${beneficiary.id}/intake`);
+  revalidatePath(`/officer/beneficiaries/${beneficiary.id}`);
+  revalidatePath("/admin/notifications");
+  revalidatePath("/officer/notifications");
+}
+
 export async function updateBeneficiaryApprovalAction(formData: FormData) {
   const admin = await requireAdmin();
   const beneficiaryId = value(formData, "beneficiaryId");
