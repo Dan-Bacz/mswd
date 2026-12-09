@@ -5,7 +5,7 @@ import { useActionState, useRef, useState } from "react";
 import { ArrowLeft, LoaderCircle, Save } from "lucide-react";
 import { createBeneficiaryAction, type BeneficiaryActionState } from "@/app/actions/mswd";
 import { BeneficiaryIdFields } from "@/components/beneficiaries/beneficiary-id-fields";
-import type { RegistryCategory } from "@/components/admin/beneficiary-registry";
+import type { RegistryCategory, RegistryOfficer } from "@/components/admin/beneficiary-registry";
 import { MAHAYAG_BARANGAYS } from "@/lib/locations";
 
 const initialState: BeneficiaryActionState = { ok: true, message: "" };
@@ -25,7 +25,7 @@ function Checks({ name, title, options }: { name: string; title: string; options
   return <fieldset><legend className="text-sm font-semibold text-[#405B80]">{title}</legend><div className="mt-2 grid gap-2 sm:grid-cols-2">{options.map((option) => <label key={option} className="flex items-center gap-2 text-sm text-[#405B80]"><input type="checkbox" name={name} value={option} className="size-4 accent-[#0B4599]" />{option}</label>)}</div></fieldset>;
 }
 
-function AllIntakeFields({ category }: { category: RegistryCategory }) {
+function AllIntakeFields({ category, officers }: { category: RegistryCategory; officers: RegistryOfficer[] }) {
   const sex = [["MALE", "Male"], ["FEMALE", "Female"], ["OTHER", "Other"]] as const;
   const civil = [["SINGLE", "Single"], ["MARRIED", "Married"], ["WIDOWED", "Widowed"], ["SEPARATED", "Separated"], ["DIVORCED", "Divorced"], ["OTHERS", "Others"]] as const;
   return <div className="space-y-5">
@@ -39,7 +39,7 @@ function AllIntakeFields({ category }: { category: RegistryCategory }) {
   </div>;
 }
 
-export function BeneficiaryRegistrationWizard({ category, backHref }: { category: RegistryCategory; backHref: string }) {
+export function BeneficiaryRegistrationWizard({ category, backHref, officers = [] }: { category: RegistryCategory; backHref: string; officers?: RegistryOfficer[] }) {
   const [state, formAction, pending] = useActionState(createBeneficiaryAction, initialState);
   const [step, setStep] = useState(1);
   const formRef = useRef<HTMLFormElement>(null);

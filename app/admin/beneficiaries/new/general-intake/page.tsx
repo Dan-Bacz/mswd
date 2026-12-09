@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { GeneralIntakePageForm } from "@/components/beneficiaries/general-intake-page-form";
+import { BeneficiaryRegistrationWizard } from "@/components/beneficiaries/beneficiary-registration-wizard";
 import { requireAdmin } from "@/lib/auth/permissions";
 import { db } from "@/lib/db";
 
@@ -17,5 +17,5 @@ export default async function NewGeneralIntakeBeneficiaryPage({ searchParams }: 
     orderBy: { name: "asc" },
     select: { id: true, name: true, userCategories: { select: { categoryId: true } } },
   });
-  return <GeneralIntakePageForm category={category} officers={officers.map((officer) => ({ id: officer.id, name: officer.name, categoryIds: officer.userCategories.map((item) => item.categoryId) }))} officerMode={false} backHref={`/admin/beneficiaries?categoryId=${category.id}`} />;
+  return <BeneficiaryRegistrationWizard category={category} officers={officers.map((officer) => ({ id: officer.id, name: officer.name, categoryIds: officer.userCategories.map((item) => item.categoryId) }))} backHref={`/admin/beneficiaries?categoryId=${category.id}`} />;
 }

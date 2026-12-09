@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import { GeneralIntakePageForm } from "@/components/beneficiaries/general-intake-page-form";
 import { BeneficiaryRegistrationWizard } from "@/components/beneficiaries/beneficiary-registration-wizard";
 import { requireOfficerCategory, requireRole } from "@/lib/auth/permissions";
 import { db } from "@/lib/db";
