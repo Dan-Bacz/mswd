@@ -42,12 +42,12 @@ export function SoloParentPageForm({
       <header className="rounded-2xl border border-[#D9E5F5] bg-white p-5 shadow-sm sm:p-7">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#0B4599]">Beneficiary registry</p>
         <h1 className="mt-2 text-2xl font-bold text-[#12335F] sm:text-3xl">New Solo Parent beneficiary</h1>
-        <p className="mt-2 text-sm text-[#6480A9]">Complete the official Solo Parent application form. This page is dedicated to the Solo Parent program.</p>
+        <p className="mt-2 text-sm text-[#6480A9]">Complete the Solo Parent intake fields in Step 1, then review Step 2 before submitting.</p>
       </header>
 
       <div className="rounded-2xl border border-[#D9E5F5] bg-white p-4 shadow-sm sm:p-6">
         <div className="mb-5 grid grid-cols-2 gap-3" aria-label={`Step ${step} of 2`}>
-          {[{ number: 1, label: "Application form" }, { number: 2, label: "Supporting documents" }].map((item) => (
+          {[{ number: 1, label: "All intake fields" }, { number: 2, label: "Supporting documents" }].map((item) => (
             <div key={item.number} aria-current={step === item.number ? "step" : undefined}>
               <div className={`mb-2 h-1 rounded-full ${step >= item.number ? "bg-[#0645AD]" : "bg-[#E8EDF4]"}`} />
               <p className={`text-xs font-semibold ${step === item.number ? "text-[#0645AD]" : "text-[#91A0B5]"}`}>{String(item.number).padStart(2, "0")} {item.label}</p>
