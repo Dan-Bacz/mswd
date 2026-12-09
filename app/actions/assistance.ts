@@ -235,13 +235,18 @@ export async function saveAssistanceAction(
   }
 
   const beneficiary = await db.beneficiary.findFirst({
-    where: { beneficiaryNumber: { equals: parsed.data.clientId, mode: "insensitive" } },
+    where: {
+      beneficiaryNumber: { equals: parsed.data.clientId, mode: "insensitive" },
+      ...(user.role === "OFFICER" ? { status: "ACTIVE" } : {}),
+    },
     select: { id: true, categoryId: true, beneficiaryNumber: true },
   });
   if (!beneficiary) {
     return {
       ok: false,
-      message: "No client was found with that Client ID. Verify the ID or register the client before recording assistance.",
+      message: user.role === "OFFICER"
+        ? "Assistance can only be recorded for an approved beneficiary."
+        : "No client was found with that Client ID. Verify the ID or register the client before recording assistance.",
       resetKey: previousState.resetKey,
       fieldErrors: { clientId: "Enter an existing client ID." },
     };

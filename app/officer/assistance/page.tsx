@@ -15,15 +15,16 @@ export default async function OfficerAssistancePage({
   const { categoryId, view } = await searchParams;
   if (categoryId !== undefined && (typeof categoryId !== "string" || !user.categoryIds.includes(categoryId))) notFound();
 
-  const scope = { categoryId: categoryId ?? { in: user.categoryIds } };
+  const categoryScope = { categoryId: categoryId ?? { in: user.categoryIds } };
+  const beneficiaryScope = { ...categoryScope, status: "ACTIVE" as const };
   const [beneficiaries, records, categories] = await Promise.all([
     db.beneficiary.findMany({
-      where: scope,
+      where: beneficiaryScope,
       include: { category: true },
       orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
     }),
     db.beneficiaryAssistance.findMany({
-      where: { beneficiary: scope },
+      where: { beneficiary: beneficiaryScope },
       include: {
         beneficiary: { include: { category: true } },
         providedBy: { select: { name: true } },
@@ -32,7 +33,7 @@ export default async function OfficerAssistancePage({
       orderBy: [{ visitDate: "desc" }, { createdAt: "desc" }],
     }),
     db.category.findMany({
-      where: { id: scope.categoryId },
+      where: { id: categoryScope.categoryId },
       orderBy: { name: "asc" },
       select: { id: true, name: true },
     }),

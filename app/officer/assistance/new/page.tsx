@@ -56,7 +56,7 @@ export default async function NewOfficerAssistancePage({
   if (typeof categoryId !== "string" || !user.categoryIds.includes(categoryId)) notFound();
 
   const beneficiaries = await db.beneficiary.findMany({
-    where: { id: beneficiaryId, categoryId },
+    where: { id: beneficiaryId, categoryId, status: "ACTIVE" },
     select: { id: true, firstName: true, middleName: true, lastName: true, suffix: true, beneficiaryNumber: true, category: { select: { name: true } } },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
   });

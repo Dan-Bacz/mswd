@@ -68,10 +68,10 @@ async function startAssistanceCaseInternal(
   if (type === "OTHER" && !otherType) return { message: "Enter the name of the other assistance type." };
 
   const beneficiary = await db.beneficiary.findFirst({
-    where: { id: beneficiaryId, categoryId },
+    where: { id: beneficiaryId, categoryId, ...(adminMode ? {} : { status: "ACTIVE" }) },
     select: { id: true },
   });
-  if (!beneficiary) return { message: "Choose a beneficiary in the selected category." };
+  if (!beneficiary) return { message: adminMode ? "Choose a beneficiary in the selected category." : "Assistance can only be recorded for an approved beneficiary." };
 
   try {
     await db.$transaction(async (transaction) => {
