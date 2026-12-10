@@ -126,8 +126,6 @@ export function VawcIntakePageForm({ category, officers, officerMode, backHref }
   }, [step]);
   function nextStep() {
     if (formRef.current && !formRef.current.reportValidity()) return;
-    const marker = formRef.current?.elements.namedItem("wizardCompleted") as HTMLInputElement | null;
-    if (marker) marker.value = "yes";
     setStep(2);
   }
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
