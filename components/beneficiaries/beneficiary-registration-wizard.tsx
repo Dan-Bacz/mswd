@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
+import { useActionState, useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { ArrowLeft, LoaderCircle, Save } from "lucide-react";
 import { createBeneficiaryAction, type BeneficiaryActionState } from "@/app/actions/mswd";
 import { BeneficiaryIdFields } from "@/components/beneficiaries/beneficiary-id-fields";
@@ -61,7 +61,9 @@ export function BeneficiaryRegistrationWizard({ category, backHref, officers = [
       marker.value = step === 2 ? "yes" : "no";
     }
   }, [step]);
-  function nextStep() {
+  function nextStep(event: MouseEvent<HTMLButtonElement>) {
+    event.preventDefault();
+    event.stopPropagation();
     if (formRef.current && !formRef.current.reportValidity()) return;
     setStep(2);
   }

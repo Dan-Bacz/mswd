@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { BeneficiaryIdFields } from "@/components/beneficiaries/beneficiary-id-fields";
-import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
+import { useActionState, useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { ArrowLeft, LoaderCircle, Save } from "lucide-react";
 import { createBeneficiaryAction, type BeneficiaryActionState } from "@/app/actions/mswd";
 import type { RegistryCategory, RegistryOfficer } from "@/components/admin/beneficiary-registry";
@@ -138,7 +138,9 @@ export function GeneralIntakePageForm({ category, officers, officerMode, backHre
     }
   }, [step]);
 
-  function nextStep() {
+  function nextStep(event: MouseEvent<HTMLButtonElement>) {
+    event.preventDefault();
+    event.stopPropagation();
     if (formRef.current && !formRef.current.reportValidity()) return;
     setStep(2);
   }

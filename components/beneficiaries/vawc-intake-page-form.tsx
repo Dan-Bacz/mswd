@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { BeneficiaryIdFields } from "@/components/beneficiaries/beneficiary-id-fields";
-import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
+import { useActionState, useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { ArrowLeft, LoaderCircle, Save } from "lucide-react";
 import { createBeneficiaryAction, type BeneficiaryActionState } from "@/app/actions/mswd";
 import { VawcFieldsOnly } from "@/components/beneficiaries/category-fields-only";
@@ -124,7 +124,9 @@ export function VawcIntakePageForm({ category, officers, officerMode, backHref }
       marker.value = step === 2 ? "yes" : "no";
     }
   }, [step]);
-  function nextStep() {
+  function nextStep(event: MouseEvent<HTMLButtonElement>) {
+    event.preventDefault();
+    event.stopPropagation();
     if (formRef.current && !formRef.current.reportValidity()) return;
     setStep(2);
   }
