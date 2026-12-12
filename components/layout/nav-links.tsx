@@ -77,7 +77,7 @@ export function NavLinks({
       {sections.map((section, sectionIndex) => (
         <div key={section.title ?? sectionIndex}>
           {section.title && (
-            <p className={cn("mb-2 mt-5 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400", collapsed && "sr-only")}>
+            <p className={cn("mb-2 mt-5 px-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-sky-400", collapsed && "sr-only")}>
               {section.title}
             </p>
           )}
@@ -96,7 +96,7 @@ export function NavLinks({
                       title={collapsed ? label : undefined}
                       onClick={onNavigate}
                       className={cn(
-                      "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 transition duration-200 ease-out hover:translate-x-0.5 hover:bg-slate-100 hover:text-[#101D35]",
+                      "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-sky-100/90 transition duration-200 ease-out hover:translate-x-0.5 hover:bg-white/10 hover:text-white",
                       collapsed && "justify-center px-2 hover:translate-x-0",
                         active && activeClassName,
                       )}
@@ -108,7 +108,7 @@ export function NavLinks({
                     <span
                       title={collapsed ? label : undefined}
                       className={cn(
-                        "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#101D35]",
+                        "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-white",
                         collapsed && "justify-center px-2",
                       )}
                     >
@@ -117,7 +117,7 @@ export function NavLinks({
                     </span>
                   )}
                   {children?.length ? (
-                    <ul className={cn("mt-1 space-y-0.5 border-l border-slate-200", collapsed ? "ml-4 pl-2" : "ml-4 pl-3")}>
+                    <ul className={cn("mt-1 space-y-0.5 border-l border-white/10", collapsed ? "ml-4 pl-2" : "ml-4 pl-3")}>
                       {children.map((child) => {
                         const ChildIcon = iconMap[child.icon] ?? FolderTree;
                         const childActive = child.href ? hrefMatches(pathname, searchParams, child.href) : false;
@@ -130,7 +130,7 @@ export function NavLinks({
                                 title={collapsed ? child.label : undefined}
                                 onClick={onNavigate}
                                 className={cn(
-                                  "group flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-slate-500 transition duration-200 hover:bg-slate-100 hover:text-[#101D35]",
+                                  "group flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-sky-100/80 transition duration-200 hover:bg-white/10 hover:text-white",
                                   collapsed && "justify-center px-2",
                                   childActive && activeClassName,
                                 )}

@@ -1,20 +1,20 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f4f6fa;
-  --foreground: #0f172a;
-  --mswd-navy: #101d35;
-  --mswd-blue: #2563eb;
-  --mswd-ink: #0f172a;
-  --mswd-muted: #64748b;
-  --mswd-border: #e2e8f0;
+  --background: #eef3f9;
+  --foreground: #10233f;
+  --mswd-navy: #082b59;
+  --mswd-blue: #0b4599;
+  --mswd-ink: #10233f;
+  --mswd-muted: #647b99;
+  --mswd-border: #dbe5f1;
   --mswd-gold: #d3a82c;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: Inter, "Segoe UI", Arial, sans-serif;
+  --font-sans: Arial, Helvetica, sans-serif;
   --font-mono: "Courier New", Courier, monospace;
 }
 
@@ -27,9 +27,11 @@ html {
 }
 
 body {
-  background: #f4f6fa;
+  background:
+    radial-gradient(circle at 94% 0%, rgba(205, 225, 250, 0.52), transparent 28rem),
+    linear-gradient(135deg, #f6f9fc 0%, #eef3f9 54%, #eaf1f8 100%);
   color: var(--foreground);
-  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  font-family: Arial, Helvetica, sans-serif;
 }
 
 a {
@@ -82,10 +84,6 @@ button {
   background: rgba(246, 249, 252, 0.38);
 }
 
-.app-admin .app-content {
-  background: #f4f6fa;
-}
-
 .app-main {
   margin: 0 auto;
   width: 100%;
@@ -103,11 +101,6 @@ button {
   .app-main {
     padding: 2rem 2.5rem;
   }
-}
-
-.app-admin .app-main {
-  max-width: 1680px;
-  padding: 1.25rem clamp(1rem, 2vw, 2rem);
 }
 
 .beneficiary-modal-backdrop {
