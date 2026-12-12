@@ -15,9 +15,7 @@ const manilaDate = new Intl.DateTimeFormat("sv-SE", {
   month: "2-digit",
   day: "2-digit",
 });
-const monthLabel = new Intl.DateTimeFormat("en-PH", { month: "short", timeZone: "UTC" });
 const monthYearLabel = new Intl.DateTimeFormat("en-PH", { month: "long", year: "numeric", timeZone: "UTC" });
-const dayLabel = new Intl.DateTimeFormat("en-PH", { month: "short", day: "numeric", timeZone: "UTC" });
 const weekdayDateLabel = new Intl.DateTimeFormat("en-PH", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 const manilaHour = new Intl.DateTimeFormat("en-PH", { hour: "numeric", hourCycle: "h23", timeZone: "Asia/Manila" });
 const outcomeColors = {
@@ -158,8 +156,6 @@ export default async function AdminDashboardPage({
   const assistanceProvided = outcomes.find(({ outcome }) => outcome === "PROVIDED")?.value ?? 0;
   const activeOfficers = officerGroups.find(({ status }) => status === "ACTIVE")?._count._all ?? 0;
   const pendingApprovals = officerGroups.find(({ status }) => status === "PENDING_APPROVAL")?._count._all ?? 0;
-  const periodName = period === "day" ? "today" : period === "week" ? "this Monday–Friday week" : "the selected month";
-
   const registrationDates = trendRegistrations.map(({ registrationDate }) => manilaDate.format(registrationDate).slice(0, 10));
   const visitDates = trendVisits.map(({ visitDate, createdAt }) => ({ date: calendarDay(visitDate), hour: officeHour(createdAt) }));
   const bucketCount = period === "week" ? 5 : 1;
@@ -195,23 +191,23 @@ export default async function AdminDashboardPage({
 
   const events = auditLog.map((entry) => ({
     key: entry.id,
-    kind: "audit" as const,
-    title: entry.action,
-    detail: `${entry.module} ? ${entry.user?.name ?? "System"}`,
+    action: entry.action,
+    module: entry.module,
+    officer: entry.user?.name ?? "System",
     date: entry.createdAt,
   }));
 
   const metrics: DashboardMetric[] = [
     { label: "Beneficiary registrations", value: beneficiaries, hint: "All-time registrations", icon: "beneficiaries", href: "/admin/beneficiaries" },
-    { label: "Assistance records", value: assistanceRecords, hint: `Service transactions in the ${periodName}`, icon: "assistance", href: "/admin/assistance" },
-    { label: "Assistance provided", value: assistanceProvided, hint: `Successful outcomes in the ${periodName}`, icon: "provided", href: "/admin/assistance" },
-    { label: "Active officers", value: activeOfficers, hint: "Staff with system access", icon: "officers", href: "/admin/officers" },
-    { label: "Pending approvals", value: pendingApprovals, hint: "Officer accounts awaiting review", icon: "pending", href: "/admin/officers" },
-    { label: "Programs & services", value: categories.length, hint: "Configured MSWD categories", icon: "programs", href: "/admin/categories" },
+    { label: "Assistance records", value: assistanceRecords, hint: `Records in the selected ${period}`, icon: "assistance", href: "/admin/assistance" },
+    { label: "Assistance provided", value: assistanceProvided, hint: `Provided outcomes in the selected ${period}`, icon: "provided", href: "/admin/assistance" },
+    { label: "Active officers", value: activeOfficers, hint: "Active system accounts · all-time", icon: "officers", href: "/admin/officers" },
+    { label: "Pending approvals", value: pendingApprovals, hint: "Awaiting review · all-time", icon: "pending", href: "/admin/officers" },
+    { label: "Programs & services", value: categories.length, hint: "Configured categories · all-time", icon: "programs", href: "/admin/categories" },
   ];
 
   return (
-    <div className="mx-auto max-w-[1800px] space-y-6 pb-4">
+    <div className="mx-auto max-w-[1800px] space-y-4 pb-4">
       <AdminDashboardHeader name={user.name} initialTime={now.toISOString()} />
 
       <AdminDashboardAnalytics

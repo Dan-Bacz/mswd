@@ -28,11 +28,11 @@ export function DashboardClock({ initialTime }: { initialTime: string }) {
   }, []);
 
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-white/20 bg-white/10 px-3 py-2">
-      <Clock className="size-5 shrink-0 text-[#F5CF75]" aria-hidden="true" />
-      <time dateTime={now.toISOString()} className="text-[#CFEBF5]">
-        <span className="block text-xs">{dateFormat.format(now)}</span>
-        <span className="block font-bold tabular-nums text-white">{timeFormat.format(now)}</span>
+    <div className="flex items-center gap-2.5 rounded-lg border border-white/15 bg-white/10 px-3 py-2">
+      <Clock className="size-4 shrink-0 text-[#BFDBFE]" aria-hidden="true" />
+      <time dateTime={now.toISOString()} className="text-[#E2E8F0]">
+        <span className="block text-[10px]">{dateFormat.format(now)}</span>
+        <span className="block text-xs font-semibold tabular-nums text-white">{timeFormat.format(now)}</span>
         <span className="sr-only"> Philippine Time</span>
       </time>
     </div>
